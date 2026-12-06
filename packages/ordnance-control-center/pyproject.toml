@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ordnance-control-center"
+version = "0.1.0"
+description = "OrdnanceOS Control Center (standalone cross-desktop GTK4 settings app)"
+readme = "../../README.md"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.11"
+authors = [{ name = "OrdnanceOS Contributors" }]
+
+[project.scripts]
+ordnance-control-center = "ordnance_control_center.app:main"
+
+[tool.setuptools.packages.find]
+include = ["ordnance_control_center*"]

@@ -1,0 +1,13 @@
+#!/usr/bin/make -f
+export PYBUILD_NAME=ordnance-packs
+%:
+	dh $@ --with python3 --buildsystem=pybuild
+
+override_dh_auto_install:
+	dh_auto_install
+	install -Dm644 tier0/ORDNANCE_FIELD_MANUAL.md \
+		debian/ordnance-packs/usr/share/ordnance/tier0/ORDNANCE_FIELD_MANUAL.md
+	install -Dm644 tier0/emergency-frequencies.json \
+		debian/ordnance-packs/usr/share/ordnance/tier0/emergency-frequencies.json
+	install -Dm644 systemd/kiwix-serve.service \
+		debian/ordnance-packs/lib/systemd/system/kiwix-serve.service

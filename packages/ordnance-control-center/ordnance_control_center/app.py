@@ -1,0 +1,348 @@
+"""Standalone Python + GTK4 + Libadwaita app for OrdnanceOS Control Center (v1.4).
+
+Compatible with GNOME, MATE, and Raspberry Pi touchscreens via responsive
+Adw.NavigationSplitView (do not fork upstream GNOME Settings).
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from typing import Any, Callable
+
+from . import APP_ID, __version__
+from .controller import ControlCenterController
+from .pages import TAB_SPECS, build_all_pages
+
+from ordnance_cli.schema import ValidationError
+
+
+NIGHT_VISION_CSS = b"""
+window.night-vision {
+    background-color: #100000;
+    color: #ff3b30;
+}
+window.night-vision entry,
+window.night-vision spinbutton,
+window.night-vision dropdown,
+window.night-vision textview,
+window.night-vision list {
+    background-color: #1c0303;
+    color: #ff5247;
+    border-color: #7a1010;
+}
+window.night-vision button {
+    background-color: #290505;
+    color: #ff665c;
+    border-color: #8f1616;
+}
+window.night-vision headerbar {
+    background-color: #160202;
+    color: #ff3b30;
+}
+"""
+
+BASE_CSS = b"""
+.section-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.group-heading {
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0.85;
+    margin-top: 12px;
+    margin-bottom: 4px;
+}
+.status-banner-ok {
+    background-color: #15351f;
+    color: #c9f7d6;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+.status-banner-err {
+    background-color: #4a1212;
+    color: #ffd0cc;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+.emcon-pill-normal {
+    background-color: #1f5c35;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+.emcon-pill-rxonly {
+    background-color: #a66300;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+.emcon-pill-blackout {
+    background-color: #9e1b1b;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+"""
+
+
+def run_gtk_app(
+    controller: ControlCenterController,
+    *,
+    gtk_argv: list[str] | None = None,
+) -> int:
+    try:
+        import gi
+
+        gi.require_version("Gtk", "4.0")
+        gi.require_version("Adw", "1")
+        from gi.repository import Adw, Gdk, Gio, Gtk
+    except (ImportError, ValueError) as exc:
+        print(
+            "error: PyGObject with GTK 4.0 and Libadwaita 1 (python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1) "
+            "is required to launch the GUI.\n"
+            f"details: {exc}",
+            file=sys.stderr,
+        )
+        return 1
+
+    class OrdnanceControlCenterApp(Adw.Application):
+        def __init__(self) -> None:
+            super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.FLAGS_NONE)
+            self.controller = controller
+            self.window: Adw.ApplicationWindow | None = None
+            self.status_label: Gtk.Label | None = None
+            self.emcon_pill_btn: Gtk.Button | None = None
+            self.night_toggle: Gtk.ToggleButton | None = None
+            self.refresh_callbacks: list[Callable[[], None]] = []
+            self._suppress_night = False
+
+        def do_activate(self) -> None:
+            if self.window is not None:
+                self.window.present()
+                return
+
+            provider = Gtk.CssProvider()
+            provider.load_from_data(BASE_CSS + NIGHT_VISION_CSS)
+            Gtk.StyleContext.add_provider_for_display(
+                Gdk.Display.get_default(),
+                provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+            )
+
+            win = Adw.ApplicationWindow(application=self)
+            win.set_title(f"OrdnanceOS Control Center v{__version__}")
+            win.set_default_size(1040, 700)
+            self.window = win
+
+            # Responsive Libadwaita split view (collapses cleanly on Pi touchscreens)
+            split_view = Adw.NavigationSplitView()
+            split_view.set_min_sidebar_width(210)
+            split_view.set_max_sidebar_width(260)
+
+            bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
+            bp.add_setter(split_view, "collapsed", True)
+            win.add_breakpoint(bp)
+
+            # Main persistent top header bar with EMCON Pill, Night Mode CSS toggle, and Apply
+            toolbar_view = Adw.ToolbarView()
+            header = Adw.HeaderBar()
+            toolbar_view.add_top_bar(header)
+
+            sidebar_toggle = Gtk.ToggleButton(icon_name="sidebar-show-symbolic")
+            sidebar_toggle.set_tooltip_text("Toggle navigation sidebar")
+            sidebar_toggle.set_active(True)
+            sidebar_toggle.connect(
+                "toggled", lambda btn: split_view.set_collapsed(not btn.get_active())
+            )
+            header.pack_start(sidebar_toggle)
+
+            self.emcon_pill_btn = Gtk.Button()
+            self.emcon_pill_btn.set_tooltip_text("Click to cycle EMCON state: NORMAL -> RX-ONLY -> BLACKOUT")
+            self.emcon_pill_btn.connect("clicked", self._on_emcon_pill_clicked)
+            header.pack_start(self.emcon_pill_btn)
+
+            self.night_toggle = Gtk.ToggleButton(label="Night Mode")
+            self.night_toggle.set_tooltip_text("Toggle Red-Light Night Vision CSS & display filter")
+            self.night_toggle.connect("toggled", self._on_night_toggled)
+            header.pack_end(self.night_toggle)
+
+            btn_apply = Gtk.Button(label="Apply")
+            btn_apply.add_css_class("suggested-action")
+            btn_apply.set_tooltip_text("Validate and apply active Ordnancefile via ordnance-cli")
+            btn_apply.connect("clicked", self._on_apply_clicked)
+            header.pack_end(btn_apply)
+
+            # Content body inside ToolbarView: status banner + NavigationSplitView
+            outer_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            self.status_label = Gtk.Label(xalign=0.0)
+            self.status_label.set_wrap(True)
+            self.status_label.set_margin_start(12)
+            self.status_label.set_margin_end(12)
+            self.status_label.set_margin_top(6)
+            self.status_label.set_margin_bottom(4)
+            self.status_label.set_visible(False)
+            outer_box.append(self.status_label)
+
+            split_view.set_vexpand(True)
+            outer_box.append(split_view)
+            toolbar_view.set_content(outer_box)
+            win.set_content(toolbar_view)
+
+            # Build 7-tab Gtk.Stack + ListBox sidebar
+            stack = Gtk.Stack()
+            stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+            stack.set_hexpand(True)
+            stack.set_vexpand(True)
+
+            sidebar_list = Gtk.ListBox()
+            sidebar_list.add_css_class("navigation-sidebar")
+            sidebar_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+
+            for tab_id, tab_title in TAB_SPECS:
+                row = Gtk.ListBoxRow()
+                row._tab_id = tab_id
+                lbl = Gtk.Label(label=tab_title, xalign=0.0)
+                lbl.set_margin_top(10)
+                lbl.set_margin_bottom(10)
+                lbl.set_margin_start(12)
+                lbl.set_margin_end(12)
+                row.set_child(lbl)
+                sidebar_list.append(row)
+
+            def _on_row_selected(_lb: Any, row: Any) -> None:
+                if row is not None:
+                    stack.set_visible_child_name(row._tab_id)
+                    split_view.set_show_content(True)
+
+            sidebar_list.connect("row-selected", _on_row_selected)
+
+            sidebar_scroll = Gtk.ScrolledWindow()
+            sidebar_scroll.set_child(sidebar_list)
+            split_view.set_sidebar(Adw.NavigationPage.new(sidebar_scroll, "Sections"))
+            split_view.set_content(Adw.NavigationPage.new(stack, "OrdnanceOS"))
+
+            self.refresh_callbacks = build_all_pages(
+                Gtk,
+                stack,
+                self.controller,
+                on_chrome_changed=self._sync_chrome,
+                on_status=self._set_status,
+                on_reload_all=self._refresh_all_pages,
+            )
+
+            first_row = sidebar_list.get_row_at_index(0)
+            if first_row is not None:
+                sidebar_list.select_row(first_row)
+
+            self._sync_chrome()
+            win.present()
+
+        def _sync_chrome(self) -> None:
+            if not self.window or not self.emcon_pill_btn or not self.night_toggle:
+                return
+            nv = bool(self.controller.profile["emcon"]["night_vision"])
+            if nv:
+                self.window.add_css_class("night-vision")
+            else:
+                self.window.remove_css_class("night-vision")
+            self._suppress_night = True
+            self.night_toggle.set_active(nv)
+            self._suppress_night = False
+
+            pill = self.controller.emcon_pill_label()
+            for cls in ("emcon-pill-normal", "emcon-pill-rxonly", "emcon-pill-blackout"):
+                self.emcon_pill_btn.remove_css_class(cls)
+            self.emcon_pill_btn.set_label(f"EMCON: {pill}")
+            if pill == "NORMAL":
+                self.emcon_pill_btn.add_css_class("emcon-pill-normal")
+            elif pill == "RX-ONLY":
+                self.emcon_pill_btn.add_css_class("emcon-pill-rxonly")
+            else:
+                self.emcon_pill_btn.add_css_class("emcon-pill-blackout")
+
+        def _on_emcon_pill_clicked(self, _btn: Any) -> None:
+            cycle = {"NORMAL": "RX-ONLY", "RX-ONLY": "BLACKOUT", "BLACKOUT": "NORMAL"}
+            next_pill = cycle.get(self.controller.emcon_pill_label(), "NORMAL")
+            self.controller.set_emcon_by_pill(next_pill)
+            self._refresh_all_pages()
+            self._set_status(f"EMCON staged to {next_pill} (click Apply to commit to system).")
+
+        def _on_night_toggled(self, btn: Any) -> None:
+            if self._suppress_night:
+                return
+            self.controller.set_value("emcon.night_vision", bool(btn.get_active()))
+            self._sync_chrome()
+
+        def _set_status(self, message: str, *, error: bool = False) -> None:
+            if not self.status_label:
+                return
+            self.status_label.remove_css_class("status-banner-ok")
+            self.status_label.remove_css_class("status-banner-err")
+            self.status_label.add_css_class("status-banner-err" if error else "status-banner-ok")
+            self.status_label.set_text(message)
+            self.status_label.set_visible(True)
+
+        def _refresh_all_pages(self) -> None:
+            for cb in self.refresh_callbacks:
+                cb()
+            self._sync_chrome()
+
+        def _on_apply_clicked(self, _btn: Any) -> None:
+            try:
+                res = self.controller.apply()
+            except (ValidationError, RuntimeError, OSError) as exc:
+                self._set_status(str(exc), error=True)
+                return
+
+            changed = sum(1 for c in res.changes if c.action in ("create", "update"))
+            self._sync_chrome()
+            warn_note = f" ({len(res.warnings)} warning(s))" if res.warnings else ""
+            self._set_status(
+                f"Applied '{res.profile['meta']['profile_name']}': "
+                f"{changed} file(s) updated, {len(res.restarted_services)} service(s) restarted{warn_note}.",
+                error=False,
+            )
+
+    app = OrdnanceControlCenterApp()
+    return app.run(gtk_argv if gtk_argv is not None else [])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="ordnance-control-center",
+        description="OrdnanceOS Control Center (GTK4/Libadwaita 7-tab settings application)",
+    )
+    parser.add_argument("--profile", help="Open with a specific Ordnancefile loaded")
+    parser.add_argument("--root", default="/", help="Alternate filesystem root prefix")
+    parser.add_argument("--home", default=None, help="Alternate operator home directory")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Run headless controller validation check and exit without opening a GUI window",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+
+    args, remaining = parser.parse_known_args(argv)
+    controller = ControlCenterController(
+        root=args.root,
+        user_home=args.home,
+        initial_profile_path=args.profile,
+    )
+
+    if args.check:
+        res = controller.preview_apply()
+        print(
+            f"Control Center check OK: tabs={len(TAB_SPECS)} "
+            f"profile={res.profile['meta']['profile_name']} "
+            f"emcon={controller.emcon_pill_label()} "
+            f"planned_actions={len(res.changes)}"
+        )
+        return 0
+
+    return run_gtk_app(controller, gtk_argv=["ordnance-control-center", *remaining])

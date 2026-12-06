@@ -1,0 +1,8 @@
+ordnance-core (0.1.0-1) unstable; urgency=medium
+
+  * Initial OrdnanceOS v1.1 core package release.
+  * Added persistent udev rules for rig, keyer, mesh, and GPS devices.
+  * Added ordnance-emcon, ordnance-power, ordnance-nightvision, and
+    ordnance-udev-helper utilities.
+
+ -- OrdnanceOS Maintainers <maintainers@ordnanceos.org>  Sun, 06 Dec 2026 12:00:00 -0500

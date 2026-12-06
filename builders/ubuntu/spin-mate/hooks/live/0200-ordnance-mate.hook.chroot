@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# MATE spin hook: optimize memory footprint and enable TLP power management.
+set -euo pipefail
+
+systemctl enable tlp.service 2>/dev/null || true
+echo "[ordnance-mate] Configured low-RAM MATE desktop defaults."

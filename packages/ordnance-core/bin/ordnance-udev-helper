@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""ordnance-udev-helper — Inspect USB serial devices and /dev/ordnance-* symlinks."""
+
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+SYMLINK_ROLES = [
+    ("rig", "/dev/ordnance-rig"),
+    ("keyer", "/dev/ordnance-keyer"),
+    ("mesh", "/dev/ordnance-mesh"),
+    ("gps", "/dev/ordnance-gps"),
+]
+
+
+def query_udevadm(dev_path: str) -> dict[str, str]:
+    props: dict[str, str] = {}
+    try:
+        proc = subprocess.run(
+            ["udevadm", "info", "--query=property", "--name", dev_path],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=3,
+        )
+        if proc.returncode == 0:
+            for line in proc.stdout.splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    props[k.strip()] = v.strip()
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass
+    return props
+
+
+def scan_devices() -> dict:
+    symlinks = {}
+    for role, link_path in SYMLINK_ROLES:
+        p = Path(link_path)
+        if p.exists() or p.is_symlink():
+            try:
+                target = str(p.resolve())
+            except OSError:
+                target = os.readlink(link_path)
+            symlinks[role] = {"symlink": link_path, "target": target, "present": p.exists()}
+        else:
+            symlinks[role] = {"symlink": link_path, "target": None, "present": False}
+
+    serial_devices = []
+    for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/cu.usb*"):
+        for dev in sorted(glob.glob(pattern)):
+            props = query_udevadm(dev)
+            serial_devices.append(
+                {
+                    "device": dev,
+                    "vendor_id": props.get("ID_VENDOR_ID", ""),
+                    "product_id": props.get("ID_MODEL_ID", ""),
+                    "serial": props.get("ID_SERIAL_SHORT", props.get("ID_SERIAL", "")),
+                    "model": props.get("ID_MODEL", props.get("ID_USB_MODEL", "")),
+                    "interface": props.get("ID_USB_INTERFACE_NUM", ""),
+                }
+            )
+
+    return {"symlinks": symlinks, "serial_devices": serial_devices}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Inspect OrdnanceOS USB serial bindings")
+    parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+    args = parser.parse_args(argv)
+
+    data = scan_devices()
+    if args.json:
+        print(json.dumps(data, indent=2))
+        return 0
+
+    print("OrdnanceOS Persistent Device Symlinks:")
+    for role, info in data["symlinks"].items():
+        status = info["target"] if info["present"] else "not connected"
+        print(f"  {info['symlink']:22s} -> {status}")
+
+    print("\nDetected Serial Devices:")
+    if not data["serial_devices"]:
+        print("  (none detected)")
+    else:
+        for d in data["serial_devices"]:
+            vid_pid = f"{d['vendor_id']}:{d['product_id']}" if d["vendor_id"] else "unknown"
+            print(f"  {d['device']:18s}  {vid_pid:10s}  serial={d['serial'] or '-':16s}  {d['model']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

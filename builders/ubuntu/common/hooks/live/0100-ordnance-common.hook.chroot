@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Common live-build chroot hook: zero-telemetry hardening, radio groups, and Python mesh stack.
+set -euo pipefail
+
+echo "[ordnance-hook] Disabling telemetry & cloud reporting packages..."
+apt-get purge -y ubuntu-report popularity-contest apport whoopsie 2>/dev/null || true
+apt-get autoremove -y 2>/dev/null || true
+
+echo "[ordnance-hook] Provisioning offline Python venv for Meshtastic, MeshCore, Reticulum..."
+python3 -m venv /opt/ordnance/venv
+/opt/ordnance/venv/bin/pip install --no-cache-dir --upgrade pip || true
+/opt/ordnance/venv/bin/pip install --no-cache-dir meshtastic rns lxmf || true
+
+for bin in meshtastic rnsd rnstatus rnpath; do
+  if [[ -x "/opt/ordnance/venv/bin/${bin}" ]]; then
+    ln -sf "/opt/ordnance/venv/bin/${bin}" "/usr/local/bin/${bin}"
+  fi
+done
+
+echo "[ordnance-hook] Creating offline data directories and applying starter profile..."
+mkdir -p /var/lib/ordnance/offline/zim /var/lib/ordnance/offline/maps
+if [[ -f /etc/ordnance/profiles/field-portable.Ordnancefile ]]; then
+  ordnance-apply --no-restart /etc/ordnance/profiles/field-portable.Ordnancefile || true
+fi
+
+echo "[ordnance-hook] Adding default user skeleton to dialout/plugdev/audio..."
+sed -i 's/^#EXTRA_GROUPS=.*/EXTRA_GROUPS="dialout plugdev audio video netdev"/' /etc/adduser.conf || true
+sed -i 's/^#ADD_EXTRA_GROUPS=.*/ADD_EXTRA_GROUPS=1/' /etc/adduser.conf || true

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "description": "OrdnanceOS Tier 0 Emergency, NOAA, GMRS, MURS, FRS, Amateur & HF Reference Frequencies",
+  "noaa_weather_radio_mhz": [
+    {"channel": "WX1", "frequency_mhz": 162.550, "mode": "NFM"},
+    {"channel": "WX2", "frequency_mhz": 162.400, "mode": "NFM"},
+    {"channel": "WX3", "frequency_mhz": 162.475, "mode": "NFM"},
+    {"channel": "WX4", "frequency_mhz": 162.425, "mode": "NFM"},
+    {"channel": "WX5", "frequency_mhz": 162.450, "mode": "NFM"},
+    {"channel": "WX6", "frequency_mhz": 162.500, "mode": "NFM"},
+    {"channel": "WX7", "frequency_mhz": 162.525, "mode": "NFM"}
+  ],
+  "amateur_calling_and_digital_mhz": [
+    {"label": "2m National Simplex Calling", "frequency_mhz": 146.520, "mode": "FM"},
+    {"label": "2m North America APRS", "frequency_mhz": 144.390, "mode": "AFSK1200"},
+    {"label": "70cm National Simplex Calling", "frequency_mhz": 446.000, "mode": "FM"},
+    {"label": "80m JS8Call", "frequency_mhz": 3.578, "mode": "USB/JS8"},
+    {"label": "40m JS8Call", "frequency_mhz": 7.078, "mode": "USB/JS8"},
+    {"label": "20m JS8Call", "frequency_mhz": 14.078, "mode": "USB/JS8"},
+    {"label": "40m FT8", "frequency_mhz": 7.074, "mode": "USB/FT8"},
+    {"label": "20m FT8", "frequency_mhz": 14.074, "mode": "USB/FT8"},
+    {"label": "40m Regional EmComm / Net", "frequency_mhz": 7.240, "mode": "LSB"},
+    {"label": "20m Maritime Mobile Service Net", "frequency_mhz": 14.300, "mode": "USB"},
+    {"label": "WWV / WWVH Time & Frequency", "frequency_mhz": 10.000, "mode": "AM"}
+  ],
+  "gmrs_murs_simplex_mhz": [
+    {"label": "GMRS Ch 1 / Travel", "frequency_mhz": 462.5625, "mode": "FM"},
+    {"label": "GMRS Ch 20 / Emergency Common", "frequency_mhz": 462.6750, "mode": "FM"},
+    {"label": "MURS Ch 1 (Blue Dot)", "frequency_mhz": 151.820, "mode": "NFM"},
+    {"label": "MURS Ch 2", "frequency_mhz": 151.880, "mode": "NFM"},
+    {"label": "MURS Ch 3", "frequency_mhz": 151.940, "mode": "NFM"},
+    {"label": "MURS Ch 4 (Blue Dot)", "frequency_mhz": 154.570, "mode": "FM"},
+    {"label": "MURS Ch 5 (Green Dot)", "frequency_mhz": 154.600, "mode": "FM"}
+  ],
+  "arrl_fcc_hf_band_edges_mhz": [
+    {"band": "160m", "start_mhz": 1.800, "end_mhz": 2.000},
+    {"band": "80m", "start_mhz": 3.500, "end_mhz": 4.000},
+    {"band": "60m", "start_mhz": 5.3305, "end_mhz": 5.405},
+    {"band": "40m", "start_mhz": 7.000, "end_mhz": 7.300},
+    {"band": "30m", "start_mhz": 10.100, "end_mhz": 10.150},
+    {"band": "20m", "start_mhz": 14.000, "end_mhz": 14.350},
+    {"band": "17m", "start_mhz": 18.068, "end_mhz": 18.168},
+    {"band": "15m", "start_mhz": 21.000, "end_mhz": 21.450},
+    {"band": "12m", "start_mhz": 24.890, "end_mhz": 24.990},
+    {"band": "10m", "start_mhz": 28.000, "end_mhz": 29.700},
+    {"band": "6m", "start_mhz": 50.000, "end_mhz": 54.000},
+    {"band": "2m", "start_mhz": 144.000, "end_mhz": 148.000},
+    {"band": "70cm", "start_mhz": 420.000, "end_mhz": 450.000}
+  ]
+}

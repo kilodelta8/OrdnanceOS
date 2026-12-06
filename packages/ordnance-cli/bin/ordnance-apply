@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Executable wrapper for ordnance-apply."""
+
+import sys
+from ordnance_cli.cli import main_apply
+
+if __name__ == "__main__":
+    sys.exit(main_apply())

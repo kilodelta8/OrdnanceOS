@@ -1,0 +1,21 @@
+Source: ordnance-packs
+Section: utils
+Priority: optional
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Build-Depends: debhelper-compat (= 13), dh-python, python3-all, python3-setuptools
+Standards-Version: 4.6.2
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Rules-Requires-Root: no
+
+Package: ordnance-packs
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends}, python3 (>= 3.11), ordnance-core
+Recommends: kiwix-tools
+Description: OrdnanceOS Tiered Offline Knowledge & Map Pack Manager
+ Manages three tiers of offline survival, medical, radio, encyclopedia (Kiwix
+ ZIM), and OpenStreetMap vector tile (PMTiles/MBTiles) datasets:
+  - Tier 0: Baked-in text survival/radio references and Field Manual
+  - Tier 1: Downloadable and USB-importable field packs (2-15 GB)
+  - Tier 2: External SSD/NVMe base-station archives (50-200 GB+)
+ Provides SHA-256 verification, air-gapped USB import/export, and kiwix-serve
+ systemd integration.

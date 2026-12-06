@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=OrdnanceOS Control Center
+Comment=Configure operator callsign, EMCON, radio/audio, GPS, mesh, and TAK settings
+Exec=ordnance-control-center
+Icon=org.ordnanceos.ControlCenter
+Terminal=false
+Type=Application
+Categories=Settings;System;HamRadio;Network;
+Keywords=radio;mesh;meshtastic;emcon;tak;gps;ordnance;callsign;ham;
+StartupNotify=true

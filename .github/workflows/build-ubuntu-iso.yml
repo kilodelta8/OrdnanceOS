@@ -1,0 +1,104 @@
+name: Build Ubuntu ISOs (GNOME & MATE)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      spin:
+        description: "Ubuntu 24.04 LTS (noble) spin to build"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - gnome
+          - mate
+
+permissions:
+  contents: write
+
+jobs:
+  build-iso:
+    name: Build OrdnanceOS ${{ matrix.spin }} ISO (x86_64)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        spin: [gnome, mate]
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      github.event.inputs.spin == 'all' ||
+      github.event.inputs.spin == matrix.spin
+    steps:
+      - name: Free GitHub Actions runner disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - uses: actions/checkout@v4
+
+      - name: Install live-build, zstd, and Debian packaging toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            debhelper dh-python python3-all python3-setuptools dpkg-dev \
+            live-build debootstrap squashfs-tools zstd xorriso curl
+
+      - name: Determine release version
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.1.0-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build local fallback .deb packages
+        run: make deb-packages
+
+      - name: Build ${{ matrix.spin }} iso-hybrid with OrdnanceOS APT repo & zstd SquashFS
+        env:
+          ORDNANCE_VERSION: ${{ steps.meta.outputs.version }}
+          ORDNANCE_APT_REPO: "https://kilodelta8.github.io/OrdnanceOS"
+          MKSQUASHFS_OPTIONS: "-comp zstd -Xcompression-level 19"
+        run: ./builders/ubuntu/build-spin.sh "${{ matrix.spin }}"
+
+      - name: Generate SHA-256 and split any ISO exceeding 1.9 GB for GitHub Releases
+        run: |
+          mkdir -p dist/release-assets
+          ISO="$(ls dist/OrdnanceOS-*-${{ matrix.spin }}-x86_64.iso | head -n 1)"
+          SHA="${ISO}.sha256"
+          SIZE_BYTES="$(stat -c%s "${ISO}")"
+          MAX_BYTES=$((1900 * 1024 * 1024))
+          echo "Built ISO size: $((SIZE_BYTES / 1024 / 1024)) MiB"
+          if (( SIZE_BYTES > MAX_BYTES )); then
+            echo "::warning::ISO exceeds 1.9 GB; splitting with 'split -b 1900M' for GitHub Releases 2 GB asset limit."
+            split -b 1900M "${ISO}" "dist/release-assets/$(basename "${ISO}").part-"
+            cp "${SHA}" dist/release-assets/
+            (cd dist/release-assets && sha256sum *.part-* > "$(basename "${ISO}").parts.sha256")
+          else
+            cp "${ISO}" "${SHA}" dist/release-assets/
+          fi
+          ls -lh dist/release-assets/
+
+      - name: Upload 3-day artifact (manual workflow_dispatch runs)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ordnance-iso-${{ matrix.spin }}
+          path: dist/release-assets/*
+          retention-days: 3
+
+      - name: Attach ISO & SHA-256 to GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/release-assets/*

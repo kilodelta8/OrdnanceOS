@@ -1,0 +1,7 @@
+ordnance-packs (0.1.0-1) unstable; urgency=medium
+
+  * Initial release of ordnance-packs tiered offline data manager (v1.2).
+  * Added Tier 0 core references, Tier 1/2 catalog, SHA-256 verification,
+    offline USB import/export, and kiwix-serve systemd unit.
+
+ -- OrdnanceOS Maintainers <maintainers@ordnanceos.org>  Sun, 06 Dec 2026 12:30:00 -0500

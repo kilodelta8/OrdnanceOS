@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# ordnance-nightvision — Red-light night-vision display mode for OrdnanceOS
+# Works across X11 (MATE/Pi/GNOME-Xorg) and Wayland (GNOME/wlroots) sessions.
+# License: GPLv3
+set -euo pipefail
+
+ROOT="${ORDNANCE_ROOT:-}"
+STATE_DIR="${ROOT}/var/lib/ordnance"
+STATE_FILE="${STATE_DIR}/nightvision.state"
+DRY_RUN="${ORDNANCE_DRY_RUN:-0}"
+
+usage() {
+  cat <<'EOF'
+Usage: ordnance-nightvision <status|on|off|toggle> [--intensity 0.1..1.0] [--json] [--dry-run]
+EOF
+}
+
+log() {
+  printf '[ordnance-nightvision] %s\n' "$*" >&2
+}
+
+read_state() {
+  if [[ -f "$STATE_FILE" ]]; then
+    tr -d '[:space:]' < "$STATE_FILE"
+  else
+    echo "off"
+  fi
+}
+
+write_state() {
+  local state="$1"
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY-RUN: write '${state}' to ${STATE_FILE}"
+  else
+    mkdir -p "$STATE_DIR"
+    printf '%s\n' "$state" > "$STATE_FILE"
+  fi
+}
+
+apply_xrandr_red() {
+  local mode="$1"
+  local intensity="${2:-0.7}"
+  command -v xrandr >/dev/null 2>&1 || return 1
+  [[ -n "${DISPLAY:-}" ]] || return 1
+
+  local outputs
+  outputs="$(xrandr --query 2>/dev/null | awk '/ connected/{print $1}')" || return 1
+  [[ -n "$outputs" ]] || return 1
+
+  for out in $outputs; do
+    if [[ "$mode" == "on" ]]; then
+      if [[ "$DRY_RUN" == "1" ]]; then
+        log "DRY-RUN: xrandr --output ${out} --gamma 1.0:0.12:0.08 --brightness ${intensity}"
+      else
+        xrandr --output "$out" --gamma 1.0:0.12:0.08 --brightness "$intensity" 2>/dev/null || true
+      fi
+    else
+      if [[ "$DRY_RUN" == "1" ]]; then
+        log "DRY-RUN: xrandr --output ${out} --gamma 1.0:1.0:1.0 --brightness 1.0"
+      else
+        xrandr --output "$out" --gamma 1.0:1.0:1.0 --brightness 1.0 2>/dev/null || true
+      fi
+    fi
+  done
+  return 0
+}
+
+apply_gnome_nightlight() {
+  local mode="$1"
+  command -v gsettings >/dev/null 2>&1 || return 1
+  if [[ "$mode" == "on" ]]; then
+    if [[ "$DRY_RUN" == "1" ]]; then
+      log "DRY-RUN: gsettings enable night-light-enabled temperature=1700"
+    else
+      gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled true 2>/dev/null || true
+      gsettings set org.gnome.settings-daemon.plugins.color night-light-temperature "uint32 1700" 2>/dev/null || true
+      gsettings set org.gnome.settings-daemon.plugins.color night-light-schedule-automatic false 2>/dev/null || true
+      gsettings set org.gnome.settings-daemon.plugins.color night-light-schedule-from 0.0 2>/dev/null || true
+      gsettings set org.gnome.settings-daemon.plugins.color night-light-schedule-to 23.99 2>/dev/null || true
+    fi
+  else
+    if [[ "$DRY_RUN" == "1" ]]; then
+      log "DRY-RUN: gsettings disable night-light-enabled"
+    else
+      gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled false 2>/dev/null || true
+    fi
+  fi
+}
+
+apply_mode() {
+  local mode="$1"
+  local intensity="${2:-0.7}"
+  if [[ "$mode" == "on" ]]; then
+    log "Enabling red-light night vision mode (intensity=${intensity})"
+    apply_xrandr_red "on" "$intensity" || apply_gnome_nightlight "on" || log "No active display server detected; saved state only"
+    write_state "on"
+  else
+    log "Disabling red-light night vision mode"
+    apply_xrandr_red "off" "1.0" || apply_gnome_nightlight "off" || log "No active display server detected; saved state only"
+    write_state "off"
+  fi
+}
+
+main() {
+  local cmd="${1:-status}"
+  shift || true
+  local intensity="0.7"
+  local json_mode="0"
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --intensity)
+        intensity="${2:-0.7}"
+        shift 2
+        ;;
+      --json)
+        json_mode="1"
+        shift
+        ;;
+      --dry-run)
+        DRY_RUN="1"
+        shift
+        ;;
+      *)
+        shift
+        ;;
+    esac
+  done
+
+  case "$cmd" in
+    status)
+      local st
+      st="$(read_state)"
+      if [[ "$json_mode" == "1" ]]; then
+        printf '{"enabled":%s,"state":"%s","state_file":"%s"}\n' "$([[ "$st" == "on" ]] && echo true || echo false)" "$st" "$STATE_FILE"
+      else
+        printf 'Night vision mode: %s\n' "$st"
+      fi
+      ;;
+    on)
+      apply_mode "on" "$intensity"
+      ;;
+    off)
+      apply_mode "off" "1.0"
+      ;;
+    toggle)
+      if [[ "$(read_state)" == "on" ]]; then
+        apply_mode "off" "1.0"
+      else
+        apply_mode "on" "$intensity"
+      fi
+      ;;
+    -h|--help|help)
+      usage
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"

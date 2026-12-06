@@ -1,0 +1,49 @@
+Source: ordnance-comms-meta
+Section: metapackages
+Priority: optional
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Rules-Requires-Root: no
+
+Package: ordnance-comms-meta
+Architecture: all
+Depends: ${misc:Depends},
+         ordnance-core,
+         ordnance-cli,
+         ordnance-packs,
+         gpsd,
+         gpsd-clients,
+         direwolf,
+         libhamlib-utils,
+         rtl-sdr,
+         multimon-ng,
+         kiwix-tools,
+         alsa-utils,
+         python3-serial,
+         python3-pip,
+         python3-venv
+Recommends: ordnance-control-center,
+            fldigi,
+            wsjtx,
+            js8call,
+            gqrx-sdr,
+            pat,
+            chirp,
+            chrony,
+            dnsmasq,
+            ufw,
+            sox
+Suggests: satdump,
+          sdrpp,
+          kilocw,
+          kiwix-desktop,
+          viking
+Description: OrdnanceOS off-grid RF, mesh, satellite, TAK, and offline knowledge metapackage
+ Pulls in the shared OrdnanceOS communications, navigation, SDR, amateur
+ radio digital-mode, emergency alert monitoring (EAS/SAME), and offline
+ knowledge package set across GNOME, MATE, and Raspberry Pi spins.
+ Packages not in upstream Debian/Ubuntu repositories (KiloCW, SatDump,
+ OpenTAKServer, Meshtastic/MeshCore/Reticulum Python tools, OrdnanceMesh)
+ are staged via the OrdnanceOS APT repository and builder hooks.

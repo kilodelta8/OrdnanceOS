@@ -1,0 +1,236 @@
+#!/usr/bin/env bash
+# ordnance-emcon — Emissions Control (Radio Silence) manager for OrdnanceOS
+# License: GPLv3
+set -euo pipefail
+
+ROOT="${ORDNANCE_ROOT:-}"
+STATE_DIR="${ROOT}/var/lib/ordnance"
+STATE_FILE="${STATE_DIR}/emcon.state"
+DRY_RUN="${ORDNANCE_DRY_RUN:-0}"
+
+# Services that transmit RF or beacon over network/LoRa/HF
+TX_SERVICES=(
+  "direwolf"
+  "rigctld"
+  "meshtasticd"
+  "ordnance-mesh-bridge"
+  "rnsd"
+  "opentakserver"
+  "pat-http"
+)
+
+usage() {
+  cat <<'EOF'
+Usage: ordnance-emcon <command> [options]
+
+Commands:
+  status [--json]                     Show current EMCON level and RF status
+  enable [--level silent|receive-only] Activate emissions control (default: silent)
+  disable                             Return to normal TX/radio operations
+  toggle                              Toggle between normal and silent EMCON
+  restore                             Re-apply persisted EMCON state (used on boot)
+
+Levels:
+  normal        All configured radios, Wi-Fi, Bluetooth, and TX services allowed
+  receive-only  Wi-Fi & Bluetooth blocked; RF TX services stopped; RX/GPS allowed
+  silent        Full radio silence: rfkill block all; all TX/beacon services stopped
+EOF
+}
+
+log() {
+  printf '[ordnance-emcon] %s\n' "$*" >&2
+}
+
+run_cmd() {
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY-RUN: $*"
+    return 0
+  fi
+  "$@"
+}
+
+ensure_state_dir() {
+  if [[ "$DRY_RUN" != "1" ]]; then
+    mkdir -p "$STATE_DIR"
+  fi
+}
+
+read_state() {
+  if [[ -f "$STATE_FILE" ]]; then
+    tr -d '[:space:]' < "$STATE_FILE"
+  else
+    echo "normal"
+  fi
+}
+
+write_state() {
+  local level="$1"
+  ensure_state_dir
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY-RUN: write '${level}' to ${STATE_FILE}"
+  else
+    printf '%s\n' "$level" > "$STATE_FILE"
+  fi
+}
+
+control_rfkill() {
+  local action="$1"
+  local target="$2"
+  if command -v rfkill >/dev/null 2>&1; then
+    run_cmd rfkill "$action" "$target" || log "warning: rfkill ${action} ${target} returned non-zero"
+  else
+    log "rfkill not installed; skipping kernel RF block (${action} ${target})"
+  fi
+}
+
+control_nmcli_radios() {
+  local state="$1"
+  if command -v nmcli >/dev/null 2>&1; then
+    run_cmd nmcli radio all "$state" >/dev/null 2>&1 || true
+  fi
+}
+
+control_tx_services() {
+  local action="$1"
+  if ! command -v systemctl >/dev/null 2>&1; then
+    return 0
+  fi
+  for svc in "${TX_SERVICES[@]}"; do
+    if systemctl list-unit-files "${svc}.service" >/dev/null 2>&1; then
+      if [[ "$action" == "stop" ]]; then
+        run_cmd systemctl stop "${svc}.service" 2>/dev/null || true
+      elif [[ "$action" == "start" ]]; then
+        if systemctl is-enabled "${svc}.service" >/dev/null 2>&1; then
+          run_cmd systemctl start "${svc}.service" 2>/dev/null || true
+        fi
+      fi
+    fi
+  done
+}
+
+apply_level() {
+  local level="$1"
+  # Accept v1.4 tactical aliases (blackout -> silent, rx-only -> receive-only)
+  case "$level" in
+    blackout|BLACKOUT) level="silent" ;;
+    rx-only|RX-ONLY) level="receive-only" ;;
+    NORMAL) level="normal" ;;
+  esac
+  case "$level" in
+    silent)
+      log "Activating EMCON: SILENT (full radio silence)"
+      control_nmcli_radios off
+      control_rfkill block all
+      control_tx_services stop
+      write_state "silent"
+      ;;
+    receive-only)
+      log "Activating EMCON: RECEIVE-ONLY (Wi-Fi/BT/TX inhibited, RX/GPS active)"
+      control_nmcli_radios off
+      control_rfkill block wifi
+      control_rfkill block bluetooth
+      control_tx_services stop
+      write_state "receive-only"
+      ;;
+    normal)
+      log "Deactivating EMCON: NORMAL operations restored"
+      control_rfkill unblock all
+      control_nmcli_radios on
+      control_tx_services start
+      write_state "normal"
+      ;;
+    *)
+      log "Invalid EMCON level: ${level} (expected: normal, receive-only, silent)"
+      exit 2
+      ;;
+  esac
+}
+
+cmd_status() {
+  local json_mode="0"
+  if [[ "${1:-}" == "--json" ]]; then
+    json_mode="1"
+  fi
+  local level
+  level="$(read_state)"
+  local active="false"
+  if [[ "$level" != "normal" ]]; then
+    active="true"
+  fi
+
+  if [[ "$json_mode" == "1" ]]; then
+    printf '{"level":"%s","active":%s,"state_file":"%s"}\n' "$level" "$active" "$STATE_FILE"
+  else
+    printf 'EMCON level: %s (active=%s)\n' "$level" "$active"
+    if command -v rfkill >/dev/null 2>&1; then
+      rfkill list 2>/dev/null || true
+    fi
+  fi
+}
+
+main() {
+  local cmd="${1:-status}"
+  shift || true
+
+  case "$cmd" in
+    status)
+      cmd_status "${1:-}"
+      ;;
+    enable)
+      local level="silent"
+      while [[ $# -gt 0 ]]; do
+        case "$1" in
+          --level)
+            level="${2:-silent}"
+            shift 2
+            ;;
+          --dry-run)
+            DRY_RUN="1"
+            shift
+            ;;
+          *)
+            level="$1"
+            shift
+            ;;
+        esac
+      done
+      apply_level "$level"
+      ;;
+    disable)
+      if [[ "${1:-}" == "--dry-run" ]]; then
+        DRY_RUN="1"
+      fi
+      apply_level "normal"
+      ;;
+    toggle)
+      if [[ "${1:-}" == "--dry-run" ]]; then
+        DRY_RUN="1"
+      fi
+      local current
+      current="$(read_state)"
+      if [[ "$current" == "normal" ]]; then
+        apply_level "silent"
+      else
+        apply_level "normal"
+      fi
+      ;;
+    restore)
+      local saved
+      saved="$(read_state)"
+      if [[ "$saved" != "normal" ]]; then
+        apply_level "$saved"
+      else
+        log "Persisted state is normal; no EMCON restrictions applied."
+      fi
+      ;;
+    -h|--help|help)
+      usage
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"

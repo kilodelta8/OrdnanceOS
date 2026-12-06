@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ordnance-cli"
+version = "0.1.0"
+description = "OrdnanceOS declarative Ordnancefile CLI (ordnance-apply and ordnance-export)"
+readme = "../../README.md"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.11"
+authors = [{ name = "OrdnanceOS Contributors" }]
+
+[project.scripts]
+ordnance-apply = "ordnance_cli.cli:main_apply"
+ordnance-export = "ordnance_cli.cli:main_export"
+
+[tool.setuptools.packages.find]
+include = ["ordnance_cli*"]

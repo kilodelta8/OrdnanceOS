@@ -1,0 +1,37 @@
+# Shared OrdnanceOS packages installed on both GNOME and MATE spins
+ordnance-core
+ordnance-cli
+ordnance-packs
+ordnance-control-center
+ordnance-comms-meta
+
+# Offline knowledge, navigation & time sync
+kiwix-tools
+gpsd
+gpsd-clients
+chrony
+
+# RF, SDR, digital modes & emergency broadcast
+fldigi
+wsjtx
+js8call
+direwolf
+libhamlib-utils
+gqrx-sdr
+rtl-sdr
+multimon-ng
+sox
+
+# System utilities & zero-telemetry network tools
+network-manager
+rfkill
+ufw
+dnsmasq
+alsa-utils
+pipewire-alsa
+python3-gi
+gir1.2-gtk-4.0
+gir1.2-adw-1
+qrencode
+python3-venv
+python3-serial

@@ -1,0 +1,18 @@
+Source: ordnance-cli
+Section: admin
+Priority: optional
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Build-Depends: debhelper-compat (= 13), dh-python, python3-all, python3-setuptools
+Standards-Version: 4.6.2
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Rules-Requires-Root: no
+
+Package: ordnance-cli
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends}, python3 (>= 3.11), ordnance-core
+Recommends: ordnance-packs
+Description: OrdnanceOS declarative field profile CLI (ordnance-apply, ordnance-export)
+ Validates and applies TOML Ordnancefile v1 profiles across system and
+ off-grid communications software (fldigi, Direwolf, gpsd, KiloCW, Hamlib,
+ Meshtastic, MeshCore, Reticulum, OpenTAKServer, Kiwix, and EMCON), and
+ exports live machine state with optional key redaction.

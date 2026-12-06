@@ -1,0 +1,6 @@
+# OrdnanceOS MATE Spin (x86_64) — Lightweight, low-RAM, battery-efficient field laptops
+ubuntu-mate-core
+mate-tweak
+mate-power-manager
+network-manager-gnome
+tlp

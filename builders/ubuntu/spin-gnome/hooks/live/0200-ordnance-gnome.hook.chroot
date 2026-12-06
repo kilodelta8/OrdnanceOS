@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# GNOME spin hook: disable GNOME telemetry/connectivity checks for air-gapped operation.
+set -euo pipefail
+
+mkdir -p /etc/dconf/db/local.d
+cat <<'EOF' > /etc/dconf/db/local.d/00-ordnance-gnome
+[org/gnome/desktop/privacy]
+report-technical-problems=false
+send-software-usage-stats=false
+
+[org/gnome/system/location]
+enabled=false
+
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+EOF
+dconf update || true

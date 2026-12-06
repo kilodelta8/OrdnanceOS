@@ -1,0 +1,49 @@
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Debian packaging build artifacts
+packages/*.deb
+packages/*.ddeb
+packages/*.build
+packages/*.buildinfo
+packages/*.changes
+packages/*.dsc
+packages/*.tar.*
+packages/*/debian/.debhelper/
+packages/*/debian/debhelper-build-stamp
+packages/*/debian/files
+packages/*/debian/*.substvars
+packages/*/debian/ordnance-*/
+
+# ISO / Image build outputs
+builders/ubuntu/work/
+builders/ubuntu/*.iso
+builders/ubuntu/*.log
+builders/pi/work/
+builders/pi/deploy/
+*.img
+*.img.xz
+*.iso
+*.sha256
+
+# Sensitive local profiles
+*.local.Ordnancefile
+.env

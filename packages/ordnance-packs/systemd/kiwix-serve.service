@@ -1,0 +1,14 @@
+[Unit]
+Description=OrdnanceOS Offline Knowledge Server (kiwix-serve)
+Documentation=https://github.com/kilodelta8/OrdnanceOS
+After=network.target local-fs.target
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/ordnance/kiwix-serve.env
+ExecStart=/bin/bash -c 'shopt -s nullglob; ZIMS=("${KIWIX_ZIM_DIR:-/var/lib/ordnance/offline/zim}"/*.zim); if [ ${#ZIMS[@]} -eq 0 ]; then echo "No ZIM archives installed in ${KIWIX_ZIM_DIR:-/var/lib/ordnance/offline/zim}; standing by."; exit 0; fi; exec /usr/bin/kiwix-serve --address="${KIWIX_BIND_ADDRESS:-127.0.0.1}" --port="${KIWIX_PORT:-8088}" "${ZIMS[@]}"'
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

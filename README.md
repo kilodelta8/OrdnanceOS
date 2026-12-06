@@ -1,22 +1,43 @@
+<p align="center">
+  <img src="assets/icon_logo001.jpeg" alt="OrdnanceOS Logo" width="280" />
+</p>
+
+<p align="center">
+  <strong>Work in Progress:</strong> OrdnanceOS is currently under active development and is not yet ready for production field deployment.
+</p>
+
 # OrdnanceOS
 
-**A reproducible, power-cut-resilient, Debian-based survival Linux distribution for off-grid tactical communications, local ATAK servers, and offline knowledge/AI.**
+**An open-source (GPLv3), offline-first Linux distribution engineered specifically for Emergency Preparedness, Survival, and Off-Grid Communications.**
 
-OrdnanceOS is the dedicated operating system for the **OrdnanceMesh** ecosystem. It builds from a single shared provisioning stack into two flashable targets:
-- **ARM64 (`OrdnanceOS-arm64`)**: Minimal, headless image for **Raspberry Pi 5** solar/EMP-hardened ammo-can relays (*OrdnanceBox*).
-- **x86_64 (`OrdnanceOS-x86_64`)**: Bootable hybrid ISO for base-station mini-PCs, laptops, and GPU workstations running full offline AI models.
+- **Repository:** `kilodelta8/OrdnanceOS`
+- **License:** GNU General Public License v3.0 ([LICENSE](LICENSE))
+- **Core Philosophy:** Intuitive, zero-telemetry, 100% functional without internet, capable of all-mode RF/mesh/satellite communications and local data exchange.
 
 ---
 
-## Core Capabilities
+## Target Spins & Shared Architecture
 
-- **Zero-Cloud Air-Gapped Operation:** Boots and runs 100% offline with local DNS/DHCP (`10.88.0.1/24`), serving `bridge.ordnance.local`, `tak.ordnance.local`, and `nomad.ordnance.local` to connected EUDs and laptops.
-- **Meshtastic + MeshCore Dual-Radio Bridge:** Integrates pinned releases from the **OrdnanceMesh** repository ([AMMB](https://github.com/AkitaEngineering/Akita-Meshtastic-Meshcore-Bridge) or [MESH-API](https://github.com/mr-tbot/mesh-api)) with deterministic `udev` USB serial mapping (`/dev/ordnance-meshtastic`, `/dev/ordnance-meshcore`) and automatic USB watchdog recovery.
-- **Local ATAK Infrastructure:** Pre-stages [OpenTAKServer](https://github.com/brian7704/OpenTAKServer) (Python 3.10+, RabbitMQ, OpenSSL, nginx, optional MediaMTX) with first-boot unique CA certificate generation and offline MBTiles map hosting.
-- **Offline Knowledge & Local AI ([Project NOMAD](https://github.com/crosstalk-solutions/project-nomad)):** Pre-installs Docker Engine and the Project NOMAD Command Center (Wikipedia, medical/survival references, offline maps, Khan Academy/Kolibri, and optional Ollama local LLMs) synced cleanly onto `/data`.
-- **Automatic Starlink Mini Failover:** Opportunistic WAN routing over Ethernet/USB-Ethernet—federates TAK, bridges remote MQTT, and refreshes offline archives while connected, then drops cleanly to air-gapped LAN/LoRa/MANET mode with zero timeouts when unplugged.
-- **Power-Cut-Safe OverlayFS Storage:** Read-only root filesystem (`overlayroot`) paired with a dedicated `/data` persistence partition so abrupt battery disconnects never corrupt the OS.
-- **Field RF & SDR Toolkit:** Ships ready for emergency RF work with `direwolf`, `pat` (Winlink), `rtl-sdr`, `multimon-ng`, `meshtastic` CLI, and `meshcore-cli`.
+OrdnanceOS maintains a single shared Debian package stack (`ordnance-core`, `ordnance-cli`, `ordnance-packs`, `ordnance-control-center`, `ordnance-comms-meta`) deployed across three hardware and desktop spins:
+
+| Spin | Architecture | Base | Target Hardware & Role |
+| :--- | :--- | :--- | :--- |
+| **OrdnanceOS GNOME** | `x86_64` | Ubuntu 24.04 LTS (`noble`) + GNOME | Modern laptops, ruggedized tablets, and field workstations |
+| **OrdnanceOS MATE** | `x86_64` | Ubuntu 24.04 LTS (`noble`) + MATE | Older, low-RAM, battery-efficient field laptops & netbooks |
+| **OrdnanceOS Pi** | `arm64` | Raspberry Pi OS (`bookworm`, ARM64 via `pi-gen`) | Raspberry Pi 4/5 portable nodes, vehicle dashboards, headless mesh/TAK servers |
+
+---
+
+## Core Capabilities & Pre-Installed Stack
+
+- **Offline Knowledge & Navigation:** Kiwix (`kiwix-serve` local web server with optional LAN serving), offline OpenStreetMap vector tiles (PMTiles/MBTiles), local `gpsd` integration, and tiered offline data packs (`ordnance-packs`: Tier 0 baked-in core references, Tier 1 downloadable/USB-importable ZIM & regional OSM packs, Tier 2 external SSD/NVMe base-station archives).
+- **Mesh Networking:** Meshtastic, MeshCore, Reticulum (RNS), and OrdnanceMesh dual-radio bridge.
+- **Tactical / Situational Awareness:** OpenTAKServer and Cursor-on-Target (CoT) bridging.
+- **Radio / RF Modes:** KiloCW, `fldigi`, WSJT-X, JS8Call, Direwolf (APRS/Packet), Pat (Winlink), Hamlib (`rigctld`), SDR++ / GQRX.
+- **Satellite & Broadcast:** SatDump (weather satellite decoding), EAS/SAME emergency alert monitoring, HF/shortwave broadcast schedules.
+- **EMCON / Power Management:** Quick-toggle radio silence (`ordnance-emcon`), low-power survival profiles (`ordnance-power`), and red-light night vision mode (`ordnance-nightvision`).
+- **OrdnanceOS Control Center:** Standalone 7-tab Python + GTK4 + Libadwaita settings app (compatible with GNOME, MATE, and Pi touchscreens) with persistent EMCON Status Pill (`NORMAL`/`RX-ONLY`/`BLACKOUT`), Red-Light Night Mode CSS toggle, Dashboard, Identity (DMR ID + GPS-to-Grid sync), Radio & Audio (visual USB serial mapper + CW keyer test), Mesh & TAK (Meshtastic QR generator), GPS & Time (`gpsd` + offline `chrony`), Offline Data (`ordnance-packs`), and Profiles (`--dry-run` diff preview & `--redact-keys` export).
+- **Declarative Field Profiles (`Ordnancefile`):** Versioned TOML profiles applied via `ordnance-apply` and captured via `ordnance-export --redact-keys`.
 
 ---
 
@@ -24,106 +45,45 @@ OrdnanceOS is the dedicated operating system for the **OrdnanceMesh** ecosystem.
 
 ```text
 OrdnanceOS/
-├── README.md                          # You are here
-├── Makefile                           # `make arm64` | `make x86_64` | `make verify`
-├── versions.env                       # Pinned OrdnanceMesh, NOMAD, OTS, and container digests
-├── common/                            # Shared provisioning stages (ARM64 + x86_64)
-│   ├── 01-base-hardening/             # UFW firewall, SSH keys, static LAN, dnsmasq, Starlink failover
-│   ├── 02-mesh-bridge/                # AMMB / MESH-API install, udev serial rules, USB watchdog
-│   ├── 03-opentakserver/              # OpenTAKServer, RabbitMQ, first-boot CA cert generator
-│   ├── 04-project-nomad/              # Docker Engine, NOMAD Compose stack, `nomad-sync` CLI
-│   ├── 05-radio-tools/                # Direwolf, Pat/Winlink, rtl-sdr, meshtastic & meshcore CLIs
-│   └── 06-overlayfs-persistence/      # Read-only rootfs, /data bind-mounts, `ordnance-rw`/`ro`
-├── arm64-rpi5/                        # RPi-Distro/pi-gen (arm64 branch) builder
-│   ├── config                         # IMG_NAME=OrdnanceOS-arm64, Debian Bookworm/Trixie target
-│   └── stage-ordnance/                # Invokes common/01..06 inside pi-gen chroot
-├── x86_64-base/                       # Debian live-build config for base-station PCs
-│   ├── auto/config                    # Debian Stable + optional NVIDIA/AMD ROCm GPU drivers
-│   └── config/hooks/live/             # Invokes common/01..06 + Ollama GPU runtime setup
-├── scripts/                           # Helper tools (`ordnance-rw`, `ordnance-ro`, `nomad-sync`, clone)
-└── docs/                              # Architecture notes, flashing guide, cold-spare SOP
+├── LICENSE                             # GPLv3
+├── Makefile                            # Local test, validation, package & spin build targets
+├── packages/                           # Custom .deb source packages
+│   ├── ordnance-core/                  # udev rules, EMCON/power/nightvision scripts, systemd units
+│   ├── ordnance-cli/                   # ordnance-apply, ordnance-export, TOML v1 schema & propagators
+│   ├── ordnance-packs/                 # Tier 0/1/2 offline ZIM/OSM pack downloader, verifier & USB importer
+│   ├── ordnance-control-center/        # 7-tab Python + GTK4 + Libadwaita Control Center app
+│   └── ordnance-comms-meta/            # Curated RF, mesh, TAK, satellite, and offline knowledge metapackage
+├── builders/
+│   ├── ubuntu/                         # live-build configs (common/, spin-gnome/, spin-mate/)
+│   └── pi/                             # pi-gen custom stage-ordnance/ for ARM64 .img.xz images
+├── profiles/                           # Starter & scenario Ordnancefile TOML templates
+├── docs/
+│   ├── BUILDING.md                     # Building .deb packages, Ubuntu ISOs, and Pi images
+│   └── ORDNANCEFILE_SPEC.md            # Complete v1 Ordnancefile TOML schema specification
+└── .github/workflows/
+    ├── build-packages.yml              # Build .deb packages, GPG-signed APT metadata (ordnance.gpg) -> gh-pages
+    ├── build-ubuntu-iso.yml            # Matrix GNOME & MATE zstd ISOs (1.9 GB split guard) -> Releases / 3d artifacts
+    └── build-pi-image.yml              # ARM64 pi-gen xz-9 .img.xz (multiarch/qemu) -> Releases / 3d artifacts
 ```
 
 ---
 
-## Build Pipeline Stages
-
-1. **`01-base-hardening`** — Starts from minimal 64-bit Debian / Raspberry Pi OS Lite. Locks down UFW, enforces SSH key auth, configures static LAN (`10.88.0.1/24`) + `dnsmasq` offline DNS/DHCP, and sets `systemd-networkd` route metrics for seamless Starlink WAN failover.
-2. **`02-mesh-bridge`** — Installs the pinned **OrdnanceMesh** bridge stack inside an isolated Python venv/container, deploys persistent `udev` rules by USB serial number so reboots never swap `/dev/ttyUSB0` and `/dev/ttyUSB1`, and enables the USB serial watchdog service.
-3. **`03-opentakserver`** — Installs OpenTAKServer via its Debian/Raspberry Pi installer and configures a one-shot first-boot service so every freshly flashed unit generates unique TLS/CA certificates locally.
-4. **`04-project-nomad`** — Installs Docker Engine and pre-pulls Project NOMAD container images without bloating the base OS image. Large knowledge packs (Wikipedia ZIMs, offline maps, Ollama models) live on `/data/nomad` and are populated via `ordnance-nomad-sync` while online or cloned from a pre-seeded SSD.
-5. **`05-radio-tools`** — Pre-installs core amateur radio, APRS, Winlink, SDR, and LoRa CLI utilities for field diagnostics and emergency comms.
-6. **`06-overlayfs-persistence`** — Applies the 3-partition read-only root + `/data` bind-mount layout and installs the `ordnance-rw` / `ordnance-ro` maintenance scripts.
-
----
-
-## Power-Cut-Safe Storage Architecture
-
-Enabling `overlayfs` naively across the entire drive causes TAK certificates, bridge logs, and Project NOMAD archives to vanish on reboot or exhaust RAM. OrdnanceOS enforces a strict 3-partition layout:
-
-| Partition | Mount | Filesystem & Mode | Purpose |
-| :--- | :--- | :--- | :--- |
-| **p1 (512 MB)** | `/boot/firmware` | FAT32, **read-only** | Kernel, RPi 5 device tree, `config.txt`, `cmdline.txt` |
-| **p2 (12–16 GB)** | `/` | ext4 **read-only lower** + `tmpfs` upper (`overlayroot`) | OS binaries, Python venvs, bridge code, OpenTAKServer, systemd units |
-| **p3 (Remaining NVMe/SD)** | `/data` | ext4 (`noatime,commit=30,data=ordered`) | Persistent bind-mounts: `/data/ordnancemesh`, `/data/opentakserver`, `/data/docker`, `/data/nomad` |
-
-### Maintenance & Cold-Spare Workflow
-- **Intentional OS updates:** Run `sudo ordnance-rw` to remount the lower root writable, apply updates, then run `sudo ordnance-ro` to re-lock and reboot cleanly.
-- **EMP Cold-Spare Cloning:** Because `p1` and `p2` are immutable, golden backup NVMe/SD cards for unpenetrated Faraday cold-spare ammo cans can be flashed identically with `bmaptool`, and `/data` synced incrementally via `rsync`.
-
----
-
-## Local Offline Endpoints
-
-Once booted, devices connected to the OrdnanceOS LAN or Wi-Fi hotspot resolve these services with zero internet access:
-
-| Service | Local Hostname | Purpose |
-| :--- | :--- | :--- |
-| **Mesh Bridge & Telemetry** | `http://bridge.ordnance.local` | Meshtastic ↔ MeshCore bridge status, channel map, solar/battery metrics |
-| **ATAK Server** | `https://tak.ordnance.local` | OpenTAKServer WebUI, client certificate enrollment, offline map tiles |
-| **Knowledge & AI Portal** | `http://nomad.ordnance.local` | Project NOMAD Command Center (Wikipedia, medical/survival docs, maps, AI) |
-
----
-
-## Building From Source
-
-Requires a Linux build host (Debian/Ubuntu recommended) with Docker and `qemu-user-static` (`binfmt_misc`) installed.
+## Quick Start: Declarative Profiles (`Ordnancefile`)
 
 ```bash
-# 1. Clone OrdnanceOS
-git clone https://github.com/<your-org>/OrdnanceOS.git
-cd OrdnanceOS
+# Preview changes without modifying system files or restarting services
+ordnance-apply --dry-run profiles/field-portable.Ordnancefile
 
-# 2. Review pinned upstream versions
-cat versions.env
+# Apply a field profile to the system
+sudo ordnance-apply profiles/field-portable.Ordnancefile
 
-# 3. Build ARM64 Raspberry Pi 5 image (uses RPi-Distro/pi-gen in Docker)
-make arm64
-# Output: dist/OrdnanceOS-arm64-<version>.img.xz (+ .sha256)
+# Export live machine configuration with secrets/PSK/passwords redacted for sharing
+ordnance-export --redact-keys --output my-station.Ordnancefile
 
-# 4. Build x86_64 base-station ISO (uses Debian live-build in Docker)
-make x86_64
-# Output: dist/OrdnanceOS-x86_64-<version>.iso (+ .sha256)
+# List Tier 0/1/2 offline knowledge & map packs, import offline from USB, and verify checksums
+ordnance-packs list
+ordnance-packs import /media/operator/ORDNANCE_USB
+ordnance-packs verify
 ```
 
----
-
-## Release Validation Gates
-
-Every tagged OrdnanceOS release must pass four field-readiness checks before publishing:
-
-1. **Air-Gapped Boot Check:** Freshly flashed image boots with zero network cables attached and zero outbound DNS/HTTP errors.
-2. **90-Second Service Health:** `ordnance-bridge`, `opentakserver`, `dnsmasq`, and `project-nomad` all report `active (running)` within 90 seconds of cold boot.
-3. **10× Hard Power-Cut Drill:** Abruptly cutting power 10 consecutive times under active dual-mesh bridge traffic leaves `/` uncorrupted and `/data` intact on reboot.
-4. **Starlink Failover Drill:** Unplugging Starlink Mini mid-session keeps local ATAK, Meshtastic–MeshCore bridging, and Project NOMAD 100% operational within 5 seconds.
-
----
-
-## Sister Repository & Upstream Projects
-
-- **OrdnanceMesh** — Hardware CAD/BOMs, dual-radio bridge configs, ATAK packages, and iOS/Android companion apps *(sister repo)*
-- [RPi-Distro/pi-gen](https://github.com/RPi-Distro/pi-gen) — Official Raspberry Pi OS image builder (`arm64` branch)
-- [Project NOMAD](https://github.com/crosstalk-solutions/project-nomad) — Offline knowledge, maps, education & local AI server
-- [OpenTAKServer](https://github.com/brian7704/OpenTAKServer) — Open-source TAK server for ARM64 & x86_64
-- [Akita Meshtastic-MeshCore Bridge (AMMB)](https://github.com/AkitaEngineering/Akita-Meshtastic-Meshcore-Bridge) — Bidirectional Meshtastic ↔ MeshCore serial/MQTT bridge
-- [MESH-API](https://github.com/mr-tbot/mesh-api) — Multi-radio Meshtastic + MeshCore router & AI bridge
+See [docs/ORDNANCEFILE_SPEC.md](docs/ORDNANCEFILE_SPEC.md) for the full TOML specification and [docs/BUILDING.md](docs/BUILDING.md) for package and OS image build instructions.

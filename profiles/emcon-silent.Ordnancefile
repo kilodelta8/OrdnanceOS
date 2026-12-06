@@ -1,0 +1,111 @@
+# OrdnanceOS Starter Profile: EMCON Silent / Receive-Only Night Ops
+# Apply with: sudo ordnance-apply profiles/emcon-silent.Ordnancefile
+
+[meta]
+schema_version = 1
+profile_name = "emcon-silent"
+description = "Strict radio silence (Wi-Fi/BT/RF TX killed), survival battery profile, red-light night vision, RX-only SDR & EAS"
+author = "OrdnanceOS"
+target_spin = "any"
+
+[identity]
+callsign = "N0CALL"
+operator_name = "Silent Watch"
+grid_square = "EM79"
+qth = ""
+ssid = 0
+itu_zone = 8
+cq_zone = 4
+winlink_password = ""
+
+[emcon]
+mode = "silent"
+kill_wifi = true
+kill_bluetooth = true
+inhibit_rf_tx = true
+power_profile = "survival"
+night_vision = true
+night_vision_intensity = 0.45
+
+[hardware.gps]
+enabled = true
+device = "/dev/ordnance-gps"
+baud_rate = 9600
+usb_serial = ""
+pps_device = ""
+listen_network = false
+
+[hardware.radio]
+enabled = false
+rig_model_id = 1
+rig_device = "/dev/ordnance-rig"
+rig_baud = 19200
+rig_usb_serial = ""
+keyer_device = "/dev/ordnance-keyer"
+keyer_usb_serial = ""
+keyer_wpm = 18
+audio_input = "default"
+audio_output = "default"
+ptt_method = "cat"
+rigctld_port = 4532
+aprs_enabled = false
+aprs_frequency_mhz = 144.39
+aprs_beacon_comment = ""
+
+[mesh.meshtastic]
+enabled = false
+device = "/dev/ordnance-mesh"
+usb_serial = ""
+region = "US"
+modem_preset = "LONG_FAST"
+role = "CLIENT_MUTE"
+channel_name = "Ordnance"
+channel_psk = "AQ=="
+hop_limit = 1
+meshcore_enabled = false
+meshcore_device = "/dev/ordnance-meshcore"
+meshcore_channel_key = ""
+bridge_enabled = false
+
+[mesh.reticulum]
+enabled = false
+enable_transport = false
+share_instance = true
+rnode_device = ""
+rnode_frequency_hz = 906875000
+rnode_bandwidth_hz = 250000
+rnode_txpower_dbm = 10
+rnode_spreading_factor = 8
+rnode_coding_rate = 5
+tcp_interfaces = []
+identity_key = ""
+
+[tak]
+enabled = false
+server_mode = "client"
+host = "127.0.0.1"
+cot_port = 8087
+tls_port = 8089
+webui_port = 8081
+callsign_prefix = "SILENT"
+team_color = "White"
+role = "Team Member"
+cot_bridge_enabled = false
+api_token = ""
+enrollment_password = ""
+ca_passphrase = ""
+
+[offline]
+kiwix_enabled = true
+kiwix_port = 8088
+serve_kiwix_on_lan = false
+required_packs = ["tier0-core", "wikimed-en"]
+zim_dir = "/var/lib/ordnance/offline/zim"
+zim_files = []
+osm_tiles_dir = "/var/lib/ordnance/offline/maps"
+osm_format = "pmtiles"
+maps_port = 8090
+tier2_archive_dir = "/mnt/ordnance-archive"
+eas_monitor_enabled = true
+eas_frequency_mhz = 162.55
+hf_schedules_path = "/var/lib/ordnance/offline/hf-schedules.json"

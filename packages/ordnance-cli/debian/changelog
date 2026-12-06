@@ -1,0 +1,8 @@
+ordnance-cli (0.1.0-1) unstable; urgency=medium
+
+  * Initial release of ordnance-cli (ordnance-apply and ordnance-export).
+  * Full v1 Ordnancefile TOML schema validation using stdlib tomllib.
+  * Propagators for udev, gpsd, fldigi, direwolf, KiloCW, rigctld,
+    Meshtastic, MeshCore bridge, Reticulum, OpenTAKServer, Kiwix, and EMCON.
+
+ -- OrdnanceOS Maintainers <maintainers@ordnanceos.org>  Sun, 06 Dec 2026 12:00:00 -0500

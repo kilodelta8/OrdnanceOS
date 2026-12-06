@@ -1,0 +1,22 @@
+Source: ordnance-core
+Section: admin
+Priority: optional
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Rules-Requires-Root: no
+
+Package: ordnance-core
+Architecture: all
+Depends: ${misc:Depends}, bash, python3, rfkill, udev
+Recommends: systemd, network-manager, x11-xserver-utils
+Description: OrdnanceOS core system utilities, udev rules, and EMCON scripts
+ Provides the foundational OrdnanceOS runtime layer shared across GNOME,
+ MATE, and Raspberry Pi spins:
+  - Deterministic udev hardware symlinks (/dev/ordnance-rig,
+    /dev/ordnance-keyer, /dev/ordnance-mesh, /dev/ordnance-gps)
+  - Emissions control (ordnance-emcon) radio silence toggle
+  - Survival power profile manager (ordnance-power)
+  - Red-light night vision display toggle (ordnance-nightvision)
+  - Persistent EMCON boot-restoration systemd unit

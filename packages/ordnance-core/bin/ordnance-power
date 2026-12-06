@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# ordnance-power — Power & survival battery profile manager for OrdnanceOS
+# License: GPLv3
+set -euo pipefail
+
+ROOT="${ORDNANCE_ROOT:-}"
+STATE_DIR="${ROOT}/var/lib/ordnance"
+STATE_FILE="${STATE_DIR}/power.state"
+DRY_RUN="${ORDNANCE_DRY_RUN:-0}"
+
+usage() {
+  cat <<'EOF'
+Usage: ordnance-power <command> [args]
+
+Commands:
+  status [--json]                   Show current power profile
+  set <performance|balanced|survival> [--dry-run]
+                                    Apply CPU governor, backlight, and radio power tuning
+EOF
+}
+
+log() {
+  printf '[ordnance-power] %s\n' "$*" >&2
+}
+
+read_state() {
+  if [[ -f "$STATE_FILE" ]]; then
+    tr -d '[:space:]' < "$STATE_FILE"
+  else
+    echo "balanced"
+  fi
+}
+
+write_state() {
+  local profile="$1"
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY-RUN: write '${profile}' to ${STATE_FILE}"
+  else
+    mkdir -p "$STATE_DIR"
+    printf '%s\n' "$profile" > "$STATE_FILE"
+  fi
+}
+
+set_cpu_governor() {
+  local gov="$1"
+  for gov_file in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+    [[ -w "$gov_file" ]] || continue
+    if [[ "$DRY_RUN" == "1" ]]; then
+      log "DRY-RUN: echo ${gov} > ${gov_file}"
+    else
+      printf '%s\n' "$gov" > "$gov_file" 2>/dev/null || true
+    fi
+  done
+}
+
+set_backlight_percent() {
+  local pct="$1"
+  for bl_dir in /sys/class/backlight/*; do
+    [[ -d "$bl_dir" && -r "${bl_dir}/max_brightness" && -w "${bl_dir}/brightness" ]] || continue
+    local max_b target
+    max_b="$(cat "${bl_dir}/max_brightness")"
+    target=$(( max_b * pct / 100 ))
+    (( target < 1 )) && target=1
+    if [[ "$DRY_RUN" == "1" ]]; then
+      log "DRY-RUN: set ${bl_dir}/brightness=${target} (${pct}%)"
+    else
+      printf '%s\n' "$target" > "${bl_dir}/brightness" 2>/dev/null || true
+    fi
+  done
+}
+
+apply_profile() {
+  local profile="$1"
+  case "$profile" in
+    performance)
+      log "Applying power profile: performance"
+      command -v powerprofilesctl >/dev/null 2>&1 && [[ "$DRY_RUN" != "1" ]] && powerprofilesctl set performance 2>/dev/null || true
+      set_cpu_governor "performance"
+      write_state "performance"
+      ;;
+    balanced)
+      log "Applying power profile: balanced"
+      command -v powerprofilesctl >/dev/null 2>&1 && [[ "$DRY_RUN" != "1" ]] && powerprofilesctl set balanced 2>/dev/null || true
+      set_cpu_governor "schedutil"
+      write_state "balanced"
+      ;;
+    survival)
+      log "Applying power profile: survival (maximum battery endurance)"
+      command -v powerprofilesctl >/dev/null 2>&1 && [[ "$DRY_RUN" != "1" ]] && powerprofilesctl set power-saver 2>/dev/null || true
+      set_cpu_governor "powersave"
+      set_backlight_percent 20
+      write_state "survival"
+      ;;
+    *)
+      log "Invalid power profile: ${profile} (expected: performance, balanced, survival)"
+      exit 2
+      ;;
+  esac
+}
+
+main() {
+  local cmd="${1:-status}"
+  shift || true
+
+  case "$cmd" in
+    status)
+      local profile
+      profile="$(read_state)"
+      if [[ "${1:-}" == "--json" ]]; then
+        printf '{"profile":"%s","state_file":"%s"}\n' "$profile" "$STATE_FILE"
+      else
+        printf 'Power profile: %s\n' "$profile"
+      fi
+      ;;
+    set)
+      local profile="${1:-balanced}"
+      shift || true
+      if [[ "${1:-}" == "--dry-run" ]]; then
+        DRY_RUN="1"
+      fi
+      apply_profile "$profile"
+      ;;
+    -h|--help|help)
+      usage
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"

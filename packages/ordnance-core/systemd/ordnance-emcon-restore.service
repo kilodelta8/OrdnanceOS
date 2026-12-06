@@ -1,0 +1,13 @@
+[Unit]
+Description=OrdnanceOS EMCON State Restoration
+Documentation=https://github.com/kilodelta8/OrdnanceOS
+After=local-fs.target systemd-udev-settle.service
+Before=network-pre.target bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ordnance-emcon restore
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+ordnance-control-center (0.1.0-1) unstable; urgency=medium
+
+  * Initial release of OrdnanceOS Control Center (GTK4/Python).
+  * Backed directly by ordnance-cli and Ordnancefile v1 schema.
+
+ -- OrdnanceOS Maintainers <maintainers@ordnanceos.org>  Sun, 06 Dec 2026 12:00:00 -0500

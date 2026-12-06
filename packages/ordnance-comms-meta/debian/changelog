@@ -1,0 +1,5 @@
+ordnance-comms-meta (0.1.0-1) unstable; urgency=medium
+
+  * Initial release of ordnance-comms-meta metapackage.
+
+ -- OrdnanceOS Maintainers <maintainers@ordnanceos.org>  Sun, 06 Dec 2026 12:00:00 -0500

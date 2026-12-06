@@ -26,11 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        spin: [gnome, mate]
-    if: >-
-      github.event_name != 'workflow_dispatch' ||
-      github.event.inputs.spin == 'all' ||
-      github.event.inputs.spin == matrix.spin
+        spin: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.spin == 'gnome') && '["gnome"]' || (github.event_name == 'workflow_dispatch' && inputs.spin == 'mate') && '["mate"]' || '["gnome", "mate"]') }}
     steps:
       - name: Free GitHub Actions runner disk space
         uses: jlumbroso/free-disk-space@main

@@ -16,6 +16,7 @@ from ordnance_cli.schema import (
     VALID_TAK_ROLES,
 )
 
+from ..branding import ASSET_HEADER_MARK, resolve_branding_asset
 from ..controller import ControlCenterController
 
 TAB_SPECS: tuple[tuple[str, str], ...] = (
@@ -215,13 +216,29 @@ def build_all_pages(
             on_status(msg, error=error)
 
     # =========================================================================
-    # TAB 1: Dashboard (GPS fix, clock sync, power, daemon health, EMCON toggle)
+    # TAB 1: Dashboard (1776 Eagle/Shield header, GPS fix, chrony, power, daemons, EMCON)
     # =========================================================================
     p_dash = _PageBuilder(Gtk, controller, on_change=on_chrome_changed)
-    p_dash.add_title(
-        "Field Station Dashboard",
-        "Live GPS fix, offline chrony clock sync, power endurance, daemon health, and EMCON posture.",
+    banner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+    banner.add_css_class("dashboard-banner")
+    mark_path = resolve_branding_asset(ASSET_HEADER_MARK, root=controller.root)
+    if mark_path is not None:
+        pic = Gtk.Picture.new_for_filename(str(mark_path))
+        pic.set_size_request(72, 72)
+        banner.append(pic)
+    banner_text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+    b_title = Gtk.Label(label="OrdnanceOS 1776 — Field Station Dashboard", xalign=0.0)
+    b_title.add_css_class("section-title")
+    b_sub = Gtk.Label(
+        label="Live GPS fix, offline chrony clock sync, power endurance, daemon health, and EMCON posture.",
+        xalign=0.0,
     )
+    b_sub.set_wrap(True)
+    b_sub.set_opacity(0.82)
+    banner_text.append(b_title)
+    banner_text.append(b_sub)
+    banner.append(banner_text)
+    p_dash.box.append(banner)
     p_dash.add_group("Quick Emissions Control (EMCON) & Power")
     emcon_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
     for pill in ("NORMAL", "RX-ONLY", "BLACKOUT"):

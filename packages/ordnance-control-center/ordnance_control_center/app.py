@@ -11,84 +11,16 @@ import sys
 from typing import Any, Callable
 
 from . import APP_ID, __version__
+from .branding import (
+    ASSET_HEADER_MARK,
+    NIGHT_VISION_CSS,
+    PATRIOT_1776_CSS,
+    resolve_branding_asset,
+)
 from .controller import ControlCenterController
 from .pages import TAB_SPECS, build_all_pages
 
 from ordnance_cli.schema import ValidationError
-
-
-NIGHT_VISION_CSS = b"""
-window.night-vision {
-    background-color: #100000;
-    color: #ff3b30;
-}
-window.night-vision entry,
-window.night-vision spinbutton,
-window.night-vision dropdown,
-window.night-vision textview,
-window.night-vision list {
-    background-color: #1c0303;
-    color: #ff5247;
-    border-color: #7a1010;
-}
-window.night-vision button {
-    background-color: #290505;
-    color: #ff665c;
-    border-color: #8f1616;
-}
-window.night-vision headerbar {
-    background-color: #160202;
-    color: #ff3b30;
-}
-"""
-
-BASE_CSS = b"""
-.section-title {
-    font-size: 17px;
-    font-weight: 700;
-    margin-bottom: 4px;
-}
-.group-heading {
-    font-size: 13px;
-    font-weight: 700;
-    opacity: 0.85;
-    margin-top: 12px;
-    margin-bottom: 4px;
-}
-.status-banner-ok {
-    background-color: #15351f;
-    color: #c9f7d6;
-    padding: 8px 12px;
-    border-radius: 6px;
-}
-.status-banner-err {
-    background-color: #4a1212;
-    color: #ffd0cc;
-    padding: 8px 12px;
-    border-radius: 6px;
-}
-.emcon-pill-normal {
-    background-color: #1f5c35;
-    color: #ffffff;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 999px;
-}
-.emcon-pill-rxonly {
-    background-color: #a66300;
-    color: #ffffff;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 999px;
-}
-.emcon-pill-blackout {
-    background-color: #9e1b1b;
-    color: #ffffff;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 999px;
-}
-"""
 
 
 def run_gtk_app(
@@ -128,7 +60,7 @@ def run_gtk_app(
                 return
 
             provider = Gtk.CssProvider()
-            provider.load_from_data(BASE_CSS + NIGHT_VISION_CSS)
+            provider.load_from_data(PATRIOT_1776_CSS + NIGHT_VISION_CSS)
             Gtk.StyleContext.add_provider_for_display(
                 Gdk.Display.get_default(),
                 provider,
@@ -138,6 +70,7 @@ def run_gtk_app(
             win = Adw.ApplicationWindow(application=self)
             win.set_title(f"OrdnanceOS Control Center v{__version__}")
             win.set_default_size(1040, 700)
+            win.add_css_class("ordnance-1776")
             self.window = win
 
             # Responsive Libadwaita split view (collapses cleanly on Pi touchscreens)
@@ -166,6 +99,11 @@ def run_gtk_app(
             self.emcon_pill_btn.set_tooltip_text("Click to cycle EMCON state: NORMAL -> RX-ONLY -> BLACKOUT")
             self.emcon_pill_btn.connect("clicked", self._on_emcon_pill_clicked)
             header.pack_start(self.emcon_pill_btn)
+
+            btn_about = Gtk.Button(label="About")
+            btn_about.set_tooltip_text("About OrdnanceOS 1776")
+            btn_about.connect("clicked", self._on_about_clicked)
+            header.pack_end(btn_about)
 
             self.night_toggle = Gtk.ToggleButton(label="Night Mode")
             self.night_toggle.set_tooltip_text("Toggle Red-Light Night Vision CSS & display filter")
@@ -308,6 +246,40 @@ def run_gtk_app(
                 f"{changed} file(s) updated, {len(res.restarted_services)} service(s) restarted{warn_note}.",
                 error=False,
             )
+
+        def _on_about_clicked(self, _btn: Any) -> None:
+            dlg = Gtk.Window(title="About OrdnanceOS", transient_for=self.window, modal=True)
+            dlg.set_default_size(440, 340)
+            dlg.add_css_class("ordnance-1776")
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            box.set_margin_top(18)
+            box.set_margin_bottom(18)
+            box.set_margin_start(18)
+            box.set_margin_end(18)
+            dlg.set_child(box)
+
+            mark_path = resolve_branding_asset(ASSET_HEADER_MARK, root=self.controller.root)
+            if mark_path is not None:
+                pic = Gtk.Picture.new_for_filename(str(mark_path))
+                pic.set_size_request(140, 140)
+                pic.set_halign(Gtk.Align.CENTER)
+                box.append(pic)
+
+            title = Gtk.Label(label=f"OrdnanceOS Control Center v{__version__}")
+            title.add_css_class("section-title")
+            box.append(title)
+            sub = Gtk.Label(
+                label="Emergency Preparedness, Survival & Off-Grid Communications\n"
+                "Repository: kilodelta8/OrdnanceOS | License: GPLv3"
+            )
+            sub.set_justify(Gtk.Justification.CENTER)
+            sub.set_wrap(True)
+            box.append(sub)
+            close_btn = Gtk.Button(label="Close")
+            close_btn.set_halign(Gtk.Align.CENTER)
+            close_btn.connect("clicked", lambda *_: dlg.close())
+            box.append(close_btn)
+            dlg.present()
 
     app = OrdnanceControlCenterApp()
     return app.run(gtk_argv if gtk_argv is not None else [])

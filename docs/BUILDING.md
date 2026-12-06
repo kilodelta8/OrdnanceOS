@@ -73,7 +73,49 @@ make build-pi      # Output: dist/OrdnanceOS-<ver>-pi-arm64.img.xz (+ .sha256)
 | `.github/workflows/build-ubuntu-iso.yml` | `v*` tags, manual dispatch (`all`, `gnome`, `mate`) | Reclaims runner disk space (`jlumbroso/free-disk-space@main`), injects `https://kilodelta8.github.io/OrdnanceOS` + `ordnance.gpg` into `live-build`, builds `iso-hybrid` with `zstd` SquashFS, generates `.sha256`, splits ISOs > 1.9 GB (`split -b 1900M`), attaches to Releases on `v*` tags or uploads 3-day artifacts on manual runs |
 | `.github/workflows/build-pi-image.yml` | `v*` tags, manual dispatch | Reclaims runner disk space (`jlumbroso/free-disk-space@main`), enables `multiarch/qemu-user-static`, clones `pi-gen` (`arm64`), injects `stage-ordnance`, skips `stage2`/`stage4`/`stage5` exports, runs `./build-docker.sh` with `xz` level-9 compression, generates `.sha256`, and attaches `OrdnanceOS-<version>-pi-arm64.img.xz` to Releases on `v*` tags (or 3-day artifacts on manual runs) |
 
-### Repository Secrets for GPG-Signed APT Releases
-Configure these secrets in GitHub Settings → Secrets and variables → Actions to sign `Release.gpg` and `InRelease` and export `ordnance.gpg` to `gh-pages`:
-- `GPG_PRIVATE_KEY` — ASCII-armored GPG private key for the OrdnanceOS APT signing key
-- `GPG_PASSPHRASE` — Passphrase for the signing key (empty string if passwordless)
+---
+
+## 6. One-Time GitHub Repository Setup (GPG APT Signing, Pages & Release Order)
+
+Before tagging your first OrdnanceOS release on `kilodelta8/OrdnanceOS`, perform these four one-time steps:
+
+### Step 1: Generate the RSA 4096 `OrdnanceOS Release Key` Locally
+```bash
+gpg --full-generate-key
+# Select: (1) RSA and RSA
+# Keysize: 4096
+# Expiration: 0 (or your preferred rotation window)
+# Real name: OrdnanceOS Release Key
+# Email: maintainers@ordnanceos.org
+# Set a strong passphrase (you will store it in GPG_PASSPHRASE)
+```
+
+### Step 2: Export the Armored Private Key & Configure GitHub Repository Secrets
+```bash
+gpg --armor --export-secret-keys "OrdnanceOS Release Key" > ordnance-release-private.asc
+```
+
+In GitHub (**Settings → Secrets and variables → Actions → New repository secret**), add:
+- **`GPG_PRIVATE_KEY`** — Full contents of `ordnance-release-private.asc` (including `-----BEGIN PGP PRIVATE KEY BLOCK-----` through `-----END PGP PRIVATE KEY BLOCK-----`)
+- **`GPG_PASSPHRASE`** — Passphrase used when creating `OrdnanceOS Release Key`
+
+Delete the temporary exported file from your local disk after storing it safely in your offline backup vault:
+```bash
+shred -u ordnance-release-private.asc || rm -P ordnance-release-private.asc
+```
+
+### Step 3: Enable GitHub Pages on the `gh-pages` Branch
+1. Trigger **Actions → Build Packages & Publish APT Repo → Run workflow** once (or push a change under `packages/**`) so `peaceiris/actions-gh-pages@v4` creates and populates the `gh-pages` branch with `dists/stable/InRelease`, `Release.gpg`, and `ordnance.gpg`.
+2. Open **Settings → Pages**:
+   - **Source:** `Deploy from a branch`
+   - **Branch:** `gh-pages` / `/ (root)`
+3. Verify the signed APT keyring is live at:
+   `https://kilodelta8.github.io/OrdnanceOS/ordnance.gpg`
+
+### Step 4: Release Order (Packages First, Then `v*` Tag)
+1. Ensure **`build-packages.yml`** has completed cleanly on `main` and published the latest `.deb` packages and `ordnance.gpg` to `gh-pages`.
+2. Create and push a semantic version tag to trigger full ISO (`gnome` & `mate`) and Raspberry Pi (`arm64`) builds and attach artifacts to GitHub Releases:
+   ```bash
+   git tag -a v0.1.0 -m "OrdnanceOS v0.1.0"
+   git push origin v0.1.0
+   ```

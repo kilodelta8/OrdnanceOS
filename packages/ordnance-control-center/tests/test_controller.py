@@ -8,12 +8,26 @@ from pathlib import Path
 
 from ordnance_cli.schema import ValidationError
 from ordnance_control_center.app import main as cc_main
+from ordnance_control_center.branding import (
+    ASSET_APP_ICON,
+    ASSET_EMBLEM,
+    ASSET_HEADER_MARK,
+    THEME_1776,
+    resolve_branding_asset,
+)
 from ordnance_control_center.controller import ControlCenterController
 from ordnance_control_center.diagnostics import latlon_to_maidenhead
 from ordnance_control_center.pages import TAB_SPECS
 
 
 class TestControlCenterV14(unittest.TestCase):
+    def test_1776_branding_assets_and_palette_present(self) -> None:
+        self.assertEqual(THEME_1776["crimson"], "#8B1E24")
+        self.assertEqual(THEME_1776["gold"], "#C9A227")
+        for asset in (ASSET_EMBLEM, ASSET_APP_ICON, ASSET_HEADER_MARK):
+            resolved = resolve_branding_asset(asset)
+            self.assertIsNotNone(resolved, f"Missing branding asset: {asset}")
+            self.assertTrue(resolved.is_file())
     def test_seven_tabs_defined_in_exact_order(self) -> None:
         titles = [title for _, title in TAB_SPECS]
         self.assertEqual(

@@ -12,6 +12,13 @@ case "$1" in
             systemctl daemon-reload 2>/dev/null || true
             systemctl enable ordnance-emcon-restore.service 2>/dev/null || true
         fi
+        if command -v update-alternatives >/dev/null 2>&1 && [ -f /usr/share/plymouth/themes/ordnance/ordnance.plymouth ]; then
+            update-alternatives --install \
+                /usr/share/plymouth/themes/default.plymouth default.plymouth \
+                /usr/share/plymouth/themes/ordnance/ordnance.plymouth 200 2>/dev/null || true
+            update-alternatives --set default.plymouth \
+                /usr/share/plymouth/themes/ordnance/ordnance.plymouth 2>/dev/null || true
+        fi
         ;;
 esac
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon_logo001.jpeg" alt="OrdnanceOS Logo" width="280" />
+  <img src="assets/branding/icon_logo001.jpeg" alt="OrdnanceOS 1776 Emergency Comms Emblem" width="280" />
 </p>
 
 <p align="center">
@@ -47,6 +47,8 @@ OrdnanceOS maintains a single shared Debian package stack (`ordnance-core`, `ord
 OrdnanceOS/
 ├── LICENSE                             # GPLv3
 ├── Makefile                            # Local test, validation, package & spin build targets
+├── assets/
+│   └── branding/                       # 1776 Patriot branding (icon_logo001, icon_logo002, icon_logo003)
 ├── packages/                           # Custom .deb source packages
 │   ├── ordnance-core/                  # udev rules, EMCON/power/nightvision scripts, systemd units
 │   ├── ordnance-cli/                   # ordnance-apply, ordnance-export, TOML v1 schema & propagators

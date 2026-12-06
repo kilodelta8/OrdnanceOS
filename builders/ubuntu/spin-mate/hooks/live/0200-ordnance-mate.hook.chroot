@@ -3,4 +3,12 @@
 set -euo pipefail
 
 systemctl enable tlp.service 2>/dev/null || true
-echo "[ordnance-mate] Configured low-RAM MATE desktop defaults."
+mkdir -p /etc/dconf/db/local.d
+cat <<'EOF' > /etc/dconf/db/local.d/00-ordnance-mate
+[org/mate/desktop/background]
+picture-filename='/usr/share/backgrounds/ordnance/ordnance-1776.jpeg'
+picture-options='scaled'
+primary-color='#162233'
+EOF
+dconf update || true
+echo "[ordnance-mate] Configured low-RAM MATE desktop defaults and 1776 wallpaper."

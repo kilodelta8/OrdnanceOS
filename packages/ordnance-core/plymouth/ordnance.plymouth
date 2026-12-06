@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=OrdnanceOS 1776
+Description=OrdnanceOS Emergency Communications rugged 1776 bootsplash theme
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/ordnance
+ScriptFile=/usr/share/plymouth/themes/ordnance/ordnance.script

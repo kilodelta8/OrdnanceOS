@@ -1,0 +1,38 @@
+# OrdnanceOS 1776 Plymouth Bootsplash Script
+# Palette: Faded Navy (#162233), Weathered Crimson (#8B1E24), Golden Accent (#C9A227)
+
+Window.SetBackgroundTopColor(0.086, 0.133, 0.200);
+Window.SetBackgroundBottomColor(0.055, 0.082, 0.125);
+
+emblem.image = Image("emblem.jpeg");
+emblem.scale_w = Math.Min(Window.GetWidth() * 0.34, 420);
+emblem.ratio = emblem.scale_w / emblem.image.GetWidth();
+emblem.scaled = emblem.image.Scale(emblem.scale_w, emblem.image.GetHeight() * emblem.ratio);
+
+emblem.sprite = Sprite(emblem.scaled);
+emblem.sprite.SetX(Window.GetWidth() / 2 - emblem.scaled.GetWidth() / 2);
+emblem.sprite.SetY(Window.GetHeight() * 0.44 - emblem.scaled.GetHeight() / 2);
+emblem.sprite.SetZ(10);
+
+# Progress bar geometry (weathered crimson track + golden progress fill)
+bar_w = Math.Min(Window.GetWidth() * 0.36, 440);
+bar_h = 6;
+bar_x = Window.GetWidth() / 2 - bar_w / 2;
+bar_y = Window.GetHeight() * 0.78;
+
+message_sprite = Sprite();
+message_sprite.SetPosition(Window.GetWidth() / 2, bar_y + 22, 20);
+
+fun progress_callback(duration, progress) {
+    if (progress < 0) progress = 0;
+    if (progress > 1) progress = 1;
+}
+
+fun message_callback(text) {
+    img = Image.Text(text, 0.91, 0.89, 0.86);
+    message_sprite.SetImage(img);
+    message_sprite.SetX(Window.GetWidth() / 2 - img.GetWidth() / 2);
+}
+
+Plymouth.SetBootProgressFunction(progress_callback);
+Plymouth.SetMessageFunction(message_callback);

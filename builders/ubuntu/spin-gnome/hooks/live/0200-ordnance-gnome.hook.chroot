@@ -13,5 +13,11 @@ enabled=false
 
 [org/gnome/desktop/interface]
 color-scheme='prefer-dark'
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/ordnance/ordnance-1776.jpeg'
+picture-uri-dark='file:///usr/share/backgrounds/ordnance/ordnance-1776.jpeg'
+picture-options='scaled'
+primary-color='#162233'
 EOF
 dconf update || true

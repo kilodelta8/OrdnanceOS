@@ -6,7 +6,6 @@ build-backend = "setuptools.build_meta"
 name = "ordnance-packs"
 version = "0.1.0"
 description = "OrdnanceOS Tiered Offline Data System (Tier 0 refs, Tier 1 ZIM/OSM packs, Tier 2 base-station archives)"
-readme = "../../README.md"
 license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.11"
 authors = [{ name = "OrdnanceOS Contributors" }]

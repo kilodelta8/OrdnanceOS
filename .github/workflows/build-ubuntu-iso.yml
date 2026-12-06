@@ -20,13 +20,31 @@ permissions:
   contents: write
 
 jobs:
+  prepare:
+    name: Resolve Target Spins
+    runs-on: ubuntu-24.04
+    outputs:
+      spins: ${{ steps.select.outputs.spins }}
+    steps:
+      - name: Select spins to build
+        id: select
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.spin }}" == "gnome" ]]; then
+            echo 'spins=["gnome"]' >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.spin }}" == "mate" ]]; then
+            echo 'spins=["mate"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'spins=["gnome","mate"]' >> "$GITHUB_OUTPUT"
+          fi
+
   build-iso:
     name: Build OrdnanceOS ${{ matrix.spin }} ISO (x86_64)
+    needs: prepare
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        spin: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.spin == 'gnome') && '["gnome"]' || (github.event_name == 'workflow_dispatch' && inputs.spin == 'mate') && '["mate"]' || '["gnome", "mate"]') }}
+        spin: ${{ fromJSON(needs.prepare.outputs.spins) }}
     steps:
       - name: Free GitHub Actions runner disk space
         uses: jlumbroso/free-disk-space@main
@@ -41,11 +59,12 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Install live-build, zstd, and Debian packaging toolchain
+      - name: Install Packaging Dependencies & live-build
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            debhelper dh-python python3-all python3-setuptools dpkg-dev \
+            build-essential debhelper dh-python pybuild-plugin-pyproject \
+            python3-all python3-setuptools python3-wheel dpkg-dev fakeroot \
             live-build debootstrap squashfs-tools zstd xorriso curl
 
       - name: Determine release version

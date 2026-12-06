@@ -27,11 +27,12 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Install qemu-user-static, binfmt-support, and packaging toolchain
+      - name: Install Packaging Dependencies & qemu-user-static
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            debhelper dh-python python3-all python3-setuptools dpkg-dev \
+            build-essential debhelper dh-python pybuild-plugin-pyproject \
+            python3-all python3-setuptools python3-wheel dpkg-dev fakeroot \
             qemu-user-static binfmt-support xz-utils
 
       - name: Register ARM64 binfmt handlers via multiarch/qemu-user-static

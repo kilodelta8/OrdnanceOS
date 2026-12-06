@@ -37,12 +37,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Debian packaging & APT archive toolchain
+      - name: Install Packaging Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            debhelper dh-python python3-all python3-setuptools \
-            dpkg-dev apt-utils gnupg
+            build-essential debhelper dh-python pybuild-plugin-pyproject \
+            python3-all python3-setuptools python3-wheel \
+            dpkg-dev apt-utils gnupg fakeroot
 
       - name: Build all five OrdnanceOS .deb packages via dpkg-buildpackage
         run: |

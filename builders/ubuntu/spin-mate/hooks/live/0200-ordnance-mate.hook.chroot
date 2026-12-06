@@ -6,7 +6,7 @@ systemctl enable tlp.service 2>/dev/null || true
 mkdir -p /etc/dconf/db/local.d
 cat <<'EOF' > /etc/dconf/db/local.d/00-ordnance-mate
 [org/mate/desktop/background]
-picture-filename='/usr/share/backgrounds/ordnance/ordnance-1776.jpeg'
+picture-filename='/usr/share/backgrounds/ordnance/ordnance-1776.png'
 picture-options='scaled'
 primary-color='#162233'
 EOF

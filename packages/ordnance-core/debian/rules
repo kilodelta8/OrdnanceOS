@@ -5,14 +5,14 @@
 override_dh_auto_install:
 	dh_auto_install
 	if [ -d ../../assets/branding ]; then \
-		install -Dm644 ../../assets/branding/icon_logo001.jpeg \
-			debian/ordnance-core/usr/share/ordnance/branding/icon_logo001.jpeg; \
-		install -Dm644 ../../assets/branding/icon_logo002.jpeg \
-			debian/ordnance-core/usr/share/ordnance/branding/icon_logo002.jpeg; \
-		install -Dm644 ../../assets/branding/icon_logo003.jpeg \
-			debian/ordnance-core/usr/share/ordnance/branding/icon_logo003.jpeg; \
-		install -Dm644 ../../assets/branding/icon_logo001.jpeg \
-			debian/ordnance-core/usr/share/plymouth/themes/ordnance/emblem.jpeg; \
-		install -Dm644 ../../assets/branding/icon_logo001.jpeg \
-			debian/ordnance-core/usr/share/backgrounds/ordnance/ordnance-1776.jpeg; \
+		install -Dm644 ../../assets/branding/icon_logo001.png \
+			debian/ordnance-core/usr/share/ordnance/branding/icon_logo001.png; \
+		install -Dm644 ../../assets/branding/icon_logo002.png \
+			debian/ordnance-core/usr/share/ordnance/branding/icon_logo002.png; \
+		install -Dm644 ../../assets/branding/icon_logo003.png \
+			debian/ordnance-core/usr/share/ordnance/branding/icon_logo003.png; \
+		install -Dm644 ../../assets/branding/icon_logo001.png \
+			debian/ordnance-core/usr/share/plymouth/themes/ordnance/emblem.png; \
+		install -Dm644 ../../assets/branding/icon_logo001.png \
+			debian/ordnance-core/usr/share/backgrounds/ordnance/ordnance-1776.png; \
 	fi

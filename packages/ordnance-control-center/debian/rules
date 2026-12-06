@@ -9,7 +9,9 @@ override_dh_auto_install:
 		debian/ordnance-control-center/usr/share/applications/org.ordnanceos.ControlCenter.desktop
 	install -Dm644 share/icons/org.ordnanceos.ControlCenter.svg \
 		debian/ordnance-control-center/usr/share/icons/hicolor/scalable/apps/org.ordnanceos.ControlCenter.svg
-	if [ -f ../../assets/branding/icon_logo002.jpeg ]; then \
-		install -Dm644 ../../assets/branding/icon_logo002.jpeg \
-			debian/ordnance-control-center/usr/share/pixmaps/org.ordnanceos.ControlCenter.jpeg; \
+	if [ -f ../../assets/branding/icon_logo002.png ]; then \
+		install -Dm644 ../../assets/branding/icon_logo002.png \
+			debian/ordnance-control-center/usr/share/icons/hicolor/512x512/apps/org.ordnanceos.ControlCenter.png; \
+		install -Dm644 ../../assets/branding/icon_logo002.png \
+			debian/ordnance-control-center/usr/share/pixmaps/org.ordnanceos.ControlCenter.png; \
 	fi

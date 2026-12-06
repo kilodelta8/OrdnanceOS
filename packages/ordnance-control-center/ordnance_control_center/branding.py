@@ -14,9 +14,9 @@ THEME_1776 = {
     "gold": "#C9A227",
 }
 
-ASSET_EMBLEM = "icon_logo001.jpeg"      # Main circular 1776 EmComms emblem
-ASSET_APP_ICON = "icon_logo002.jpeg"    # Square O-OS app icon
-ASSET_HEADER_MARK = "icon_logo003.jpeg" # Eagle & Shield O-OS mark
+ASSET_EMBLEM = "icon_logo001.png"      # Main circular 1776 EmComms emblem (alpha PNG)
+ASSET_APP_ICON = "icon_logo002.png"    # Square O-OS app icon (alpha PNG)
+ASSET_HEADER_MARK = "icon_logo003.png" # Eagle & Shield O-OS mark (alpha PNG)
 
 
 def resolve_branding_asset(filename: str, *, root: Path = Path("/")) -> Path | None:

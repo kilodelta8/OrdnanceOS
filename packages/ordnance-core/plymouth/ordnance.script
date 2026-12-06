@@ -4,7 +4,7 @@
 Window.SetBackgroundTopColor(0.086, 0.133, 0.200);
 Window.SetBackgroundBottomColor(0.055, 0.082, 0.125);
 
-emblem.image = Image("emblem.jpeg");
+emblem.image = Image("emblem.png");
 emblem.scale_w = Math.Min(Window.GetWidth() * 0.34, 420);
 emblem.ratio = emblem.scale_w / emblem.image.GetWidth();
 emblem.scaled = emblem.image.Scale(emblem.scale_w, emblem.image.GetHeight() * emblem.ratio);

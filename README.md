@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/branding/icon_logo001.jpeg" alt="OrdnanceOS 1776 Emergency Comms Emblem" width="280" />
+  <img src="assets/branding/icon_logo001.png" alt="OrdnanceOS 1776 Emergency Comms Emblem" width="340" />
 </p>
 
 <p align="center">

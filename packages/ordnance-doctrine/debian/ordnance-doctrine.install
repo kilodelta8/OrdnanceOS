@@ -1,0 +1,3 @@
+scripts/build_doctrine_zim.py usr/lib/ordnance-doctrine/
+sources usr/share/ordnance/doctrine/
+systemd/ordnance-kiwix.service lib/systemd/system/

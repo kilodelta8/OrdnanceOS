@@ -136,6 +136,61 @@ class TestControlCenterV14(unittest.TestCase):
             rc = cc_main(["--check", "--root", str(Path(tmp) / "r2"), "--home", str(Path(tmp) / "h2")])
             self.assertEqual(rc, 0)
 
+    def test_pillar5_bus_ticker_red_light_doctrine_and_guarded_panic(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ctrl = ControlCenterController(
+                root=Path(tmp) / "r",
+                user_home=Path(tmp) / "h",
+                ipc_dir=Path(tmp) / "ipc",
+            )
+            # SILENT / BLACKOUT automatically enables red-light night vision
+            ctrl.set_emcon_by_pill("BLACKOUT")
+            self.assertTrue(ctrl.get_value("emcon.night_vision"))
+
+            # Live Bus Ticker formats rf.decoded & mesh.rx
+            ctrl.bus.ingest_event(
+                "ordnance.rf.decoded",
+                {
+                    "v": 1,
+                    "ts": 1796672760,
+                    "src": "kilocw",
+                    "topic": "ordnance.rf.decoded",
+                    "data": {"mode": "CW", "freq_hz": 7030000, "callsign": "W1AW", "grid": "FN31", "text": "CQ"},
+                },
+            )
+            ctrl.bus.ingest_event(
+                "ordnance.mesh.rx",
+                {
+                    "v": 1,
+                    "ts": 1796672761,
+                    "src": "ordnancemesh",
+                    "topic": "ordnance.mesh.rx",
+                    "data": {"transport": "meshtastic", "from_id": "!a1b2c3d4", "text": "RELAY CHECK GOOD"},
+                },
+            )
+            lines = ctrl.bus.recent_ticker_lines()
+            self.assertEqual(len(lines), 2)
+            self.assertIn("RELAY CHECK GOOD", lines[0])
+            self.assertIn("W1AW", lines[1])
+
+            # Doctrine launcher dry-run points at 127.0.0.1:8088
+            ok_doc, msg_doc = ctrl.bus.launch_doctrine(dry_run=True)
+            self.assertTrue(ok_doc)
+            self.assertIn("http://127.0.0.1:8088", msg_doc)
+
+            # Two-step guarded panic rejects unarmed or wrong confirmation phrase
+            with self.assertRaises(PermissionError):
+                ctrl.bus.execute_panic(confirmation_phrase="ERASE", dry_run=True)
+            ctrl.bus.arm_panic(True)
+            with self.assertRaises(ValueError):
+                ctrl.bus.execute_panic(confirmation_phrase="WRONG", dry_run=True)
+
+            # Valid armed + 'ERASE' executes ordnance-panic.sh --dry-run cleanly
+            res = ctrl.bus.execute_panic(confirmation_phrase="ERASE", dry_run=True)
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["dry_run"])
+            self.assertIn("cryptsetup luksErase --batch-mode", res["stderr"])
+
 
 if __name__ == "__main__":
     unittest.main()

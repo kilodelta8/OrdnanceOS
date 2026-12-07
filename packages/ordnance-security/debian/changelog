@@ -1,0 +1,6 @@
+ordnance-security (0.1.0-1) unstable; urgency=medium
+
+  * Initial release of LUKS2 hardening, ordnance-panic cryptographic erasure
+    CLI/service, and initramfs duress-passphrase hook template.
+
+ -- OrdnanceOS Maintainers <maintainers@ordnanceos.org>  Mon, 07 Dec 2026 16:00:00 -0500

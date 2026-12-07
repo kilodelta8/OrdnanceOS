@@ -41,14 +41,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            build-essential debhelper dh-python pybuild-plugin-pyproject \
-            python3-all python3-setuptools python3-wheel \
+            build-essential cmake pkg-config libzmq3-dev nlohmann-json3-dev \
+            debhelper dh-python pybuild-plugin-pyproject \
+            python3-all python3-setuptools python3-wheel python3-zmq \
             dpkg-dev apt-utils gnupg fakeroot
 
-      - name: Build all five OrdnanceOS .deb packages via dpkg-buildpackage
+      - name: Run End-to-End Verification Suite (OrdnanceBus, Doctrine & Panic)
+        run: ./tests/verify_all.sh
+
+      - name: Build all OrdnanceOS .deb packages via dpkg-buildpackage
         run: |
           mkdir -p dist/debs
-          for pkg in ordnance-core ordnance-cli ordnance-packs ordnance-control-center ordnance-comms-meta; do
+          for pkg in ordnance-core ordnance-cli ordnance-packs ordnance-doctrine ordnance-security ordnance-control-center ordnance-comms-meta; do
             echo "==> Building ${pkg}"
             (cd "packages/${pkg}" && dpkg-buildpackage -us -uc -b)
             mv packages/${pkg}_*.deb dist/debs/

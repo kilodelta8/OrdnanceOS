@@ -16,6 +16,7 @@ from ordnance_cli.schema import ValidationError, load_ordnancefile, validate_pro
 from ordnance_cli.serializer import dumps_ordnancefile
 from ordnance_packs.manager import PackManager, PackOperationResult, VerificationResult
 
+from .bus_adapter import OrdnanceBusAdapter
 from .diagnostics import (
     build_meshtastic_qr_payload,
     query_chrony_status,
@@ -43,10 +44,12 @@ class ControlCenterController:
         user_home: str | Path | None = None,
         initial_profile_path: str | Path | None = None,
         profiles_dir: str | Path | None = None,
+        ipc_dir: str | Path = "/run/ordnance",
     ) -> None:
         self.root = Path(root)
         self.user_home = Path(user_home) if user_home is not None else Path.home()
         self.profiles_dir = Path(profiles_dir) if profiles_dir else self._default_profiles_dir()
+        self.bus = OrdnanceBusAdapter(ipc_dir=ipc_dir)
         if initial_profile_path:
             self.profile = load_ordnancefile(initial_profile_path)
         else:
@@ -79,6 +82,10 @@ class ControlCenterController:
             self.profile["emcon"]["kill_wifi"] = True
             self.profile["emcon"]["kill_bluetooth"] = True
             self.profile["emcon"]["inhibit_rf_tx"] = True
+            self.profile["emcon"]["night_vision"] = True
+        bus_reply = self.bus.set_emcon(pill, reason="control-center")
+        if bus_reply.get("activate_red_light"):
+            self.profile["emcon"]["night_vision"] = True
         return mode
 
     def reload_live_state(self) -> dict[str, Any]:

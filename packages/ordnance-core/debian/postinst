@@ -3,13 +3,34 @@ set -e
 
 case "$1" in
     configure)
-        mkdir -p /var/lib/ordnance /etc/ordnance /var/lib/ordnance/offline/zim /var/lib/ordnance/offline/maps
+        # Create ordnance system group and ordnanced daemon user
+        if ! getent group ordnance >/dev/null 2>&1; then
+            addgroup --system ordnance
+        fi
+        if ! getent passwd ordnanced >/dev/null 2>&1; then
+            adduser --system --ingroup ordnance --home /nonexistent \
+                --no-create-home --shell /usr/sbin/nologin \
+                --gecos "OrdnanceBus IPC Daemon" ordnanced
+        fi
+
+        mkdir -p /var/lib/ordnance /etc/ordnance /etc/ordnance/keys \
+            /var/lib/ordnance/offline/zim /var/lib/ordnance/offline/maps /var/lib/ordnance/zim
+
+        # Enforce strict permissions: operator.toml (0640 root:ordnance), keys/ (0600 root:ordnanced)
+        if [ -f /etc/ordnance/operator.toml ]; then
+            chown root:ordnance /etc/ordnance/operator.toml
+            chmod 0640 /etc/ordnance/operator.toml
+        fi
+        chown root:ordnanced /etc/ordnance/keys
+        chmod 0600 /etc/ordnance/keys
+
         if command -v udevadm >/dev/null 2>&1; then
             udevadm control --reload-rules 2>/dev/null || true
             udevadm trigger --subsystem-match=tty 2>/dev/null || true
         fi
         if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
             systemctl daemon-reload 2>/dev/null || true
+            systemctl enable ordnanced.service 2>/dev/null || true
             systemctl enable ordnance-emcon-restore.service 2>/dev/null || true
         fi
         if command -v update-alternatives >/dev/null 2>&1 && [ -f /usr/share/plymouth/themes/ordnance/ordnance.plymouth ]; then

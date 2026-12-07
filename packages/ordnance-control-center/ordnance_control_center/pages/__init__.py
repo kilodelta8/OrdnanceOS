@@ -255,6 +255,97 @@ def build_all_pages(
     p_dash.box.append(emcon_row)
     p_dash.add_dropdown("Power Profile", "emcon.power_profile", sorted(VALID_POWER_PROFILES))
 
+    p_dash.add_group("Offline Field Doctrine & Cryptographic Erasure")
+    tools_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    btn_doctrine = Gtk.Button(label="Open Offline Doctrine (127.0.0.1:8088)")
+    btn_doctrine.connect("clicked", lambda _b: _notify(controller.bus.launch_doctrine()[1]))
+    btn_panic = Gtk.Button(label="Panic Erasure…")
+    btn_panic.add_css_class("destructive-action")
+
+    def _open_panic_modal(_b: Any) -> None:
+        dlg = Gtk.Window(title="OrdnanceOS Panic Cryptographic Erasure", modal=True)
+        dlg.set_default_size(460, 280)
+        dlg.add_css_class("ordnance-1776")
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        vbox.set_margin_top(16)
+        vbox.set_margin_bottom(16)
+        vbox.set_margin_start(16)
+        vbox.set_margin_end(16)
+        dlg.set_child(vbox)
+
+        warn_lbl = Gtk.Label(
+            label="Two-Step Guarded Erasure: Broadcasts EMCON SILENT, drops caches/swap, "
+            "destroys LUKS2 keyslots via cryptsetup luksErase, and triggers sysrq poweroff.",
+            xalign=0.0,
+        )
+        warn_lbl.set_wrap(True)
+        vbox.append(warn_lbl)
+
+        dry_cb = Gtk.CheckButton(label="Safe Dev Dry-Run (--dry-run, no disk wipe)")
+        dry_cb.set_active(True)
+        vbox.append(dry_cb)
+
+        phrase_entry = Gtk.Entry()
+        phrase_entry.set_placeholder_text("Step 2: Type ERASE to confirm")
+        phrase_entry.set_sensitive(False)
+        vbox.append(phrase_entry)
+
+        out_lbl = Gtk.Label(xalign=0.0)
+        out_lbl.set_wrap(True)
+        vbox.append(out_lbl)
+
+        act_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        btn_arm = Gtk.Button(label="Step 1: Arm Panic")
+        btn_exec = Gtk.Button(label="Step 2: Execute Erasure")
+        btn_exec.set_sensitive(False)
+        btn_cancel = Gtk.Button(label="Cancel")
+
+        def _on_arm(_btn: Any) -> None:
+            controller.bus.arm_panic(True)
+            phrase_entry.set_sensitive(True)
+            btn_exec.set_sensitive(True)
+            out_lbl.set_text("Armed via ordnanced PANIC_ARM. Enter 'ERASE' to proceed.")
+
+        def _on_exec(_btn: Any) -> None:
+            try:
+                res = controller.bus.execute_panic(
+                    confirmation_phrase=phrase_entry.get_text(),
+                    dry_run=bool(dry_cb.get_active()),
+                )
+                out_lbl.set_text(res["stderr"].strip() or f"Completed (ok={res['ok']})")
+                _notify(f"Panic trigger executed (dry_run={res['dry_run']}, ok={res['ok']}).")
+            except Exception as exc:
+                out_lbl.set_text(str(exc))
+
+        btn_arm.connect("clicked", _on_arm)
+        btn_exec.connect("clicked", _on_exec)
+        btn_cancel.connect("clicked", lambda *_: (controller.bus.arm_panic(False), dlg.close()))
+        act_row.append(btn_arm)
+        act_row.append(btn_exec)
+        act_row.append(btn_cancel)
+        vbox.append(act_row)
+        dlg.present()
+
+    btn_panic.connect("clicked", _open_panic_modal)
+    tools_row.append(btn_doctrine)
+    tools_row.append(btn_panic)
+    p_dash.box.append(tools_row)
+
+    p_dash.add_group("Live OrdnanceBus Ticker (ordnance.rf.decoded & ordnance.mesh.rx)")
+    ticker_view = Gtk.TextView(editable=False, monospace=True)
+    ticker_view.set_size_request(-1, 110)
+
+    def _refresh_ticker() -> None:
+        lines = controller.bus.recent_ticker_lines()
+        ticker_view.get_buffer().set_text(
+            "\n".join(lines) if lines else "(awaiting ordnance.rf.decoded / ordnance.mesh.rx events)"
+        )
+
+    controller.bus.start_ticker()
+    p_dash.box.append(ticker_view)
+    _refresh_ticker()
+    refreshers.append(_refresh_ticker)
+
     p_dash.add_group("Live System Telemetry & Daemon Health")
     dash_view = Gtk.TextView(editable=False, monospace=True)
     dash_view.set_size_request(-1, 240)

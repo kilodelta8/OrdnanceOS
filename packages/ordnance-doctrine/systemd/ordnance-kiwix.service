@@ -1,0 +1,19 @@
+[Unit]
+Description=OrdnanceOS Local Offline Kiwix Doctrine Server
+Documentation=https://github.com/kilodelta8/OrdnanceOS
+After=local-fs.target network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadOnlyPaths=/var/lib/ordnance/zim
+ExecStart=/bin/bash -c 'shopt -s nullglob; ZIMS=(/var/lib/ordnance/zim/*.zim); if [ ${#ZIMS[@]} -eq 0 ]; then echo "No ZIM archives in /var/lib/ordnance/zim; standing by."; exit 0; fi; exec /usr/bin/kiwix-serve --port=8088 --address=127.0.0.1 "${ZIMS[@]}"'
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

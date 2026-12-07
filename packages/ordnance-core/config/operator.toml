@@ -1,0 +1,24 @@
+# OrdnanceOS Shared Operator Configuration (/etc/ordnance/operator.toml)
+# Permissions: 0640 root:ordnance
+# SECURITY: Never store private keys, PSKs, or passwords in this file.
+#           Isolated secrets belong under /etc/ordnance/keys/ (0600 root:ordnanced).
+
+[operator]
+callsign = "KD8UFZ"
+grid_square = "EM79"
+tak_uid = "ORDNANCE-KD8UFZ-01"
+unit_name = "BASE-1"
+
+[radio]
+default_sidetone_hz = 500
+default_cw_wpm = 18
+
+[bus]
+ipc_dir = "/run/ordnance"
+enable_localhost_tcp = false
+tcp_pub_port = 5556
+tcp_sub_port = 5557
+
+[emcon]
+default_boot_level = "NORMAL"
+enforce_rfkill = true

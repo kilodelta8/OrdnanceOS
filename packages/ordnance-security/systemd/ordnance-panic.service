@@ -1,0 +1,11 @@
+[Unit]
+Description=OrdnanceOS Cryptographic Erasure Panic Service (Manual/Duress Trigger Only)
+Documentation=https://github.com/kilodelta8/OrdnanceOS
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/ordnance/panic.conf
+ExecStart=/usr/sbin/ordnance-panic --confirm-erase
+StandardOutput=journal+console
+StandardError=journal+console

@@ -1,11 +1,12 @@
 SHELL := /bin/bash
 PYTHON ?= python3
 
-.PHONY: help test validate-profiles deb-packages build-gnome build-mate build-pi clean
+.PHONY: help test verify validate-profiles deb-packages build-gnome build-mate build-pi clean
 
 help:
 	@echo "OrdnanceOS Build & Verification Targets"
-	@echo "  make test              - Run ordnance-cli and Control Center unit tests"
+	@echo "  make test              - Run Python unit tests across all packages & clients"
+	@echo "  make verify            - Run end-to-end verification suite (tests/verify_all.sh)"
 	@echo "  make validate-profiles - Validate all starter Ordnancefiles in profiles/"
 	@echo "  make deb-packages      - Build all .deb packages in packages/ (Debian/Ubuntu host)"
 	@echo "  make build-gnome       - Build OrdnanceOS GNOME x86_64 live ISO"
@@ -20,6 +21,11 @@ test:
 		$(PYTHON) -m unittest discover -s packages/ordnance-packs/tests -v
 	PYTHONPATH=packages/ordnance-cli:packages/ordnance-packs:packages/ordnance-control-center \
 		$(PYTHON) -m unittest discover -s packages/ordnance-control-center/tests -v
+	PYTHONPATH=clients/ordnancemesh/bridge \
+		$(PYTHON) -m unittest discover -s clients/ordnancemesh/bridge -p "test_*.py" -v
+
+verify:
+	./tests/verify_all.sh
 
 validate-profiles:
 	@for f in profiles/*.Ordnancefile; do \
@@ -29,7 +35,7 @@ validate-profiles:
 
 deb-packages:
 	@mkdir -p dist/debs
-	@for pkg in ordnance-core ordnance-cli ordnance-packs ordnance-control-center ordnance-comms-meta; do \
+	@for pkg in ordnance-core ordnance-cli ordnance-packs ordnance-doctrine ordnance-security ordnance-control-center ordnance-comms-meta; do \
 		echo "==> Building $$pkg"; \
 		(cd "packages/$$pkg" && dpkg-buildpackage -us -uc -b) && \
 		mv packages/$${pkg}_*.deb dist/debs/; \

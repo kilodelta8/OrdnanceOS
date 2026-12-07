@@ -1,0 +1,291 @@
+// ordnance-ctl — CLI client for OrdnanceBus (ordnanced)
+// License: GPLv3
+
+#include "ordnance_common.hpp"
+
+#include <csignal>
+#include <iostream>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace {
+
+using namespace ordnance;
+
+volatile std::sig_atomic_t g_stop = 0;
+
+void on_sig(int) {
+    g_stop = 1;
+}
+
+void usage(const char* prog) {
+    std::cerr
+        << "Usage: " << prog << " [--ipc-dir DIR] <command> [args]\n\n"
+        << "Commands:\n"
+        << "  monitor [prefix] [--count N] [--timeout-ms MS]  Stream OrdnanceBus events\n"
+        << "  emcon <normal|rx_only|silent> [--reason TEXT]   Set EMCON level via ctl.sock\n"
+        << "  get-emcon                                       Query current EMCON state\n"
+        << "  pub <topic> <json> [--src NAME]                 Publish 2-frame event to ingress.sock\n"
+        << "  status                                          Query ordnanced daemon status\n"
+        << "  panic-arm <on|off>                              Arm or disarm panic erasure latch\n";
+}
+
+int send_ctl_rpc(const std::string& ipc_dir, const json& request, json& out_reply, int timeout_ms = 3000) {
+    void* ctx = zmq_ctx_new();
+    void* req = zmq_socket(ctx, ZMQ_REQ);
+    configure_zmq_hwm(req);
+    zmq_setsockopt(req, ZMQ_RCVTIMEO, &timeout_ms, sizeof(timeout_ms));
+    zmq_setsockopt(req, ZMQ_SNDTIMEO, &timeout_ms, sizeof(timeout_ms));
+
+    std::string ep = ipc_endpoint(ipc_dir, "ctl.sock");
+    if (zmq_connect(req, ep.c_str()) != 0) {
+        std::cerr << "error: cannot connect to " << ep << ": " << zmq_strerror(errno) << "\n";
+        zmq_close(req);
+        zmq_ctx_term(ctx);
+        return 1;
+    }
+
+    std::string body = request.dump();
+    if (zmq_send(req, body.data(), body.size(), 0) < 0) {
+        std::cerr << "error: failed to send RPC: " << zmq_strerror(errno) << "\n";
+        zmq_close(req);
+        zmq_ctx_term(ctx);
+        return 1;
+    }
+
+    zmq_msg_t msg;
+    zmq_msg_init(&msg);
+    if (zmq_msg_recv(&msg, req, 0) < 0) {
+        std::cerr << "error: timed out waiting for ordnanced reply on " << ep << "\n";
+        zmq_msg_close(&msg);
+        zmq_close(req);
+        zmq_ctx_term(ctx);
+        return 1;
+    }
+    std::string reply_str(static_cast<const char*>(zmq_msg_data(&msg)), zmq_msg_size(&msg));
+    zmq_msg_close(&msg);
+    zmq_close(req);
+    zmq_ctx_term(ctx);
+
+    try {
+        out_reply = json::parse(reply_str);
+    } catch (const std::exception& ex) {
+        std::cerr << "error: invalid JSON reply: " << ex.what() << "\n";
+        return 1;
+    }
+    return out_reply.value("ok", false) ? 0 : 1;
+}
+
+int cmd_monitor(const std::string& ipc_dir, const std::vector<std::string>& args) {
+    std::string prefix;
+    int max_count = 0;
+    int timeout_ms = 0;
+
+    for (size_t i = 0; i < args.size(); ++i) {
+        if (args[i] == "--count" && i + 1 < args.size()) {
+            max_count = std::stoi(args[++i]);
+        } else if (args[i] == "--timeout-ms" && i + 1 < args.size()) {
+            timeout_ms = std::stoi(args[++i]);
+        } else if (prefix.empty() && args[i].rfind("--", 0) != 0) {
+            prefix = args[i];
+        }
+    }
+
+    std::signal(SIGINT, on_sig);
+    std::signal(SIGTERM, on_sig);
+
+    void* ctx = zmq_ctx_new();
+    void* sub = zmq_socket(ctx, ZMQ_SUB);
+    configure_zmq_hwm(sub);
+    zmq_setsockopt(sub, ZMQ_SUBSCRIBE, prefix.data(), prefix.size());
+
+    std::string ep = ipc_endpoint(ipc_dir, "egress.sock");
+    if (zmq_connect(sub, ep.c_str()) != 0) {
+        std::cerr << "error: cannot connect to " << ep << ": " << zmq_strerror(errno) << "\n";
+        zmq_close(sub);
+        zmq_ctx_term(ctx);
+        return 1;
+    }
+
+    int received = 0;
+    auto start_tp = std::chrono::steady_clock::now();
+    zmq_pollitem_t items[] = {{sub, 0, ZMQ_POLLIN, 0}};
+
+    while (!g_stop) {
+        int rc = zmq_poll(items, 1, 100);
+        if (rc > 0 && (items[0].revents & ZMQ_POLLIN)) {
+            zmq_msg_t f_topic;
+            zmq_msg_t f_body;
+            zmq_msg_init(&f_topic);
+            zmq_msg_init(&f_body);
+
+            if (zmq_msg_recv(&f_topic, sub, 0) >= 0) {
+                std::string topic(static_cast<const char*>(zmq_msg_data(&f_topic)), zmq_msg_size(&f_topic));
+                int more = 0;
+                size_t more_sz = sizeof(more);
+                zmq_getsockopt(sub, ZMQ_RCVMORE, &more, &more_sz);
+                std::string payload;
+                if (more && zmq_msg_recv(&f_body, sub, 0) >= 0) {
+                    payload.assign(static_cast<const char*>(zmq_msg_data(&f_body)), zmq_msg_size(&f_body));
+                }
+                std::cout << topic << " " << payload << std::endl;
+                ++received;
+            }
+            zmq_msg_close(&f_topic);
+            zmq_msg_close(&f_body);
+
+            if (max_count > 0 && received >= max_count) {
+                break;
+            }
+        }
+        if (timeout_ms > 0) {
+            auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                               std::chrono::steady_clock::now() - start_tp
+                           )
+                               .count();
+            if (elapsed >= timeout_ms) {
+                break;
+            }
+        }
+    }
+
+    zmq_close(sub);
+    zmq_ctx_term(ctx);
+    return (max_count > 0 && received < max_count) ? 1 : 0;
+}
+
+int cmd_pub(const std::string& ipc_dir, const std::vector<std::string>& args) {
+    if (args.size() < 2) {
+        std::cerr << "error: pub requires <topic> <json>\n";
+        return 2;
+    }
+    std::string topic = args[0];
+    std::string data_str = args[1];
+    std::string src = "ordnance-ctl";
+    for (size_t i = 2; i < args.size(); ++i) {
+        if (args[i] == "--src" && i + 1 < args.size()) {
+            src = args[++i];
+        }
+    }
+
+    json data;
+    try {
+        data = json::parse(data_str);
+    } catch (const std::exception& ex) {
+        std::cerr << "error: invalid JSON data payload: " << ex.what() << "\n";
+        return 2;
+    }
+
+    void* ctx = zmq_ctx_new();
+    void* pub = zmq_socket(ctx, ZMQ_PUB);
+    configure_zmq_hwm(pub);
+
+    std::string ep = ipc_endpoint(ipc_dir, "ingress.sock");
+    if (zmq_connect(pub, ep.c_str()) != 0) {
+        std::cerr << "error: cannot connect to " << ep << ": " << zmq_strerror(errno) << "\n";
+        zmq_close(pub);
+        zmq_ctx_term(ctx);
+        return 1;
+    }
+
+    // Brief settle window so ZMQ XPUB/XSUB subscription handshake completes before sending
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    bool ok = zmq_publish_event(pub, src, topic, data, false);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+    zmq_close(pub);
+    zmq_ctx_term(ctx);
+    if (!ok) {
+        std::cerr << "error: publish failed: " << zmq_strerror(errno) << "\n";
+        return 1;
+    }
+    return 0;
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    std::string ipc_dir = kDefaultIpcDir;
+    int idx = 1;
+    while (idx < argc) {
+        std::string a = argv[idx];
+        if (a == "--ipc-dir" && idx + 1 < argc) {
+            ipc_dir = argv[idx + 1];
+            idx += 2;
+        } else if (a == "-h" || a == "--help") {
+            usage(argv[0]);
+            return 0;
+        } else {
+            break;
+        }
+    }
+
+    if (idx >= argc) {
+        usage(argv[0]);
+        return 2;
+    }
+
+    std::string cmd = argv[idx++];
+    std::vector<std::string> rest;
+    for (; idx < argc; ++idx) {
+        rest.emplace_back(argv[idx]);
+    }
+
+    if (cmd == "monitor") {
+        return cmd_monitor(ipc_dir, rest);
+    }
+    if (cmd == "pub") {
+        return cmd_pub(ipc_dir, rest);
+    }
+    if (cmd == "status") {
+        json reply;
+        int rc = send_ctl_rpc(ipc_dir, json{{"cmd", "STATUS"}}, reply);
+        std::cout << reply.dump(2) << "\n";
+        return rc;
+    }
+    if (cmd == "get-emcon") {
+        json reply;
+        int rc = send_ctl_rpc(ipc_dir, json{{"cmd", "GET_EMCON"}}, reply);
+        std::cout << reply.dump(2) << "\n";
+        return rc;
+    }
+    if (cmd == "emcon") {
+        if (rest.empty()) {
+            std::cerr << "error: emcon requires <normal|rx_only|silent>\n";
+            return 2;
+        }
+        auto lvl = parse_emcon_level(rest[0]);
+        if (!lvl) {
+            std::cerr << "error: invalid EMCON level '" << rest[0] << "'\n";
+            return 2;
+        }
+        std::string reason = "ordnance-ctl";
+        for (size_t i = 1; i < rest.size(); ++i) {
+            if (rest[i] == "--reason" && i + 1 < rest.size()) {
+                reason = rest[++i];
+            }
+        }
+        json reply;
+        int rc = send_ctl_rpc(
+            ipc_dir,
+            json{{"cmd", "SET_EMCON"}, {"level", emcon_to_string(*lvl)}, {"reason", reason}},
+            reply
+        );
+        std::cout << reply.dump(2) << "\n";
+        return rc;
+    }
+    if (cmd == "panic-arm") {
+        if (rest.empty() || (rest[0] != "on" && rest[0] != "off")) {
+            std::cerr << "error: panic-arm requires <on|off>\n";
+            return 2;
+        }
+        json reply;
+        int rc = send_ctl_rpc(ipc_dir, json{{"cmd", "PANIC_ARM"}, {"armed", rest[0] == "on"}}, reply);
+        std::cout << reply.dump(2) << "\n";
+        return rc;
+    }
+
+    usage(argv[0]);
+    return 2;
+}

@@ -1,0 +1,6 @@
+ordnance-doctrine (0.1.0-1) unstable; urgency=medium
+
+  * Initial release of OrdnanceOS Offline Kiwix Doctrine pipeline and hardened
+    ordnance-kiwix.service.
+
+ -- OrdnanceOS Maintainers <maintainers@ordnanceos.org>  Mon, 07 Dec 2026 16:00:00 -0500

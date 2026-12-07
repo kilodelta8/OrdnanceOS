@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
 %:
-	dh $@
+	dh $@ --buildsystem=cmake
 
 override_dh_auto_install:
 	dh_auto_install

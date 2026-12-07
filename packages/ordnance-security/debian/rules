@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+override_dh_auto_install:
+	dh_auto_install
+	install -Dm755 src/ordnance-panic.sh debian/ordnance-security/usr/sbin/ordnance-panic
+	install -Dm755 scripts/harden_luks2.sh debian/ordnance-security/usr/sbin/ordnance-harden-luks2
+	install -Dm644 systemd/ordnance-panic.service debian/ordnance-security/lib/systemd/system/ordnance-panic.service
+	install -Dm755 initramfs/ordnance-duress-hook debian/ordnance-security/usr/share/ordnance/security/ordnance-duress-hook

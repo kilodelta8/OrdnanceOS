@@ -10,7 +10,7 @@ Rules-Requires-Root: no
 Package: ordnance-control-center
 Architecture: all
 Depends: ${python3:Depends}, ${misc:Depends}, python3 (>= 3.11), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, ordnance-cli, ordnance-packs, ordnance-core
-Recommends: policykit-1 | polkitd, alsa-utils, qrencode, chrony, gpsd-clients
+Recommends: policykit-1 | polkitd, alsa-utils, qrencode, chrony, gpsd-clients, python3-zmq, ordnance-doctrine, ordnance-security
 Description: Standalone 7-tab GTK4/Libadwaita settings application for OrdnanceOS
  Compatible with GNOME, MATE, and Raspberry Pi touchscreens without forking
  upstream GNOME Settings. Provides Dashboard, Identity (with GPS->Grid sync

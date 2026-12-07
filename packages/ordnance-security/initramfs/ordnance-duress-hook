@@ -1,0 +1,62 @@
+#!/bin/sh
+# /usr/share/initramfs-tools/hooks/ordnance-duress-hook
+#
+# Initramfs Duress-Passphrase Hook Template for OrdnanceOS (LUKS2)
+#
+# Architecture:
+#   1. The operator enrolls a normal unlock passphrase in LUKS2 keyslot 0 and
+#      stores the SHA-256 hash of a separate DURESS passphrase in
+#      /etc/ordnance/keys/duress.sha256 (0600 root:root) before running
+#      `update-initramfs -u`.
+#   2. This hook copies /etc/ordnance/keys/duress.sha256 and a custom crypttab
+#      keyscript (/usr/lib/ordnance-security/duress-keyscript) into the initramfs.
+#   3. In /etc/crypttab, configure the root volume with:
+#        cryptroot UUID=<LUKS-UUID> none luks,discard,keyscript=/lib/ordnance/duress-keyscript
+#   4. At boot, when the operator enters the passphrase:
+#        - If `printf '%s' "$PASS" | sha256sum` matches /etc/ordnance/duress.sha256:
+#            * Immediately runs `cryptsetup luksErase --batch-mode "$CRYPTTAB_SOURCE"`
+#            * Immediately powers off via `echo 1 > /proc/sys/kernel/sysrq && echo o > /proc/sysrq-trigger`
+#        - Otherwise:
+#            * Passes "$PASS" verbatim on stdout to cryptsetup to unlock LUKS2 normally.
+
+PREREQ="cryptroot"
+prereqs() { echo "$PREREQ"; }
+
+case "${1:-}" in
+    prereqs)
+        prereqs
+        exit 0
+        ;;
+esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+mkdir -p "${DESTDIR}/lib/ordnance" "${DESTDIR}/etc/ordnance"
+
+if [ -f /etc/ordnance/keys/duress.sha256 ]; then
+    cp -p /etc/ordnance/keys/duress.sha256 "${DESTDIR}/etc/ordnance/duress.sha256"
+    chmod 0600 "${DESTDIR}/etc/ordnance/duress.sha256"
+fi
+
+cat <<'EOF' > "${DESTDIR}/lib/ordnance/duress-keyscript"
+#!/bin/sh
+set -eu
+
+PASS="$(/lib/cryptsetup/askpass "OrdnanceOS LUKS2 Passphrase (${CRYPTTAB_NAME:-cryptroot}): ")"
+
+if [ -f /etc/ordnance/duress.sha256 ]; then
+    EXPECTED="$(awk '{print $1}' /etc/ordnance/duress.sha256)"
+    ACTUAL="$(printf '%s' "$PASS" | sha256sum | awk '{print $1}')"
+    if [ -n "$EXPECTED" ] && [ "$ACTUAL" = "$EXPECTED" ]; then
+        TARGET="$(/sbin/blkid -t "${CRYPTTAB_SOURCE}" -o device 2>/dev/null || echo "${CRYPTTAB_SOURCE}")"
+        /sbin/cryptsetup luksErase --batch-mode "$TARGET" >/dev/null 2>&1 || true
+        echo 1 > /proc/sys/kernel/sysrq 2>/dev/null || true
+        echo o > /proc/sysrq-trigger 2>/dev/null || true
+        poweroff -f
+        exit 1
+    fi
+fi
+
+printf '%s' "$PASS"
+EOF
+chmod 0755 "${DESTDIR}/lib/ordnance/duress-keyscript"

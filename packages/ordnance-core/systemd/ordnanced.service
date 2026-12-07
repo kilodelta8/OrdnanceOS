@@ -1,0 +1,25 @@
+[Unit]
+Description=OrdnanceBus ZeroMQ UDS IPC Broker & Hardware EMCON Controller
+Documentation=https://github.com/kilodelta8/OrdnanceOS
+After=local-fs.target systemd-udev-settle.service
+Before=network-pre.target
+
+[Service]
+Type=simple
+User=ordnanced
+Group=ordnance
+RuntimeDirectory=ordnance
+RuntimeDirectoryMode=0770
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+ExecStart=/usr/bin/ordnanced --config /etc/ordnance/operator.toml
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/run/ordnance
+ReadOnlyPaths=/etc/ordnance/operator.toml
+
+[Install]
+WantedBy=multi-user.target

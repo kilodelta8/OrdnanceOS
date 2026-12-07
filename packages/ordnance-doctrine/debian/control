@@ -1,0 +1,18 @@
+Source: ordnance-doctrine
+Section: doc
+Priority: optional
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Rules-Requires-Root: no
+
+Package: ordnance-doctrine
+Architecture: all
+Depends: ${misc:Depends}, python3, kiwix-tools
+Recommends: zim-tools
+Description: OrdnanceOS Offline Field Doctrine Kiwix ZIM pipeline and local server
+ Provides the offline FEMA ICS/NIMS, CISA AUXCOMM/NIFOG, public-release U.S.
+ Army FM/TC, and Civil Defense reference source tree, the zimwriterfs ZIM build
+ script (build_doctrine_zim.py), and the hardened local ordnance-kiwix.service
+ serving /var/lib/ordnance/zim/*.zim on http://127.0.0.1:8088.

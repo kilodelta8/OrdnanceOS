@@ -1,15 +1,35 @@
 #!/usr/bin/env bash
-# Common live-build chroot hook: zero-telemetry hardening, radio groups, and Python mesh stack.
+# Common live-build chroot hook: zero-telemetry hardening, radio groups, and
+# integration of upstream sister repos (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW).
 set -euo pipefail
 
 echo "[ordnance-hook] Disabling telemetry & cloud reporting packages..."
 apt-get purge -y ubuntu-report popularity-contest apport whoopsie 2>/dev/null || true
 apt-get autoremove -y 2>/dev/null || true
 
-echo "[ordnance-hook] Provisioning offline Python venv for Meshtastic, MeshCore, Reticulum..."
-python3 -m venv /opt/ordnance/venv
+if [[ -f /etc/ordnance/ecosystem.env ]]; then
+  # shellcheck disable=SC1091
+  source /etc/ordnance/ecosystem.env
+fi
+
+echo "[ordnance-hook] Provisioning offline Python venv for OrdnanceMesh, OrdnanceComms, Meshtastic & Reticulum..."
+python3 -m venv --system-site-packages /opt/ordnance/venv
 /opt/ordnance/venv/bin/pip install --no-cache-dir --upgrade pip || true
-/opt/ordnance/venv/bin/pip install --no-cache-dir meshtastic rns lxmf || true
+/opt/ordnance/venv/bin/pip install --no-cache-dir pyzmq meshtastic rns lxmf || true
+
+# Install upstream OrdnanceMesh (from staged /opt/ordnance/src/OrdnanceMesh or pinned git repo)
+if [[ -d /opt/ordnance/src/OrdnanceMesh ]]; then
+  /opt/ordnance/venv/bin/pip install --no-cache-dir /opt/ordnance/src/OrdnanceMesh 2>/dev/null || true
+elif [[ -n "${ORDNANCEMESH_REPO:-}" ]]; then
+  /opt/ordnance/venv/bin/pip install --no-cache-dir "git+${ORDNANCEMESH_REPO}@${ORDNANCEMESH_REF:-main}" 2>/dev/null || true
+fi
+
+# Install upstream OrdnanceComms (from staged /opt/ordnance/src/OrdnanceComms or pinned git repo)
+if [[ -d /opt/ordnance/src/OrdnanceComms ]]; then
+  /opt/ordnance/venv/bin/pip install --no-cache-dir /opt/ordnance/src/OrdnanceComms 2>/dev/null || true
+elif [[ -n "${ORDNANCECOMMS_REPO:-}" ]]; then
+  /opt/ordnance/venv/bin/pip install --no-cache-dir "git+${ORDNANCECOMMS_REPO}@${ORDNANCECOMMS_REF:-main}" 2>/dev/null || true
+fi
 
 for bin in meshtastic rnsd rnstatus rnpath; do
   if [[ -x "/opt/ordnance/venv/bin/${bin}" ]]; then
@@ -17,12 +37,38 @@ for bin in meshtastic rnsd rnstatus rnpath; do
   fi
 done
 
-echo "[ordnance-hook] Creating offline data directories and applying starter profile..."
-mkdir -p /var/lib/ordnance/offline/zim /var/lib/ordnance/offline/maps
+# Build upstream KiloCW with -DENABLE_ORDNANCE_BUS=ON when staged with CMakeLists.txt
+if [[ -f /opt/ordnance/src/KiloCW/CMakeLists.txt ]] && command -v cmake >/dev/null 2>&1; then
+  echo "[ordnance-hook] Building KiloCW from sister repo with OrdnanceBus enabled..."
+  cmake -S /opt/ordnance/src/KiloCW -B /tmp/build-kilocw ${KILOCW_CMAKE_FLAGS:--DENABLE_ORDNANCE_BUS=ON} || true
+  cmake --build /tmp/build-kilocw -j"$(nproc)" && cmake --install /tmp/build-kilocw || true
+  rm -rf /tmp/build-kilocw
+fi
+
+# Provision offline Kiwix Field Doctrine from OrdnanceDoctrine release or staged sources
+mkdir -p /var/lib/ordnance/zim /var/lib/ordnance/offline/zim /var/lib/ordnance/offline/maps
+if [[ -n "${ORDNANCEDOCTRINE_ZIM_URL:-}" ]] && command -v curl >/dev/null 2>&1; then
+  echo "[ordnance-hook] Attempting to fetch ordnance-doctrine.zim from OrdnanceDoctrine release..."
+  if curl -fsSL "${ORDNANCEDOCTRINE_ZIM_URL}" -o /var/lib/ordnance/zim/ordnance-doctrine.zim 2>/dev/null; then
+    echo "[ordnance-hook] Downloaded ordnance-doctrine.zim from OrdnanceDoctrine."
+  fi
+fi
+if [[ ! -f /var/lib/ordnance/zim/ordnance-doctrine.zim && -x /usr/lib/ordnance-doctrine/build_doctrine_zim.py ]]; then
+  DOC_SRC="/usr/share/ordnance/doctrine/sources"
+  [[ -d /opt/ordnance/src/OrdnanceDoctrine/sources ]] && DOC_SRC="/opt/ordnance/src/OrdnanceDoctrine/sources"
+  python3 /usr/lib/ordnance-doctrine/build_doctrine_zim.py \
+    --sources "${DOC_SRC}" \
+    --build-dir /tmp/doctrine-html \
+    --output /var/lib/ordnance/zim/ordnance-doctrine.zim || true
+  rm -rf /tmp/doctrine-html
+fi
+
+echo "[ordnance-hook] Applying starter profile and enabling OrdnanceOS services..."
 if [[ -f /etc/ordnance/profiles/field-portable.Ordnancefile ]]; then
   ordnance-apply --no-restart /etc/ordnance/profiles/field-portable.Ordnancefile || true
 fi
+systemctl enable ordnanced.service ordnance-kiwix.service 2>/dev/null || true
 
-echo "[ordnance-hook] Adding default user skeleton to dialout/plugdev/audio..."
-sed -i 's/^#EXTRA_GROUPS=.*/EXTRA_GROUPS="dialout plugdev audio video netdev"/' /etc/adduser.conf || true
+echo "[ordnance-hook] Adding default user skeleton to ordnance/dialout/plugdev/audio..."
+sed -i 's/^#EXTRA_GROUPS=.*/EXTRA_GROUPS="ordnance dialout plugdev audio video netdev"/' /etc/adduser.conf || true
 sed -i 's/^#ADD_EXTRA_GROUPS=.*/ADD_EXTRA_GROUPS=1/' /etc/adduser.conf || true

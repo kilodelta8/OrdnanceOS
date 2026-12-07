@@ -1,6 +1,6 @@
 # Building OrdnanceOS (`BUILDING.md`)
 
-OrdnanceOS builds five shared Debian packages (`ordnance-core`, `ordnance-cli`, `ordnance-packs`, `ordnance-control-center`, `ordnance-comms-meta`) and assembles three hardware/desktop spins from this monorepo.
+OrdnanceOS builds seven shared Debian packages (`ordnance-core`, `ordnance-cli`, `ordnance-packs`, `ordnance-doctrine`, `ordnance-security`, `ordnance-control-center`, `ordnance-comms-meta`) and integrates four standalone sister repositories (`kilodelta8/OrdnanceMesh`, `kilodelta8/OrdnanceComms`, `kilodelta8/OrdnanceDoctrine`, `kilodelta8/KiloCW`) pinned in [`ecosystem.env`](../ecosystem.env).
 
 ---
 
@@ -9,8 +9,14 @@ OrdnanceOS builds five shared Debian packages (`ordnance-core`, `ordnance-cli`, 
 Requires Python 3.11+ (zero external Python dependencies for `ordnance-cli`).
 
 ```bash
-# Run ordnance-cli and Control Center headless tests
+# Run ordnance-cli, ordnance-packs, Control Center & OrdnanceMesh tests
 make test
+
+# Run full end-to-end ecosystem verification suite (OrdnanceBus, Doctrine, Panic)
+make verify
+
+# Sync pinned sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW) into vendor/
+make sync-ecosystem
 
 # Dry-run validate all starter Ordnancefile profiles in profiles/
 make validate-profiles
@@ -27,7 +33,7 @@ sudo apt-get update
 sudo apt-get install -y debhelper dh-python python3-all python3-setuptools dpkg-dev devscripts
 ```
 
-Build all five packages into `dist/debs/`:
+Build all seven packages into `dist/debs/`:
 
 ```bash
 make deb-packages

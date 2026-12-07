@@ -80,6 +80,9 @@ jobs:
       - name: Build local fallback .deb packages
         run: make deb-packages
 
+      - name: Sync pinned sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW)
+        run: ./scripts/sync-ecosystem.sh || echo "::warning::One or more sister repos unavailable; continuing with fallback packaging."
+
       - name: Build ${{ matrix.spin }} iso-hybrid with OrdnanceOS APT repo & zstd SquashFS
         env:
           ORDNANCE_VERSION: ${{ steps.meta.outputs.version }}

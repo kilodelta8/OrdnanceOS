@@ -2,8 +2,15 @@
 ordnance-core
 ordnance-cli
 ordnance-packs
+ordnance-doctrine
+ordnance-security
 ordnance-control-center
 ordnance-comms-meta
+
+# OrdnanceBus runtime & security dependencies
+libzmq5
+python3-zmq
+cryptsetup
 
 # Offline knowledge, navigation & time sync
 kiwix-tools

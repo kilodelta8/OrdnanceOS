@@ -18,7 +18,7 @@
 
 ## Target Spins & Shared Architecture
 
-OrdnanceOS maintains a single shared Debian package stack (`ordnance-core`, `ordnance-cli`, `ordnance-packs`, `ordnance-control-center`, `ordnance-comms-meta`) deployed across three hardware and desktop spins:
+OrdnanceOS maintains a single shared Debian package stack (`ordnance-core`, `ordnance-cli`, `ordnance-packs`, `ordnance-doctrine`, `ordnance-security`, `ordnance-control-center`, `ordnance-comms-meta`) deployed across three hardware and desktop spins:
 
 | Spin | Architecture | Base | Target Hardware & Role |
 | :--- | :--- | :--- | :--- |
@@ -46,15 +46,23 @@ OrdnanceOS maintains a single shared Debian package stack (`ordnance-core`, `ord
 ```text
 OrdnanceOS/
 ├── LICENSE                             # GPLv3
-├── Makefile                            # Local test, validation, package & spin build targets
+├── Makefile                            # Local test, verify, ecosystem sync, package & spin build targets
+├── ecosystem.env                       # Pinned URLs & refs for sister repos (OrdnanceMesh/Comms/Doctrine/KiloCW)
+├── scripts/
+│   └── sync-ecosystem.sh               # Clones/updates pinned sister repos into .gitignored vendor/
 ├── assets/
 │   └── branding/                       # 1776 Patriot branding (icon_logo001, icon_logo002, icon_logo003)
+├── clients/                            # Canonical OrdnanceBus client contracts for KiloCW & OrdnanceMesh
 ├── packages/                           # Custom .deb source packages
-│   ├── ordnance-core/                  # udev rules, EMCON/power/nightvision scripts, systemd units
+│   ├── ordnance-core/                  # ordnanced (OrdnanceBus), ordnance-ctl, udev, EMCON, Plymouth
 │   ├── ordnance-cli/                   # ordnance-apply, ordnance-export, TOML v1 schema & propagators
 │   ├── ordnance-packs/                 # Tier 0/1/2 offline ZIM/OSM pack downloader, verifier & USB importer
+│   ├── ordnance-doctrine/              # Kiwix doctrine ZIM builder + hardened ordnance-kiwix.service
+│   ├── ordnance-security/              # LUKS2 argon2id hardening, ordnance-panic & initramfs duress hook
 │   ├── ordnance-control-center/        # 7-tab Python + GTK4 + Libadwaita Control Center app
 │   └── ordnance-comms-meta/            # Curated RF, mesh, TAK, satellite, and offline knowledge metapackage
+├── tests/
+│   └── verify_all.sh                   # End-to-end OrdnanceBus, Doctrine, Panic & Python verification suite
 ├── builders/
 │   ├── ubuntu/                         # live-build configs (common/, spin-gnome/, spin-mate/)
 │   └── pi/                             # pi-gen custom stage-ordnance/ for ARM64 .img.xz images
@@ -89,3 +97,16 @@ ordnance-packs verify
 ```
 
 See [docs/ORDNANCEFILE_SPEC.md](docs/ORDNANCEFILE_SPEC.md) for the full TOML specification and [docs/BUILDING.md](docs/BUILDING.md) for package and OS image build instructions.
+
+---
+
+## Sister Repositories (`kilodelta8` Ecosystem)
+
+OrdnanceOS acts as the OS distribution and integration layer for four standalone upstream repositories pinned in [`ecosystem.env`](ecosystem.env) and synced via `make sync-ecosystem` (`scripts/sync-ecosystem.sh` -> `.gitignored` `vendor/`):
+
+| Repository | Integration into OrdnanceOS |
+| :--- | :--- |
+| [kilodelta8/OrdnanceMesh](https://github.com/kilodelta8/OrdnanceMesh) | Installed into `/opt/ordnance/venv`; connects to OrdnanceBus (`ordnance.mesh.rx`/`tx`, `ordnance.rf.decoded`, `ordnance.sys.emcon`) |
+| [kilodelta8/OrdnanceComms](https://github.com/kilodelta8/OrdnanceComms) | Installed into `/opt/ordnance/venv` as part of the off-grid communications stack |
+| [kilodelta8/OrdnanceDoctrine](https://github.com/kilodelta8/OrdnanceDoctrine) | Release `ordnance-doctrine.zim` fetched into `/var/lib/ordnance/zim/` (or compiled from source) and served by `ordnance-kiwix.service` on `127.0.0.1:8088` |
+| [kilodelta8/KiloCW](https://github.com/kilodelta8/KiloCW) | Compiled with `-DENABLE_ORDNANCE_BUS=ON` to read `/etc/ordnance/operator.toml`, obey EMCON locks, and publish `ordnance.rf.decoded` |

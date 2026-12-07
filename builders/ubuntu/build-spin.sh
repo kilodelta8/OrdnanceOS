@@ -57,9 +57,19 @@ if compgen -G "${DIST_DIR}/debs/*.deb" >/dev/null; then
   cp -v "${DIST_DIR}/debs/"*.deb config/packages.chroot/
 fi
 
-# Include starter profiles inside the live image
-mkdir -p config/includes.chroot/etc/ordnance/profiles
+# Include starter profiles and pinned sister-repo ecosystem manifest inside the live image
+mkdir -p config/includes.chroot/etc/ordnance/profiles config/includes.chroot/opt/ordnance/src
 cp -v "${REPO_ROOT}/profiles/"*.Ordnancefile config/includes.chroot/etc/ordnance/profiles/
+cp -v "${REPO_ROOT}/ecosystem.env" config/includes.chroot/etc/ordnance/ecosystem.env
+
+# Stage pre-fetched sister repos (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW) if present
+for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW; do
+  if [[ -d "${REPO_ROOT}/vendor/${repo}" ]]; then
+    echo "==> Staging vendored sister repo: ${repo}"
+    cp -a "${REPO_ROOT}/vendor/${repo}" "config/includes.chroot/opt/ordnance/src/${repo}"
+    rm -rf "config/includes.chroot/opt/ordnance/src/${repo}/.git"
+  fi
+done
 
 echo "==> Building OrdnanceOS-${VERSION}-${SPIN} ISO (SquashFS: ${MKSQUASHFS_OPTIONS})..."
 sudo MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS}" lb build

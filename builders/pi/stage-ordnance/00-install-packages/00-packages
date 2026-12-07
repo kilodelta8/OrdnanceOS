@@ -12,6 +12,9 @@ chrony
 alsa-utils
 python3-venv
 python3-serial
+python3-zmq
+libzmq5
+cryptsetup
 python3-gi
 gir1.2-gtk-4.0
 gir1.2-adw-1

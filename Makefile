@@ -1,12 +1,13 @@
 SHELL := /bin/bash
 PYTHON ?= python3
 
-.PHONY: help test verify validate-profiles deb-packages build-gnome build-mate build-pi clean
+.PHONY: help test verify sync-ecosystem validate-profiles deb-packages build-gnome build-mate build-pi clean
 
 help:
 	@echo "OrdnanceOS Build & Verification Targets"
 	@echo "  make test              - Run Python unit tests across all packages & clients"
 	@echo "  make verify            - Run end-to-end verification suite (tests/verify_all.sh)"
+	@echo "  make sync-ecosystem    - Fetch/update pinned sister repos (OrdnanceMesh/Comms/Doctrine/KiloCW) into vendor/"
 	@echo "  make validate-profiles - Validate all starter Ordnancefiles in profiles/"
 	@echo "  make deb-packages      - Build all .deb packages in packages/ (Debian/Ubuntu host)"
 	@echo "  make build-gnome       - Build OrdnanceOS GNOME x86_64 live ISO"
@@ -26,6 +27,9 @@ test:
 
 verify:
 	./tests/verify_all.sh
+
+sync-ecosystem:
+	./scripts/sync-ecosystem.sh
 
 validate-profiles:
 	@for f in profiles/*.Ordnancefile; do \

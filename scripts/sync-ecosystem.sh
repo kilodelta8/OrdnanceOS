@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# scripts/sync-ecosystem.sh — Clone/update pinned OrdnanceOS sister repositories into vendor/
+# (vendor/ is .gitignored so OrdnanceOS never duplicates upstream repo histories).
+# License: GPLv3
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MANIFEST="${REPO_ROOT}/ecosystem.env"
+VENDOR_DIR="${REPO_ROOT}/vendor"
+DRY_RUN=0
+OFFLINE=0
+ONLY=""
+
+usage() {
+  cat <<'EOF'
+Usage: scripts/sync-ecosystem.sh [options]
+
+Options:
+  --only <name>   Sync only one repo (OrdnanceMesh|OrdnanceComms|OrdnanceDoctrine|KiloCW)
+  --vendor <dir>  Destination vendor directory (default: ./vendor)
+  --offline       Verify cached checkouts in vendor/ without network access
+  --dry-run       Show planned git clone/fetch operations without running them
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --only) ONLY="${2:-}"; shift 2 ;;
+    --vendor) VENDOR_DIR="${2:-}"; shift 2 ;;
+    --offline) OFFLINE=1; shift ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+# shellcheck disable=SC1090
+source "$MANIFEST"
+
+sync_repo() {
+  local name="$1"
+  local url="$2"
+  local ref="$3"
+
+  if [[ -n "$ONLY" && "$ONLY" != "$name" ]]; then
+    return 0
+  fi
+
+  local dest="${VENDOR_DIR}/${name}"
+  if [[ "$OFFLINE" == "1" ]]; then
+    if [[ -d "${dest}/.git" ]]; then
+      echo "[sync-ecosystem] [OK] Cached offline checkout present: ${dest}"
+      return 0
+    else
+      echo "[sync-ecosystem] [MISSING] ${dest} not cached (run without --offline while online)" >&2
+      return 1
+    fi
+  fi
+
+  if [[ "$DRY_RUN" == "1" ]]; then
+    echo "[sync-ecosystem] DRY-RUN: sync ${name} (${url} @ ${ref}) -> ${dest}"
+    return 0
+  fi
+
+  mkdir -p "$VENDOR_DIR"
+  if [[ -d "${dest}/.git" ]]; then
+    echo "[sync-ecosystem] Updating ${name} (${ref}) in ${dest}..."
+    git -C "$dest" fetch --depth 1 origin "$ref"
+    git -C "$dest" checkout -B "$ref" FETCH_HEAD
+  else
+    echo "[sync-ecosystem] Cloning ${name} (${url} @ ${ref}) -> ${dest}..."
+    git clone --depth 1 --branch "$ref" "$url" "$dest"
+  fi
+}
+
+sync_repo "OrdnanceMesh" "$ORDNANCEMESH_REPO" "$ORDNANCEMESH_REF"
+sync_repo "OrdnanceComms" "$ORDNANCECOMMS_REPO" "$ORDNANCECOMMS_REF"
+sync_repo "OrdnanceDoctrine" "$ORDNANCEDOCTRINE_REPO" "$ORDNANCEDOCTRINE_REF"
+sync_repo "KiloCW" "$KILOCW_REPO" "$KILOCW_REF"
+
+echo "[sync-ecosystem] Done."

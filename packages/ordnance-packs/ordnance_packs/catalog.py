@@ -58,6 +58,17 @@ DEFAULT_CATALOG: tuple[PackDefinition, ...] = (
     # Tier 1: Selectable Field Packs (2-15 GB, downloadable & USB-importable)
     # -----------------------------------------------------------------------
     PackDefinition(
+        id="ordnance-doctrine",
+        name="OrdnanceOS Field Doctrine (kilodelta8/OrdnanceDoctrine ZIM)",
+        tier=1,
+        kind="zim",
+        size_mb=250,
+        filename="ordnance-doctrine.zim",
+        url="https://github.com/kilodelta8/OrdnanceDoctrine/releases/latest/download/ordnance-doctrine.zim",
+        description="Compiled FEMA ICS/NIMS, CISA AUXCOMM/NIFOG, public-release U.S. Army FMs, and Civil Defense ZIM from kilodelta8/OrdnanceDoctrine.",
+        tags=("doctrine", "fema", "auxcomm", "kiwix", "zim"),
+    ),
+    PackDefinition(
         id="wikimed-en",
         name="WikiMed Medical Encyclopedia (Kiwix ZIM)",
         tier=1,

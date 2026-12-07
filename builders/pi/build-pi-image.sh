@@ -19,12 +19,23 @@ cp -v "${PI_DIR}/config" "${WORK_DIR}/config"
 rm -rf "${WORK_DIR}/stage-ordnance"
 cp -a "${PI_DIR}/stage-ordnance" "${WORK_DIR}/stage-ordnance"
 
-# Stage locally compiled .deb packages and starter profiles for stage-ordnance
-mkdir -p "${WORK_DIR}/stage-ordnance/files/debs" "${WORK_DIR}/stage-ordnance/files/profiles"
+# Stage locally compiled .deb packages, starter profiles, ecosystem.env, and vendored sister repos
+mkdir -p \
+  "${WORK_DIR}/stage-ordnance/files/debs" \
+  "${WORK_DIR}/stage-ordnance/files/profiles" \
+  "${WORK_DIR}/stage-ordnance/files/src"
 if compgen -G "${DIST_DIR}/debs/*.deb" >/dev/null; then
   cp -v "${DIST_DIR}/debs/"*.deb "${WORK_DIR}/stage-ordnance/files/debs/"
 fi
 cp -v "${REPO_ROOT}/profiles/"*.Ordnancefile "${WORK_DIR}/stage-ordnance/files/profiles/"
+cp -v "${REPO_ROOT}/ecosystem.env" "${WORK_DIR}/stage-ordnance/files/ecosystem.env"
+
+for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW; do
+  if [[ -d "${REPO_ROOT}/vendor/${repo}" ]]; then
+    cp -a "${REPO_ROOT}/vendor/${repo}" "${WORK_DIR}/stage-ordnance/files/src/${repo}"
+    rm -rf "${WORK_DIR}/stage-ordnance/files/src/${repo}/.git"
+  fi
+done
 
 # Skip intermediate image exports in stage2, stage4, and stage5 so only stage-ordnance exports
 for st in stage2 stage4 stage5; do

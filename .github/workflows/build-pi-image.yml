@@ -51,6 +51,9 @@ jobs:
       - name: Build local .deb packages
         run: make deb-packages
 
+      - name: Sync pinned sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW)
+        run: ./scripts/sync-ecosystem.sh || echo "::warning::One or more sister repos unavailable; continuing with fallback packaging."
+
       - name: Clone RPi-Distro/pi-gen (arm64), inject stage-ordnance, and run ./build-docker.sh
         env:
           ORDNANCE_VERSION: ${{ steps.meta.outputs.version }}

@@ -12,9 +12,9 @@ from typing import Any, Callable
 
 from . import APP_ID, __version__
 from .branding import (
-    ASSET_HEADER_MARK,
+    ASSET_LOGO,
     NIGHT_VISION_CSS,
-    PATRIOT_1776_CSS,
+    ORDNANCE_TACTICAL_CSS,
     resolve_branding_asset,
 )
 from .controller import ControlCenterController
@@ -60,7 +60,7 @@ def run_gtk_app(
                 return
 
             provider = Gtk.CssProvider()
-            provider.load_from_data(PATRIOT_1776_CSS + NIGHT_VISION_CSS)
+            provider.load_from_data(ORDNANCE_TACTICAL_CSS + NIGHT_VISION_CSS)
             Gtk.StyleContext.add_provider_for_display(
                 Gdk.Display.get_default(),
                 provider,
@@ -70,7 +70,7 @@ def run_gtk_app(
             win = Adw.ApplicationWindow(application=self)
             win.set_title(f"OrdnanceOS Control Center v{__version__}")
             win.set_default_size(1040, 700)
-            win.add_css_class("ordnance-1776")
+            win.add_css_class("ordnance-tactical")
             self.window = win
 
             # Responsive Libadwaita split view (collapses cleanly on Pi touchscreens)
@@ -101,7 +101,7 @@ def run_gtk_app(
             header.pack_start(self.emcon_pill_btn)
 
             btn_about = Gtk.Button(label="About")
-            btn_about.set_tooltip_text("About OrdnanceOS 1776")
+            btn_about.set_tooltip_text("About OrdnanceOS")
             btn_about.connect("clicked", self._on_about_clicked)
             header.pack_end(btn_about)
 
@@ -249,8 +249,8 @@ def run_gtk_app(
 
         def _on_about_clicked(self, _btn: Any) -> None:
             dlg = Gtk.Window(title="About OrdnanceOS", transient_for=self.window, modal=True)
-            dlg.set_default_size(440, 340)
-            dlg.add_css_class("ordnance-1776")
+            dlg.set_default_size(440, 360)
+            dlg.add_css_class("ordnance-tactical")
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
             box.set_margin_top(18)
             box.set_margin_bottom(18)
@@ -258,10 +258,10 @@ def run_gtk_app(
             box.set_margin_end(18)
             dlg.set_child(box)
 
-            mark_path = resolve_branding_asset(ASSET_HEADER_MARK, root=self.controller.root)
-            if mark_path is not None:
-                pic = Gtk.Picture.new_for_filename(str(mark_path))
-                pic.set_size_request(140, 140)
+            logo_path = resolve_branding_asset(ASSET_LOGO, root=self.controller.root)
+            if logo_path is not None:
+                pic = Gtk.Picture.new_for_filename(str(logo_path))
+                pic.set_size_request(180, 180)
                 pic.set_halign(Gtk.Align.CENTER)
                 box.append(pic)
 

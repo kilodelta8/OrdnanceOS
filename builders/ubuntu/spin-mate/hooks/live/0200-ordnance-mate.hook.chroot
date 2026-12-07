@@ -6,9 +6,9 @@ systemctl enable tlp.service 2>/dev/null || true
 mkdir -p /etc/dconf/db/local.d
 cat <<'EOF' > /etc/dconf/db/local.d/00-ordnance-mate
 [org/mate/desktop/background]
-picture-filename='/usr/share/backgrounds/ordnance/ordnance-1776.png'
-picture-options='scaled'
-primary-color='#162233'
+picture-filename='/usr/share/backgrounds/ordnance/ordnance-wallpaper.png'
+picture-options='centered'
+primary-color='#141812'
 EOF
 dconf update || true
-echo "[ordnance-mate] Configured low-RAM MATE desktop defaults and 1776 wallpaper."
+echo "[ordnance-mate] Configured low-RAM MATE desktop defaults and olive drab wallpaper."

@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=OrdnanceOS 1776
-Description=OrdnanceOS Emergency Communications rugged 1776 bootsplash theme
+Name=OrdnanceOS
+Description=OrdnanceOS olive drab (#556B2F) off-grid tactical bootsplash theme
 ModuleName=script
 
 [script]

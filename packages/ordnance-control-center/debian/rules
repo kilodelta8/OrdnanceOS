@@ -7,11 +7,11 @@ override_dh_auto_install:
 	dh_auto_install
 	install -Dm644 share/applications/org.ordnanceos.ControlCenter.desktop \
 		debian/ordnance-control-center/usr/share/applications/org.ordnanceos.ControlCenter.desktop
-	install -Dm644 share/icons/org.ordnanceos.ControlCenter.svg \
-		debian/ordnance-control-center/usr/share/icons/hicolor/scalable/apps/org.ordnanceos.ControlCenter.svg
-	if [ -f ../../assets/branding/icon_logo002.png ]; then \
-		install -Dm644 ../../assets/branding/icon_logo002.png \
-			debian/ordnance-control-center/usr/share/icons/hicolor/512x512/apps/org.ordnanceos.ControlCenter.png; \
-		install -Dm644 ../../assets/branding/icon_logo002.png \
-			debian/ordnance-control-center/usr/share/pixmaps/org.ordnanceos.ControlCenter.png; \
+	if [ -d ../../assets/branding/icons/hicolor ]; then \
+		for sz in 16 32 48 64 128 256; do \
+			install -Dm644 ../../assets/branding/icons/hicolor/$${sz}x$${sz}/apps/ordnance-os.png \
+				debian/ordnance-control-center/usr/share/icons/hicolor/$${sz}x$${sz}/apps/ordnance-os.png; \
+		done; \
+		install -Dm644 ../../assets/branding/icons/hicolor/scalable/apps/ordnance-os.svg \
+			debian/ordnance-control-center/usr/share/icons/hicolor/scalable/apps/ordnance-os.svg; \
 	fi

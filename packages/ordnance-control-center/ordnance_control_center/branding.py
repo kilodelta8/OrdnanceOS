@@ -1,22 +1,32 @@
-"""1776 Patriot / Military-Grade visual palette and branding asset resolver for OrdnanceOS."""
+"""Official OrdnanceOS olive drab (#556B2F) tactical palette and SVG/PNG branding resolver."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-THEME_1776 = {
-    "crimson": "#8B1E24",
-    "crimson_bright": "#B2282F",
-    "navy": "#162233",
-    "navy_surface": "#1D2D44",
-    "navy_border": "#314663",
-    "oxidized_white": "#EAE6DF",
-    "gold": "#C9A227",
+THEME_OLIVE = {
+    "olive_drab": "#556B2F",
+    "olive_light": "#7A9447",
+    "olive_dim": "#3B4A21",
+    "bg_dark": "#141812",
+    "surface": "#1C221A",
+    "border": "#36422C",
+    "text": "#EAECE6",
+    "amber": "#C9A227",
+    "alert_red": "#8B1E24",
 }
 
-ASSET_EMBLEM = "icon_logo001.png"      # Main circular 1776 EmComms emblem (alpha PNG)
-ASSET_APP_ICON = "icon_logo002.png"    # Square O-OS app icon (alpha PNG)
-ASSET_HEADER_MARK = "icon_logo003.png" # Eagle & Shield O-OS mark (alpha PNG)
+# Backwards-compatible alias
+THEME_1776 = THEME_OLIVE
+
+ASSET_LOGO = "ordnance-logo.svg"          # Full emblem SVG (About dialog, docs)
+ASSET_LOGO_PNG = "ordnance-logo-512.png"  # 512x512 PNG fallback (Plymouth bootsplash)
+ASSET_ICON = "ordnance-icon.svg"          # Text-free emblem icon SVG (Dashboard header, launcher)
+
+# Compatibility aliases
+ASSET_EMBLEM = ASSET_LOGO
+ASSET_APP_ICON = ASSET_ICON
+ASSET_HEADER_MARK = ASSET_ICON
 
 
 def resolve_branding_asset(filename: str, *, root: Path = Path("/")) -> Path | None:
@@ -32,93 +42,95 @@ def resolve_branding_asset(filename: str, *, root: Path = Path("/")) -> Path | N
     return None
 
 
-PATRIOT_1776_CSS = b"""
-window.ordnance-1776 {
-    background-color: #162233;
-    color: #EAE6DF;
+ORDNANCE_TACTICAL_CSS = b"""
+window.ordnance-tactical {
+    background-color: #141812;
+    color: #EAECE6;
 }
-window.ordnance-1776 headerbar {
-    background-color: #101A28;
-    color: #EAE6DF;
-    border-bottom: 2px solid #8B1E24;
+window.ordnance-tactical headerbar {
+    background-color: #0F130E;
+    color: #EAECE6;
+    border-bottom: 2px solid #556B2F;
 }
-window.ordnance-1776 .navigation-sidebar {
-    background-color: #131E2E;
-    color: #EAE6DF;
+window.ordnance-tactical .navigation-sidebar {
+    background-color: #121710;
+    color: #EAECE6;
 }
-window.ordnance-1776 .navigation-sidebar row:selected {
-    background-color: #8B1E24;
-    color: #EAE6DF;
-    border-left: 3px solid #C9A227;
+window.ordnance-tactical .navigation-sidebar row:selected {
+    background-color: #556B2F;
+    color: #EAECE6;
+    border-left: 3px solid #9DB866;
 }
-window.ordnance-1776 .section-title {
+window.ordnance-tactical .section-title {
     font-size: 18px;
     font-weight: 700;
-    color: #C9A227;
+    color: #9DB866;
     margin-bottom: 4px;
 }
-window.ordnance-1776 .group-heading {
+window.ordnance-tactical .group-heading {
     font-size: 13px;
     font-weight: 700;
-    color: #C9A227;
+    color: #9DB866;
     opacity: 0.92;
     margin-top: 12px;
     margin-bottom: 4px;
 }
-window.ordnance-1776 .dashboard-banner {
-    background-color: #1D2D44;
-    border: 1px solid #C9A227;
+window.ordnance-tactical .dashboard-banner {
+    background-color: #1C221A;
+    border: 1px solid #556B2F;
     border-radius: 8px;
     padding: 12px;
 }
-window.ordnance-1776 button.suggested-action {
-    background-color: #8B1E24;
-    color: #EAE6DF;
-    border: 1px solid #C9A227;
+window.ordnance-tactical button.suggested-action {
+    background-color: #556B2F;
+    color: #EAECE6;
+    border: 1px solid #9DB866;
     font-weight: 700;
 }
-window.ordnance-1776 button.suggested-action:hover {
-    background-color: #B2282F;
+window.ordnance-tactical button.suggested-action:hover {
+    background-color: #678238;
 }
 .status-banner-ok {
-    background-color: #1B3B2B;
-    color: #EAE6DF;
-    border-left: 4px solid #C9A227;
+    background-color: #1F2E1A;
+    color: #EAECE6;
+    border-left: 4px solid #556B2F;
     padding: 8px 12px;
     border-radius: 6px;
 }
 .status-banner-err {
     background-color: #5C1519;
-    color: #EAE6DF;
+    color: #EAECE6;
     border-left: 4px solid #C9A227;
     padding: 8px 12px;
     border-radius: 6px;
 }
 .emcon-pill-normal {
-    background-color: #1D4D33;
-    color: #EAE6DF;
-    border: 1px solid #C9A227;
+    background-color: #556B2F;
+    color: #EAECE6;
+    border: 1px solid #9DB866;
     font-weight: 700;
     padding: 3px 10px;
     border-radius: 999px;
 }
 .emcon-pill-rxonly {
     background-color: #9A7410;
-    color: #101A28;
-    border: 1px solid #EAE6DF;
+    color: #141812;
+    border: 1px solid #EAECE6;
     font-weight: 700;
     padding: 3px 10px;
     border-radius: 999px;
 }
 .emcon-pill-blackout {
     background-color: #8B1E24;
-    color: #EAE6DF;
+    color: #EAECE6;
     border: 1px solid #C9A227;
     font-weight: 700;
     padding: 3px 10px;
     border-radius: 999px;
 }
 """
+
+PATRIOT_1776_CSS = ORDNANCE_TACTICAL_CSS
 
 NIGHT_VISION_CSS = b"""
 window.night-vision {

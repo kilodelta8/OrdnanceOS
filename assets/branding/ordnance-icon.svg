@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g fill="#556B2F" stroke="#556B2F">
+    
+    <g fill="none" stroke-width="30" stroke-linecap="butt">
+      <path d="M 109.73 119.60 A 200 200 0 0 1 402.27 119.60" />
+      <path d="M 447.26 197.53 A 200 200 0 0 1 300.99 450.87" />
+      <path d="M 211.01 450.87 A 200 200 0 0 1 64.74 197.53" />
+    </g>
+
+    
+    <g stroke="none">
+      <circle cx="82.80" cy="156.00" r="31" />
+      <circle cx="429.20" cy="156.00" r="31" />
+      <circle cx="256.00" cy="456.00" r="31" />
+    </g>
+
+    
+    <g fill="none" stroke-width="16" stroke-linecap="butt">
+      <path d="M 164.00 296.00 A 100 100 0 0 1 178.00 185.00" />
+      <path d="M 140.00 322.00 A 132 132 0 0 1 163.00 156.00" />
+      <path d="M 334.00 185.00 A 100 100 0 0 1 348.00 296.00" />
+      <path d="M 349.00 156.00 A 132 132 0 0 1 372.00 322.00" />
+    </g>
+
+    
+    <polygon points="256,144 152,324 360,324" fill="none" stroke-width="18" stroke-linejoin="miter" />
+  </g>
+</svg>

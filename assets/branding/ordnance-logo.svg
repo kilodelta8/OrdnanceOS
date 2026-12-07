@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    
+    <path id="arc-top" d="M 134.77 171.11 A 148 148 0 0 1 377.23 171.11" />
+    
+    <path id="arc-bl" d="M 86.10 250.07 A 170 170 0 0 0 197.86 415.75" />
+    
+    <path id="arc-br" d="M 306.83 418.22 A 170 170 0 0 0 426.00 256.00" />
+  </defs>
+
+  <g fill="#556B2F" stroke="#556B2F">
+    
+    <g fill="none" stroke-width="26" stroke-linecap="butt">
+      
+      <path d="M 109.73 119.60 A 200 200 0 0 1 402.27 119.60" />
+      
+      <path d="M 447.26 197.53 A 200 200 0 0 1 300.99 450.87" />
+      
+      <path d="M 211.01 450.87 A 200 200 0 0 1 64.74 197.53" />
+    </g>
+
+    
+    <g stroke="none">
+      <circle cx="82.80" cy="156.00" r="28" />
+      <circle cx="429.20" cy="156.00" r="28" />
+      <circle cx="256.00" cy="456.00" r="28" />
+    </g>
+
+    
+    <g fill="none" stroke-width="13" stroke-linecap="butt">
+      
+      <path d="M 172.55 281.71 A 90 90 0 0 1 185.08 192.59" />
+      <path d="M 153.81 307.00 A 118 118 0 0 1 172.56 164.56" />
+      
+      <path d="M 326.92 192.59 A 90 90 0 0 1 339.45 281.71" />
+      <path d="M 339.44 164.56 A 118 118 0 0 1 358.19 307.00" />
+    </g>
+
+    
+    <polygon points="256,166 166,322 346,322" fill="none" stroke-width="13" stroke-linejoin="miter" />
+
+    
+    <g stroke="none" font-family="&#39;Liberation Sans Narrow&#39;, &#39;Arial Narrow&#39;, &#39;Roboto Condensed&#39;, Impact, sans-serif" font-weight="800" letter-spacing="1.5">
+      <text font-size="33">
+        <textPath href="#arc-top" startOffset="50%" text-anchor="middle">PREPAREDNESS</textPath>
+      </text>
+      <text font-size="33">
+        <textPath href="#arc-bl" startOffset="50%" text-anchor="middle">SURVIVAL</textPath>
+      </text>
+      <text font-size="33">
+        <textPath href="#arc-br" startOffset="50%" text-anchor="middle">COMMS</textPath>
+      </text>
+    </g>
+  </g>
+</svg>

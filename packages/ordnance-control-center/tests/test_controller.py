@@ -9,10 +9,10 @@ from pathlib import Path
 from ordnance_cli.schema import ValidationError
 from ordnance_control_center.app import main as cc_main
 from ordnance_control_center.branding import (
-    ASSET_APP_ICON,
-    ASSET_EMBLEM,
-    ASSET_HEADER_MARK,
-    THEME_1776,
+    ASSET_ICON,
+    ASSET_LOGO,
+    ASSET_LOGO_PNG,
+    THEME_OLIVE,
     resolve_branding_asset,
 )
 from ordnance_control_center.controller import ControlCenterController
@@ -21,13 +21,17 @@ from ordnance_control_center.pages import TAB_SPECS
 
 
 class TestControlCenterV14(unittest.TestCase):
-    def test_1776_branding_assets_and_palette_present(self) -> None:
-        self.assertEqual(THEME_1776["crimson"], "#8B1E24")
-        self.assertEqual(THEME_1776["gold"], "#C9A227")
-        for asset in (ASSET_EMBLEM, ASSET_APP_ICON, ASSET_HEADER_MARK):
+    def test_olive_drab_vector_branding_assets_and_hicolor_icons(self) -> None:
+        self.assertEqual(THEME_OLIVE["olive_drab"], "#556B2F")
+        for asset in (ASSET_LOGO, ASSET_ICON, ASSET_LOGO_PNG):
             resolved = resolve_branding_asset(asset)
             self.assertIsNotNone(resolved, f"Missing branding asset: {asset}")
             self.assertTrue(resolved.is_file())
+        brand_root = resolve_branding_asset(ASSET_LOGO).parent
+        for sz in (16, 32, 48, 64, 128, 256):
+            icon_png = brand_root / f"icons/hicolor/{sz}x{sz}/apps/ordnance-os.png"
+            self.assertTrue(icon_png.is_file(), f"Missing hicolor icon: {icon_png}")
+        self.assertTrue((brand_root / "icons/hicolor/scalable/apps/ordnance-os.svg").is_file())
     def test_seven_tabs_defined_in_exact_order(self) -> None:
         titles = [title for _, title in TAB_SPECS]
         self.assertEqual(

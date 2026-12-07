@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/branding/icon_logo001.png" alt="OrdnanceOS 1776 Emergency Comms Emblem" width="340" />
+  <img src="assets/branding/ordnance-logo.svg" alt="OrdnanceOS — Preparedness, Survival, Comms" width="280" />
 </p>
 
 <p align="center">
@@ -51,7 +51,7 @@ OrdnanceOS/
 ├── scripts/
 │   └── sync-ecosystem.sh               # Clones/updates pinned sister repos into .gitignored vendor/
 ├── assets/
-│   └── branding/                       # 1776 Patriot branding (icon_logo001, icon_logo002, icon_logo003)
+│   └── branding/                       # Olive drab (#556B2F) SVG logos, 512px PNG & hicolor icon theme
 ├── clients/                            # Canonical OrdnanceBus client contracts for KiloCW & OrdnanceMesh
 ├── packages/                           # Custom .deb source packages
 │   ├── ordnance-core/                  # ordnanced (OrdnanceBus), ordnance-ctl, udev, EMCON, Plymouth

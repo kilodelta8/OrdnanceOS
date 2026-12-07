@@ -2,9 +2,9 @@
 Name=OrdnanceOS Control Center
 Comment=Configure operator callsign, EMCON, radio/audio, GPS, mesh, TAK, and offline packs
 Exec=ordnance-control-center
-Icon=/usr/share/ordnance/branding/icon_logo002.png
+Icon=ordnance-os
 Terminal=false
 Type=Application
 Categories=Settings;System;HamRadio;Network;
-Keywords=radio;mesh;meshtastic;emcon;tak;gps;ordnance;callsign;ham;1776;
+Keywords=radio;mesh;meshtastic;emcon;tak;gps;ordnance;callsign;ham;
 StartupNotify=true

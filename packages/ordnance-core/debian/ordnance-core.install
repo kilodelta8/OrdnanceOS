@@ -9,3 +9,7 @@ config/ordnance.conf etc/ordnance/
 config/operator.toml etc/ordnance/
 plymouth/ordnance.plymouth usr/share/plymouth/themes/ordnance/
 plymouth/ordnance.script usr/share/plymouth/themes/ordnance/
+desktop/ordnanceos-wallpapers.xml usr/share/gnome-background-properties/
+desktop/99_ordnanceos-wallpaper.gschema.override usr/share/glib-2.0/schemas/
+desktop/desktop-items-0.conf etc/xdg/pcmanfm/LXDE-pi/
+desktop/desktop-items-0.conf etc/skel/.config/pcmanfm/LXDE-pi/

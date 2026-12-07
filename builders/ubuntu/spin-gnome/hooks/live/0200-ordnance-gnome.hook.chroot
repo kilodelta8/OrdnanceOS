@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GNOME spin hook: disable GNOME telemetry/connectivity checks for air-gapped operation.
+# GNOME spin hook: disable telemetry/connectivity checks, apply EmComm wallpaper, and compile GLib schemas.
 set -euo pipefail
 
 mkdir -p /etc/dconf/db/local.d
@@ -15,9 +15,20 @@ enabled=false
 color-scheme='prefer-dark'
 
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/backgrounds/ordnance/ordnance-wallpaper.png'
-picture-uri-dark='file:///usr/share/backgrounds/ordnance/ordnance-wallpaper.png'
-picture-options='centered'
-primary-color='#141812'
+picture-uri='file:///usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png'
+picture-uri-dark='file:///usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png'
+picture-options='scaled'
+primary-color='#0d0f0c'
+secondary-color='#0d0f0c'
+color-shading-type='solid'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png'
+picture-options='scaled'
+primary-color='#0d0f0c'
 EOF
+
+if command -v glib-compile-schemas >/dev/null 2>&1 && [[ -d /usr/share/glib-2.0/schemas ]]; then
+  glib-compile-schemas /usr/share/glib-2.0/schemas || true
+fi
 dconf update || true

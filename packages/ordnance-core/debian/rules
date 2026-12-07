@@ -13,6 +13,8 @@ override_dh_auto_install:
 			debian/ordnance-core/usr/share/ordnance/branding/ordnance-logo-512.png; \
 		install -Dm644 ../../assets/branding/ordnance-logo-512.png \
 			debian/ordnance-core/usr/share/plymouth/themes/ordnance/ordnance-logo-512.png; \
-		install -Dm644 ../../assets/branding/ordnance-logo-512.png \
-			debian/ordnance-core/usr/share/backgrounds/ordnance/ordnance-wallpaper.png; \
+	fi
+	if [ -f ../../assets/branding/wallpapers/ordnance-emcomm-default.png ]; then \
+		install -Dm644 ../../assets/branding/wallpapers/ordnance-emcomm-default.png \
+			debian/ordnance-core/usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png; \
 	fi

@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# MATE spin hook: optimize memory footprint and enable TLP power management.
+# MATE spin hook: optimize memory footprint, enable TLP, apply EmComm wallpaper, and compile GLib schemas.
 set -euo pipefail
 
 systemctl enable tlp.service 2>/dev/null || true
 mkdir -p /etc/dconf/db/local.d
 cat <<'EOF' > /etc/dconf/db/local.d/00-ordnance-mate
 [org/mate/desktop/background]
-picture-filename='/usr/share/backgrounds/ordnance/ordnance-wallpaper.png'
-picture-options='centered'
-primary-color='#141812'
+picture-filename='/usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png'
+picture-options='scaled'
+primary-color='#0d0f0c'
+secondary-color='#0d0f0c'
+color-shading-type='solid'
 EOF
+
+if command -v glib-compile-schemas >/dev/null 2>&1 && [[ -d /usr/share/glib-2.0/schemas ]]; then
+  glib-compile-schemas /usr/share/glib-2.0/schemas || true
+fi
 dconf update || true
-echo "[ordnance-mate] Configured low-RAM MATE desktop defaults and olive drab wallpaper."
+echo "[ordnance-mate] Configured low-RAM MATE desktop defaults and EmComm reference wallpaper."

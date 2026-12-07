@@ -10,6 +10,15 @@ if [[ "$SPIN" != "gnome" && "$SPIN" != "mate" ]]; then
   exit 2
 fi
 
+if ! command -v lb >/dev/null 2>&1; then
+  cat >&2 <<'EOF'
+error: 'lb' (Debian/Ubuntu live-build) is not installed on this machine.
+Install the ISO build dependencies first:
+  sudo apt-get update && sudo apt-get install -y live-build debootstrap squashfs-tools zstd xorriso curl
+EOF
+  exit 1
+fi
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILDER_DIR="${REPO_ROOT}/builders/ubuntu"
 WORK_DIR="${BUILDER_DIR}/work/${SPIN}"

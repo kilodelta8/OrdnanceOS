@@ -1,7 +1,13 @@
 #!/usr/bin/make -f
 export PYBUILD_NAME=ordnance-control-center
+export PYBUILD_DISABLE=test
+
 %:
 	dh $@ --with python3 --buildsystem=pybuild
+
+# Unit tests run via `make test` and `tests/verify_all.sh` with monorepo PYTHONPATH;
+# sibling runtime deps (ordnance-cli, ordnance-packs) are not installed during dpkg-buildpackage.
+override_dh_auto_test:
 
 override_dh_auto_install:
 	dh_auto_install

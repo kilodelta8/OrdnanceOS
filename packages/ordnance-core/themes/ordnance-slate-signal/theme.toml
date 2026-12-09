@@ -1,3 +1,13 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: theme.toml
+# @description: Theme manifest for the Slate Signal proprietary low-glare desktop profile tailored for RF spectrum, packet radio, and LoRa mesh station monitoring.
+# @andMore: Part of packages/ordnance-core/themes/ordnance-slate-signal (OrdnanceOS). Parsed by bin/ordnance-theme using Python stdlib tomllib. Offline-first, GPLv3.
+#==========================================
+
+# @brief Theme identity, wallpaper path, hex color tokens, and color-temperature metadata.
+# @note ordnance-theme pairs this manifest with sibling gtk.css and broadcasts ordnance.sys.theme_changed via ordnance-ctl.
 id = "ordnance-slate-signal"
 name = "Slate Signal"
 description = "Deep slate-graphite base with cool steel-gray and muted teal-olive accents for RF, packet, and mesh station monitoring."

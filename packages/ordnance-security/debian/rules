@@ -1,7 +1,19 @@
 #!/usr/bin/make -f
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: rules
+# @description: Debian debhelper packaging rules installing ordnance-panic, ordnance-harden-luks2, systemd panic unit, and initramfs duress hook template.
+# @andMore: Package ordnance-security (repo kilodelta8/OrdnanceOS); installs executable scripts to /usr/sbin and duress hook template to /usr/share/ordnance/security/; offline-first, GPLv3.
+#==========================================
+
+# @brief Delegate standard Debian package targets to debhelper.
 %:
 	dh $@
 
+# @brief Stage cryptographic erasure scripts, LUKS2 hardening tool, systemd unit, and initramfs hook.
+# @note ordnance-duress-hook is installed as an opt-in template under /usr/share/ordnance/security/
+#       rather than active /usr/share/initramfs-tools/hooks/ until explicitly enrolled by the operator.
 override_dh_auto_install:
 	dh_auto_install
 	install -Dm755 src/ordnance-panic.sh debian/ordnance-security/usr/sbin/ordnance-panic

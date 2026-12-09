@@ -1,3 +1,11 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: deploy-pages.yml
+# @description: GitHub Actions workflow that syncs official OrdnanceOS SVG assets into site/, enforces the zero-tracker/zero-CDN invariant, and deploys the static download portal to GitHub Pages.
+# @andMore: Runs on pushes to main touching site/** or official branding SVGs, plus manual workflow_dispatch. Uses concurrency group "pages" with cancel-in-progress=false to prevent interrupted live deployments. Licensed under GNU GPLv3.
+#==========================================
+
 name: Deploy OrdnanceOS GitHub Pages Site
 
 on:
@@ -19,6 +27,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # @brief Sync official vector branding, verify zero external trackers/CDNs, and publish ./site via GitHub Pages OIDC.
   build-and-deploy:
     name: Deploy Static Portal to GitHub Pages
     runs-on: ubuntu-24.04
@@ -28,15 +37,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # @brief Mirror canonical branding SVGs from assets/branding/ into site/assets/ so the portal never drifts.
       - name: Sync latest official SVGs into site/assets
         run: |
           mkdir -p site/assets
           cp -f assets/branding/ordnance-logo.svg site/assets/ordnance-logo.svg
           cp -f assets/branding/ordnance-icon.svg site/assets/ordnance-icon.svg
 
+      # @brief Hard CI gate: abort deployment if any third-party CDN, webfont, or analytics URL appears in site/.
+      # @warning Keeps the OrdnanceOS portal strictly zero-telemetry and offline-auditable.
       - name: Verify zero external trackers/CDNs in static site
         run: |
-          ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' site/index.html site/style.css
+          ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' site/index.html site/style.css site/releases.js
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

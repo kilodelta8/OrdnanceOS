@@ -1,6 +1,12 @@
-# OrdnanceOS Starter Profile: Field Portable Workstation (GNOME / MATE)
-# Apply with: sudo ordnance-apply profiles/field-portable.Ordnancefile
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: field-portable.Ordnancefile
+# @description: Declarative OrdnanceOS starter profile (TOML) for a balanced off-grid portable laptop workstation supporting HF digital, CW, APRS, Meshtastic, and local Kiwix/OSM packs.
+# @andMore: Target spin: mate (also applied as baseline during Ubuntu live-build common hook 0100-ordnance-common.hook.chroot). Applies via `sudo ordnance-apply profiles/field-portable.Ordnancefile`. Licensed under GNU GPLv3.
+#==========================================
 
+# @brief Profile metadata and Ordnancefile schema compatibility version.
 [meta]
 schema_version = 1
 profile_name = "field-portable"
@@ -8,6 +14,8 @@ description = "Balanced off-grid laptop profile for HF digital, CW, APRS, Meshta
 author = "OrdnanceOS"
 target_spin = "mate"
 
+# @brief Portable field operator callsign, grid square, and SSID-7 identity configuration.
+# @warning Replace placeholder callsign N0CALL before transmitting on amateur bands.
 [identity]
 callsign = "N0CALL"
 operator_name = "Field Operator"
@@ -20,6 +28,7 @@ itu_zone = 8
 cq_zone = 4
 winlink_password = ""
 
+# @brief Normal EMCON state with balanced laptop power profile.
 [emcon]
 mode = "normal"
 kill_wifi = false
@@ -29,6 +38,7 @@ power_profile = "balanced"
 night_vision = false
 night_vision_intensity = 0.7
 
+# @brief Local USB GPS receiver binding (/dev/ordnance-gps) for offline navigation and chrony time sync.
 [hardware.gps]
 enabled = true
 device = "/dev/ordnance-gps"
@@ -37,6 +47,7 @@ usb_serial = ""
 pps_device = ""
 listen_network = false
 
+# @brief Portable HF/VHF rig CAT control, KiloCW keyer binding, and APRS 144.39 MHz configuration.
 [hardware.radio]
 enabled = true
 rig_model_id = 3085
@@ -54,6 +65,7 @@ aprs_enabled = true
 aprs_frequency_mhz = 144.39
 aprs_beacon_comment = "OrdnanceOS Field Portable"
 
+# @brief Meshtastic CLIENT node configuration for portable LoRa field communications.
 [mesh.meshtastic]
 enabled = true
 device = "/dev/ordnance-mesh"
@@ -69,6 +81,7 @@ meshcore_device = "/dev/ordnance-meshcore"
 meshcore_channel_key = ""
 bridge_enabled = false
 
+# @brief Reticulum RNS interface defaults (disabled until operator pairs an RNode).
 [mesh.reticulum]
 enabled = false
 enable_transport = false
@@ -82,6 +95,7 @@ rnode_coding_rate = 5
 tcp_interfaces = []
 identity_key = ""
 
+# @brief TAK client settings prepared for connecting to a nearby field relay/HQ server.
 [tak]
 enabled = false
 server_mode = "client"
@@ -97,6 +111,7 @@ api_token = ""
 enrollment_password = ""
 ca_passphrase = ""
 
+# @brief Tier 0/1 local-only offline Kiwix manuals, regional OSM PMTiles, and EAS receiver monitoring.
 [offline]
 kiwix_enabled = true
 kiwix_port = 8088

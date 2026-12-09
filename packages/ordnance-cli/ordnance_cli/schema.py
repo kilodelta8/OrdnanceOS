@@ -1,4 +1,19 @@
-"""Schema validation, defaults, and secret redaction for Ordnancefile v1 (TOML)."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: schema.py
+# @description: Schema v1 validator, canonical defaults, identity normalizer, and secret redactor for Ordnancefile (TOML).
+# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/schema.py); enforces strict unknown-key rejection, RF/LoRa/NOAA/port/baud bounds, Maidenhead grid & callsign canonicalization, and SECRET_PATHS masking via stdlib tomllib; GPL-3.0-or-later.
+#==========================================
+
+"""
+@brief Schema validation, canonical defaults, and secret redaction for Ordnancefile v1 (TOML).
+@note Validates all 9 declarative configuration sections (`meta`, `identity`, `emcon`,
+      `hardware.gps`, `hardware.radio`, `mesh.meshtastic`, `mesh.reticulum`, `tak`,
+      `offline`) using only Python stdlib (`tomllib`, `re`, `copy`, `dataclasses`).
+@warning Rejects unknown keys by default (`strict_unknown=True`) to prevent silent typos
+         in EMCON or RF settings from passing unnoticed during field deployment.
+"""
 
 from __future__ import annotations
 
@@ -9,12 +24,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+# @brief Supported Ordnancefile declarative schema version (strictly checked in `[meta]`).
 SCHEMA_VERSION = 1
 
+# @brief Compiled validation patterns for amateur/tactical callsigns, Maidenhead locators, and USB hex IDs.
 CALLSIGN_RE = re.compile(r"^[A-Z0-9][A-Z0-9/-]{1,15}$")
 GRID_SQUARE_RE = re.compile(r"^[A-R]{2}[0-9]{2}([A-X]{2}([0-9]{2})?)?$", re.IGNORECASE)
 USB_HEX_RE = re.compile(r"^[0-9A-Fa-f]{4}$")
 
+# @brief Enumerated allowable option sets across Ordnancefile v1 sections.
 VALID_SPINS = {"gnome", "mate", "pi", "any"}
 VALID_EMCON_MODES = {"normal", "receive-only", "silent"}
 VALID_POWER_PROFILES = {"performance", "balanced", "survival"}
@@ -86,7 +104,9 @@ VALID_TAK_ROLES = {
     "K9",
 }
 
-# Dotted paths that contain cryptographic keys, PSKs, or credentials
+# @brief Dotted key paths containing cryptographic keys, PSKs, API tokens, or passwords.
+# @warning Every new credential field added to DEFAULT_PROFILE MUST be registered here
+#          so `redact_profile` and `ordnance-export --redact-keys` mask it consistently.
 SECRET_PATHS: tuple[tuple[str, ...], ...] = (
     ("identity", "winlink_password"),
     ("mesh", "meshtastic", "channel_psk"),
@@ -97,6 +117,9 @@ SECRET_PATHS: tuple[tuple[str, ...], ...] = (
     ("tak", "ca_passphrase"),
 )
 
+# @brief Canonical baseline Ordnancefile v1 dictionary used for default merging and key allow-lists.
+# @note Every valid key in Ordnancefile v1 is defined here; `validate_profile` derives its
+#       strict unknown-key sets directly from this structure.
 DEFAULT_PROFILE: dict[str, Any] = {
     "meta": {
         "schema_version": 1,
@@ -220,23 +243,47 @@ DEFAULT_PROFILE: dict[str, Any] = {
 
 @dataclass(frozen=True)
 class ValidationIssue:
+    """
+    @brief Immutable representation of a single Ordnancefile schema violation.
+    @param path Dotted TOML path where validation failed (e.g. `identity.grid_square` or `<toml>`).
+    @param message Human-readable diagnostic describing the violated invariant.
+    """
+
     path: str
     message: str
 
     def __str__(self) -> str:
+        """
+        @brief Format this validation issue as `<path>: <message>`.
+        @return Formatted error line string.
+        """
         return f"{self.path}: {self.message}"
 
 
 class ValidationError(ValueError):
-    """Raised when an Ordnancefile fails v1 schema validation."""
+    """
+    @brief Exception raised when an Ordnancefile fails TOML parsing or v1 schema validation.
+    @note Aggregates all detected `ValidationIssue` entries in `self.issues` so operators
+          can fix multiple profile errors in a single edit cycle.
+    """
 
     def __init__(self, issues: list[ValidationIssue]):
+        """
+        @brief Construct a `ValidationError` from one or more `ValidationIssue` records.
+        @param issues Ordered list of all schema violations found during validation.
+        """
         self.issues = issues
         summary = "\n".join(f"  - {issue}" for issue in issues)
         super().__init__(f"Ordnancefile validation failed ({len(issues)} error(s)):\n{summary}")
 
 
 def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """
+    @brief Recursively merge `override` onto a deep copy of `base`.
+    @param base Baseline dictionary supplying default values.
+    @param override Partial or complete dictionary overriding nested keys in `base`.
+    @return New deeply-copied dictionary containing merged values without mutating inputs.
+    """
     result = copy.deepcopy(base)
     for key, val in override.items():
         if isinstance(val, dict) and isinstance(result.get(key), dict):
@@ -247,13 +294,25 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
 
 
 def deep_merge_defaults(raw: dict[str, Any]) -> dict[str, Any]:
-    """Return a full profile dictionary with DEFAULT_PROFILE values filled in."""
+    """
+    @brief Return a full profile dictionary with `DEFAULT_PROFILE` values filled in.
+    @param raw Partial Ordnancefile dictionary (typically parsed from TOML).
+    @return Complete deep-copied profile dictionary containing every v1 section and key.
+    """
     return _deep_merge(DEFAULT_PROFILE, raw)
 
 
 def _check_unknown_keys(
     data: dict[str, Any], allowed: set[str], prefix: str, issues: list[ValidationIssue]
 ) -> None:
+    """
+    @brief Record a `ValidationIssue` for any key in `data` absent from `allowed`.
+    @param data Parsed TOML table dictionary to inspect.
+    @param allowed Set of permitted key names for this table.
+    @param prefix Dotted section path prefix (empty string for TOML root).
+    @param issues Accumulator list appended with any unknown-key errors.
+    @return `None`.
+    """
     for key in data:
         if key not in allowed:
             path = f"{prefix}.{key}" if prefix else key
@@ -263,7 +322,17 @@ def _check_unknown_keys(
 def _expect_type(
     val: Any, expected: type | tuple[type, ...], path: str, issues: list[ValidationIssue]
 ) -> bool:
-    # In Python, bool is a subclass of int; handle explicitly.
+    """
+    @brief Verify runtime type of a parsed TOML value with strict `bool` vs `int` separation.
+    @param val Value to type-check.
+    @param expected Single Python type or tuple of acceptable types.
+    @param path Dotted schema path for diagnostic reporting.
+    @param issues Accumulator list appended on type mismatch.
+    @return `True` if `val` satisfies `expected`, else `False`.
+    @warning Because Python's `bool` inherits from `int`, booleans are explicitly rejected
+             whenever `int` is expected without `bool` (preventing `port = true`, etc.).
+    """
+    # @note In Python, bool is a subclass of int; handle explicitly.
     if expected is int or (isinstance(expected, tuple) and int in expected and bool not in expected):
         if isinstance(val, bool):
             issues.append(ValidationIssue(path, "expected integer, got boolean"))
@@ -280,12 +349,27 @@ def _expect_type(
 
 
 def _check_port(val: Any, path: str, issues: list[ValidationIssue]) -> None:
+    """
+    @brief Validate that `val` is a valid TCP/UDP port integer in the range `1..65535`.
+    @param val Candidate port number.
+    @param path Dotted schema path for diagnostics.
+    @param issues Accumulator list appended on type or range violation.
+    @return `None`.
+    """
     if _expect_type(val, int, path, issues):
         if not (1 <= val <= 65535):
             issues.append(ValidationIssue(path, f"port must be between 1 and 65535 (got {val})"))
 
 
 def _check_enum(val: Any, allowed: set[str], path: str, issues: list[ValidationIssue]) -> None:
+    """
+    @brief Validate that `val` is a string belonging to `allowed`.
+    @param val Candidate string value.
+    @param allowed Permitted enum string values.
+    @param path Dotted schema path for diagnostics.
+    @param issues Accumulator list appended on mismatch.
+    @return `None`.
+    """
     if _expect_type(val, str, path, issues):
         if val not in allowed:
             choices = ", ".join(sorted(allowed))
@@ -293,10 +377,18 @@ def _check_enum(val: Any, allowed: set[str], path: str, issues: list[ValidationI
 
 
 def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dict[str, Any]:
-    """Validate a raw parsed Ordnancefile dict against the v1 schema.
-
-    Returns a normalized profile dictionary with defaults filled in.
-    Raises ValidationError if any schema rule is violated.
+    """
+    @brief Validate a raw parsed Ordnancefile dictionary against the Ordnancefile v1 schema.
+    @param raw Raw dictionary parsed from TOML (must contain `[meta]` and `[identity]`).
+    @param strict_unknown When `True`, reject unrecognized sections/keys anywhere in `raw`.
+                          Set `False` when reading older/forward-compatible host state files.
+    @return Normalized deep-copied profile dictionary with `DEFAULT_PROFILE` defaults
+            merged, callsigns uppercased, Maidenhead grid squares canonically cased
+            (`AA00aa00`), and floating-point intensities/frequencies normalized.
+    @note Collects all validation issues across all 9 sections before raising a single
+          `ValidationError` so operators see every error at once.
+    @warning Raises `ValidationError` if any required section is missing, any unknown key
+             is present (under `strict_unknown=True`), or any type/range/regex invariant fails.
     """
     issues: list[ValidationIssue] = []
 
@@ -306,13 +398,13 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
     if strict_unknown:
         _check_unknown_keys(raw, set(DEFAULT_PROFILE.keys()), "", issues)
 
-    # Ensure required top-level [meta] and [identity] exist in raw input
+    # @brief Ensure required top-level [meta] and [identity] tables exist in raw input.
     if "meta" not in raw or not isinstance(raw.get("meta"), dict):
         issues.append(ValidationIssue("meta", "required [meta] section is missing"))
     if "identity" not in raw or not isinstance(raw.get("identity"), dict):
         issues.append(ValidationIssue("identity", "required [identity] section is missing"))
 
-    # Validate unknown nested keys before merging defaults
+    # @brief Validate unknown nested keys before merging defaults so typos are caught.
     if strict_unknown:
         for top_key in ("meta", "identity", "emcon", "tak", "offline"):
             sec = raw.get(top_key)
@@ -337,12 +429,12 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
                 issues.append(ValidationIssue(group_key, "must be a TOML table"))
 
     if issues:
-        # Still continue validating merged values where sections were dicts
+        # @note Continue validating merged values where sections were dicts to report all issues together.
         pass
 
     merged = deep_merge_defaults({k: v for k, v in raw.items() if isinstance(v, dict)})
 
-    # 1. [meta]
+    # @brief 1. Validate [meta] schema version, profile metadata, and target OS spin.
     meta = merged["meta"]
     if _expect_type(meta["schema_version"], int, "meta.schema_version", issues):
         if meta["schema_version"] != SCHEMA_VERSION:
@@ -357,7 +449,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
             issues.append(ValidationIssue("meta.profile_name", "must not be empty"))
     _check_enum(meta["target_spin"], VALID_SPINS, "meta.target_spin", issues)
 
-    # 2. [identity]
+    # @brief 2. Validate & normalize [identity] callsign, Maidenhead grid, DMR/SSID/zone bounds.
     ident = merged["identity"]
     if _expect_type(ident["callsign"], str, "identity.callsign", issues):
         cs = ident["callsign"].strip().upper()
@@ -380,7 +472,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
                 )
             )
         else:
-            # Canonical Maidenhead casing: AA00aa00
+            # @note Canonical Maidenhead locator casing: AA00aa00 (field upper, subsquare lower).
             normalized_gs = gs[:2].upper() + gs[2:4]
             if len(gs) >= 6:
                 normalized_gs += gs[4:6].lower()
@@ -402,7 +494,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
         if not (1 <= ident["cq_zone"] <= 40):
             issues.append(ValidationIssue("identity.cq_zone", "CQ zone must be between 1 and 40"))
 
-    # 3. [emcon]
+    # @brief 3. Validate [emcon] emission-control mode, power profile, and night-vision bounds.
     emcon = merged["emcon"]
     _check_enum(emcon["mode"], VALID_EMCON_MODES, "emcon.mode", issues)
     for k in ("kill_wifi", "kill_bluetooth", "inhibit_rf_tx", "night_vision"):
@@ -417,7 +509,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
         else:
             emcon["night_vision_intensity"] = round(val, 2)
 
-    # 4. [hardware.gps]
+    # @brief 4. Validate [hardware.gps] NMEA serial rate, PPS device, and chrony sync flags.
     gps = merged["hardware"]["gps"]
     for k in ("enabled", "listen_network", "chrony_gps_sync"):
         _expect_type(gps[k], bool, f"hardware.gps.{k}", issues)
@@ -432,7 +524,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
                 )
             )
 
-    # 5. [hardware.radio]
+    # @brief 5. Validate [hardware.radio] Hamlib CAT parameters, CW keyer WPM, PTT, and APRS RF bounds.
     radio = merged["hardware"]["radio"]
     for k in ("enabled", "aprs_enabled", "audio_isolate_pipewire"):
         _expect_type(radio[k], bool, f"hardware.radio.{k}", issues)
@@ -466,7 +558,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
         else:
             radio["aprs_frequency_mhz"] = freq
 
-    # 6. [mesh.meshtastic]
+    # @brief 6. Validate [mesh.meshtastic] LoRa region, modem preset, node role, and hop limit.
     mesh_mt = merged["mesh"]["meshtastic"]
     for k in ("enabled", "meshcore_enabled", "bridge_enabled"):
         _expect_type(mesh_mt[k], bool, f"mesh.meshtastic.{k}", issues)
@@ -479,7 +571,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
         if not (1 <= mesh_mt["hop_limit"] <= 7):
             issues.append(ValidationIssue("mesh.meshtastic.hop_limit", "must be between 1 and 7"))
 
-    # 7. [mesh.reticulum]
+    # @brief 7. Validate [mesh.reticulum] RNode LoRa PHY bounds and TCP peer list.
     rns = merged["mesh"]["reticulum"]
     for k in ("enabled", "enable_transport", "share_instance"):
         _expect_type(rns[k], bool, f"mesh.reticulum.{k}", issues)
@@ -511,7 +603,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
         for i, entry in enumerate(rns["tcp_interfaces"]):
             _expect_type(entry, str, f"mesh.reticulum.tcp_interfaces[{i}]", issues)
 
-    # 8. [tak]
+    # @brief 8. Validate [tak] OpenTAKServer mode, team styling, and CoT/TLS/WebUI ports.
     tak = merged["tak"]
     for k in ("enabled", "cot_bridge_enabled"):
         _expect_type(tak[k], bool, f"tak.{k}", issues)
@@ -524,7 +616,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
     _check_port(tak["tls_port"], "tak.tls_port", issues)
     _check_port(tak["webui_port"], "tak.webui_port", issues)
 
-    # 9. [offline]
+    # @brief 9. Validate [offline] Kiwix, OSM vector map, required pack list, and NOAA/EAS frequency bounds.
     off = merged["offline"]
     for k in ("kiwix_enabled", "serve_kiwix_on_lan", "eas_monitor_enabled"):
         _expect_type(off[k], bool, f"offline.{k}", issues)
@@ -559,7 +651,14 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
 
 
 def load_ordnancefile_text(text: str, *, strict_unknown: bool = True) -> dict[str, Any]:
-    """Parse TOML text with stdlib tomllib and validate against v1 schema."""
+    """
+    @brief Parse TOML text with stdlib `tomllib` and validate against Ordnancefile v1 schema.
+    @param text UTF-8 TOML source text.
+    @param strict_unknown When `True`, reject unknown keys not present in `DEFAULT_PROFILE`.
+    @return Normalized, schema-validated profile dictionary.
+    @warning Wraps `tomllib.TOMLDecodeError` into `ValidationError` under path `<toml>`
+             for uniform CLI error handling.
+    """
     try:
         raw = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
@@ -568,13 +667,26 @@ def load_ordnancefile_text(text: str, *, strict_unknown: bool = True) -> dict[st
 
 
 def load_ordnancefile(path: str | Path, *, strict_unknown: bool = True) -> dict[str, Any]:
-    """Read and validate an Ordnancefile from disk."""
+    """
+    @brief Read an Ordnancefile from disk and validate against the v1 schema.
+    @param path Filesystem path to the TOML Ordnancefile.
+    @param strict_unknown When `True`, reject unrecognized keys.
+    @return Normalized, schema-validated profile dictionary.
+    @warning Raises `OSError` if the file cannot be read or `ValidationError` on invalid content.
+    """
     content = Path(path).read_text(encoding="utf-8")
     return load_ordnancefile_text(content, strict_unknown=strict_unknown)
 
 
 def redact_profile(profile: dict[str, Any], placeholder: str = "REDACTED") -> dict[str, Any]:
-    """Return a deep copy of profile with all non-empty sensitive fields redacted."""
+    """
+    @brief Return a deep copy of `profile` with all non-empty sensitive fields redacted.
+    @param profile Ordnancefile dictionary (not modified in place).
+    @param placeholder Replacement token written into non-empty secret strings (default `REDACTED`).
+    @return Deep-copied dictionary with all non-empty paths listed in `SECRET_PATHS` masked.
+    @note Empty strings remain empty (`""`) so unset optional secrets are distinguishable
+          from configured secrets that were redacted during `ordnance-export --redact-keys`.
+    """
     out = copy.deepcopy(profile)
     for key_path in SECRET_PATHS:
         node: Any = out

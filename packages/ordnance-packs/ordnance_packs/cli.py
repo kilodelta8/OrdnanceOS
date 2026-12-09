@@ -1,4 +1,19 @@
-"""Command-line interface for `ordnance-packs`."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: cli.py
+# @description: Argparse command-line interface for the `ordnance-packs` Tier 0/1/2 offline pack manager.
+# @andMore: OrdnanceOS (packages/ordnance-packs/ordnance_packs/cli.py); exposes list, info, install, import, export-usb, verify, and remove subcommands with --dry-run, --json, and --root/--zim-dir/--maps-dir/--tier2-dir overrides; GPL-3.0-or-later.
+#==========================================
+
+"""
+@brief Command-line interface for `ordnance-packs`.
+@note Provides both human-readable tables/status lines and structured `--json` output
+      for managing Tier 0 core references, Tier 1 portable ZIM/PMTiles packs, and
+      Tier 2 base-station archives across online mirrors and air-gapped USB transfers.
+@warning Errors (unknown pack IDs, SHA-256 mismatches, missing USB paths, I/O errors)
+         are emitted to `stderr` and return non-zero exit codes (`1` or `2`).
+"""
 
 from __future__ import annotations
 
@@ -11,6 +26,24 @@ from .manager import PackManager
 
 
 def main(argv: list[str] | None = None) -> int:
+    """
+    @brief CLI entrypoint dispatching all `ordnance-packs` subcommands.
+    @param argv Optional argument list; defaults to `sys.argv[1:]` when `None`.
+    @return Process exit code:
+            - `0` on success (or all verified packs passing integrity check),
+            - `1` on verification failure, checksum mismatch, unknown install/remove pack, or I/O error,
+            - `2` when `info <pack_id>` cannot locate the requested pack ID.
+    @note Subcommands:
+          - `list`: Display built-in and custom USB-imported packs filtered by `--tier` / `--installed`.
+          - `info`: Print full metadata for a single pack ID.
+          - `install`: Download from catalog URL (`http`, `https`, `file`), verify SHA-256, and register.
+          - `import`: Offline USB import from a directory or single `.zim`/`.pmtiles`/`.mbtiles` file.
+          - `export-usb`: Bundle installed packs with `.sha256` sidecars and `ordnance-usb-manifest.toml`.
+          - `verify`: Re-hash installed Tier 1/2 files on disk to detect storage corruption/bit-rot.
+          - `remove`: Delete an installed Tier 1/2 pack file and prune its registry entry.
+    @warning Passing `--no-verify` to `import` bypasses sidecar/manifest SHA-256 validation and
+             should only be used for operator-trusted local files without checksums.
+    """
     parser = argparse.ArgumentParser(
         prog="ordnance-packs",
         description="Manage OrdnanceOS Tier 0/1/2 offline knowledge (ZIM) and map (PMTiles/MBTiles) packs.",
@@ -23,18 +56,18 @@ def main(argv: list[str] | None = None) -> int:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    # list
+    # @brief Subcommand: list available and installed packs across Tiers 0, 1, and 2.
     p_list = sub.add_parser("list", help="List available and installed packs across Tiers 0, 1, and 2")
     p_list.add_argument("--tier", type=int, choices=[0, 1, 2], default=None)
     p_list.add_argument("--installed", action="store_true")
     p_list.add_argument("--json", action="store_true")
 
-    # info
+    # @brief Subcommand: show detailed metadata for one pack ID.
     p_info = sub.add_parser("info", help="Show detailed metadata for a pack ID")
     p_info.add_argument("pack_id")
     p_info.add_argument("--json", action="store_true")
 
-    # install
+    # @brief Subcommand: download, verify SHA-256, and install catalog Tier 1/2 packs.
     p_inst = sub.add_parser("install", help="Download, verify SHA-256, and install Tier 1/2 packs")
     p_inst.add_argument("pack_ids", nargs="+")
     p_inst.add_argument("--storage-dir", default=None)
@@ -43,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     p_inst.add_argument("--dry-run", action="store_true")
     p_inst.add_argument("--json", action="store_true")
 
-    # import (offline USB)
+    # @brief Subcommand: offline USB import with manifest/sidecar SHA-256 integrity checks.
     p_imp = sub.add_parser("import", help="Import ZIM/PMTiles/MBTiles packs offline from USB media or path")
     p_imp.add_argument("source", help="USB mount directory or single .zim/.pmtiles/.mbtiles file")
     p_imp.add_argument("--pack-id", default=None, help="Explicit pack ID when importing a single file")
@@ -54,19 +87,19 @@ def main(argv: list[str] | None = None) -> int:
     p_imp.add_argument("--dry-run", action="store_true")
     p_imp.add_argument("--json", action="store_true")
 
-    # export-usb
+    # @brief Subcommand: export installed packs + sidecar checksums + USB manifest for peer sharing.
     p_exp = sub.add_parser("export-usb", help="Export installed packs + manifest + SHA-256 sidecars to USB")
     p_exp.add_argument("dest_dir", help="Destination USB directory")
     p_exp.add_argument("pack_ids", nargs="*", help="Specific pack IDs (defaults to all installed)")
     p_exp.add_argument("--dry-run", action="store_true")
     p_exp.add_argument("--json", action="store_true")
 
-    # verify
+    # @brief Subcommand: re-hash installed packs to detect missing files or on-disk bit-rot.
     p_ver = sub.add_parser("verify", help="Re-hash installed packs to verify on-disk integrity")
     p_ver.add_argument("pack_ids", nargs="*")
     p_ver.add_argument("--json", action="store_true")
 
-    # remove
+    # @brief Subcommand: remove an installed Tier 1 or Tier 2 pack and update the registry.
     p_rem = sub.add_parser("remove", help="Uninstall a Tier 1 or Tier 2 pack")
     p_rem.add_argument("pack_id")
     p_rem.add_argument("--dry-run", action="store_true")

@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
-# ordnance-emcon — Emissions Control (Radio Silence) manager for OrdnanceOS
-# License: GPLv3
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-emcon
+# @description: Emissions Control (EMCON / Radio Silence) manager for OrdnanceOS controlling kernel rfkill locks, NetworkManager radios, and RF/mesh transmitting systemd services.
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Persists state in ${ORDNANCE_ROOT}/var/lib/ordnance/emcon.state, invoked on boot by ordnance-emcon-restore.service before network-pre.target. Supports normal, receive-only (rx-only), and silent (blackout) postures plus --dry-run. Offline-first, GPLv3.
+#==========================================
 set -euo pipefail
 
+# @brief Configurable filesystem root prefix, state file path, and dry-run toggle.
+# @note ORDNANCE_ROOT and ORDNANCE_DRY_RUN allow isolated testing without modifying host radios.
 ROOT="${ORDNANCE_ROOT:-}"
 STATE_DIR="${ROOT}/var/lib/ordnance"
 STATE_FILE="${STATE_DIR}/emcon.state"
 DRY_RUN="${ORDNANCE_DRY_RUN:-0}"
 
-# Services that transmit RF or beacon over network/LoRa/HF
+# @brief Systemd services capable of RF transmission or network/LoRa/HF beaconing.
+# @warning All enabled services in this list are stopped during receive-only and silent EMCON levels.
 TX_SERVICES=(
   "direwolf"
   "rigctld"
@@ -19,6 +27,7 @@ TX_SERVICES=(
   "pat-http"
 )
 
+# @brief Print CLI usage instructions and EMCON level semantics to stdout.
 usage() {
   cat <<'EOF'
 Usage: ordnance-emcon <command> [options]
@@ -37,10 +46,15 @@ Levels:
 EOF
 }
 
+# @brief Emit a prefixed diagnostic log line to stderr.
+# @param $* Message text to log.
 log() {
   printf '[ordnance-emcon] %s\n' "$*" >&2
 }
 
+# @brief Execute a command directly or print it when DRY_RUN=1.
+# @param $@ Command and arguments to invoke.
+# @return Exit status of the executed command, or 0 in dry-run mode.
 run_cmd() {
   if [[ "$DRY_RUN" == "1" ]]; then
     log "DRY-RUN: $*"
@@ -49,12 +63,15 @@ run_cmd() {
   "$@"
 }
 
+# @brief Create the persistent state directory if running outside dry-run mode.
 ensure_state_dir() {
   if [[ "$DRY_RUN" != "1" ]]; then
     mkdir -p "$STATE_DIR"
   fi
 }
 
+# @brief Read the persisted EMCON level from STATE_FILE, defaulting to "normal".
+# @return Prints trimmed posture string to stdout.
 read_state() {
   if [[ -f "$STATE_FILE" ]]; then
     tr -d '[:space:]' < "$STATE_FILE"
@@ -63,6 +80,8 @@ read_state() {
   fi
 }
 
+# @brief Persist the active EMCON level string to STATE_FILE.
+# @param $1 Canonical EMCON level ("normal", "receive-only", or "silent").
 write_state() {
   local level="$1"
   ensure_state_dir
@@ -73,6 +92,11 @@ write_state() {
   fi
 }
 
+# @brief Apply a kernel rfkill block/unblock operation if `rfkill` is installed.
+# @param $1 rfkill action ("block" or "unblock").
+# @param $2 rfkill target ("all", "wifi", "bluetooth", etc.).
+# @warning Non-zero exit codes are logged as warnings rather than aborting so service
+#          teardown and state persistence still complete on systems without RF hardware.
 control_rfkill() {
   local action="$1"
   local target="$2"
@@ -83,6 +107,8 @@ control_rfkill() {
   fi
 }
 
+# @brief Toggle NetworkManager managed radios ("on" or "off") when `nmcli` is present.
+# @param $1 Desired radio state ("on" or "off").
 control_nmcli_radios() {
   local state="$1"
   if command -v nmcli >/dev/null 2>&1; then
@@ -90,6 +116,9 @@ control_nmcli_radios() {
   fi
 }
 
+# @brief Stop or restart enabled transmitting systemd units listed in TX_SERVICES.
+# @param $1 Action ("stop" on EMCON lock; "start" on return to normal, only for enabled units).
+# @note No-op on minimal/container environments where `systemctl` is unavailable.
 control_tx_services() {
   local action="$1"
   if ! command -v systemctl >/dev/null 2>&1; then
@@ -108,6 +137,13 @@ control_tx_services() {
   done
 }
 
+# @brief Transition system radios, TX services, and persistent state to the requested EMCON level.
+# @param $1 Requested level or tactical alias (normal|NORMAL, receive-only|rx-only|RX-ONLY, silent|blackout|BLACKOUT).
+# @return Exits with code 2 on unrecognized level strings.
+# @note State transitions:
+#       - silent: nmcli off -> rfkill block all -> stop TX services -> persist "silent".
+#       - receive-only: nmcli off -> rfkill block wifi & bluetooth -> stop TX services -> persist "receive-only".
+#       - normal: rfkill unblock all -> nmcli on -> start enabled TX services -> persist "normal".
 apply_level() {
   local level="$1"
   # Accept v1.4 tactical aliases (blackout -> silent, rx-only -> receive-only)
@@ -146,6 +182,8 @@ apply_level() {
   esac
 }
 
+# @brief Print current persisted EMCON posture (and `rfkill list` in human-readable mode).
+# @param $1 Optional "--json" flag for machine-readable JSON output.
 cmd_status() {
   local json_mode="0"
   if [[ "${1:-}" == "--json" ]]; then
@@ -168,6 +206,9 @@ cmd_status() {
   fi
 }
 
+# @brief CLI entry point parsing subcommands (status, enable, disable, toggle, restore, help).
+# @param $@ Command-line arguments passed to the script.
+# @return 0 on success, 2 on invalid subcommand or level.
 main() {
   local cmd="${1:-status}"
   shift || true

@@ -10,6 +10,7 @@
 
 **An open-source (GPLv3), offline-first Linux distribution engineered specifically for Emergency Preparedness, Survival, and Off-Grid Communications.**
 
+- **Official Website:** [https://kilodelta8.github.io/OrdnanceOS/](https://kilodelta8.github.io/OrdnanceOS/)
 - **Repository:** `kilodelta8/OrdnanceOS`
 - **License:** GNU General Public License v3.0 ([LICENSE](LICENSE))
 - **Core Philosophy:** Intuitive, zero-telemetry, 100% functional without internet, capable of all-mode RF/mesh/satellite communications and local data exchange.

@@ -1,4 +1,20 @@
-"""Propagator for local serial-number-pinned udev rules (/etc/udev/rules.d/98-ordnance-local.rules)."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: udev.py
+# @description: Propagator for deterministic USB serial-number-pinned udev rules (98-ordnance-local.rules).
+# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/udev.py); creates stable /dev/ordnance-{rig,keyer,mesh,gps} symlinks overriding generic 99-ordnance-hardware.rules and reloads udevadm on live root '/'; GPL-3.0-or-later.
+#==========================================
+
+"""
+@brief Propagator for local serial-number-pinned udev rules (`/etc/udev/rules.d/98-ordnance-local.rules`).
+@note Pins specific USB hardware serial strings from `[hardware.gps]`, `[hardware.radio]`,
+      and `[mesh.meshtastic]` to deterministic `/dev/ordnance-*` symlinks so multiple
+      identical USB-UART chips (CP2102, CH340, FTDI) never swap device nodes across reboots.
+@warning Strips embedded double quotes from serial numbers before interpolating into udev
+         rule syntax, and invokes `udevadm` only when applying live (`ctx.root == "/"`),
+         without `--no-restart`, and only if the rules file actually changed.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +24,14 @@ from .base import ApplyContext
 
 
 def propagate_udev(profile: dict[str, Any], ctx: ApplyContext) -> None:
+    """
+    @brief Render `/etc/udev/rules.d/98-ordnance-local.rules` and trigger udev reload if updated.
+    @param profile Validated Ordnancefile v1 dictionary containing GPS, radio, and mesh USB serials.
+    @param ctx Shared `ApplyContext` for atomic writing and bounded helper execution.
+    @return `None`.
+    @note Emits `GROUP="dialout"`, `MODE="0660"`, and `TAG+="uaccess"` so non-root desktop
+          and dialout operators can access CAT transceivers, CW keyers, LoRa nodes, and GPS receivers.
+    """
     gps = profile["hardware"]["gps"]
     radio = profile["hardware"]["radio"]
     mesh = profile["mesh"]["meshtastic"]
@@ -29,6 +53,7 @@ def propagate_udev(profile: dict[str, Any], ctx: ApplyContext) -> None:
     for symlink_name, serial, label in bindings:
         if not serial:
             continue
+        # @note Sanitize double quotes so malformed serials cannot break udev rule parsing.
         safe_serial = serial.replace('"', "")
         lines.append(f"# {label}")
         lines.append(

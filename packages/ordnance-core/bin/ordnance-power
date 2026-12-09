@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
-# ordnance-power — Power & survival battery profile manager for OrdnanceOS
-# License: GPLv3
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-power
+# @description: Field power and survival battery endurance profile manager for OrdnanceOS controlling powerprofilesctl, Linux cpufreq scaling governors, and sysfs display backlight brightness.
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Persists active profile (performance|balanced|survival) in ${ORDNANCE_ROOT}/var/lib/ordnance/power.state and supports --dry-run and --json. Offline-first, GPLv3.
+#==========================================
 set -euo pipefail
 
+# @brief Configurable filesystem root prefix, state persistence path, and dry-run toggle.
 ROOT="${ORDNANCE_ROOT:-}"
 STATE_DIR="${ROOT}/var/lib/ordnance"
 STATE_FILE="${STATE_DIR}/power.state"
 DRY_RUN="${ORDNANCE_DRY_RUN:-0}"
 
+# @brief Print CLI usage instructions for `ordnance-power` to stdout.
 usage() {
   cat <<'EOF'
 Usage: ordnance-power <command> [args]
@@ -19,10 +26,14 @@ Commands:
 EOF
 }
 
+# @brief Emit a prefixed diagnostic log line to stderr.
+# @param $* Message text to log.
 log() {
   printf '[ordnance-power] %s\n' "$*" >&2
 }
 
+# @brief Read the persisted power profile from STATE_FILE, defaulting to "balanced".
+# @return Prints trimmed profile name to stdout.
 read_state() {
   if [[ -f "$STATE_FILE" ]]; then
     tr -d '[:space:]' < "$STATE_FILE"
@@ -31,6 +42,8 @@ read_state() {
   fi
 }
 
+# @brief Persist the active power profile name to STATE_FILE unless DRY_RUN=1.
+# @param $1 Profile identifier ("performance", "balanced", or "survival").
 write_state() {
   local profile="$1"
   if [[ "$DRY_RUN" == "1" ]]; then
@@ -41,6 +54,9 @@ write_state() {
   fi
 }
 
+# @brief Write a Linux cpufreq scaling governor across all writable CPU cores.
+# @param $1 Governor name ("performance", "schedutil", or "powersave").
+# @note Silently skips non-writable or absent sysfs nodes (e.g., VMs or unprivileged runs).
 set_cpu_governor() {
   local gov="$1"
   for gov_file in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
@@ -53,6 +69,9 @@ set_cpu_governor() {
   done
 }
 
+# @brief Scale all writable `/sys/class/backlight/*` devices to a percentage of `max_brightness`.
+# @param $1 Target brightness percentage (integer, e.g., `20` for survival endurance mode).
+# @note Enforces a floor of `1` hardware brightness unit so the display never turns completely black.
 set_backlight_percent() {
   local pct="$1"
   for bl_dir in /sys/class/backlight/*; do
@@ -69,6 +88,13 @@ set_backlight_percent() {
   done
 }
 
+# @brief Apply hardware power tuning for a named profile and persist it to STATE_FILE.
+# @param $1 Profile name (`performance`, `balanced`, or `survival`).
+# @return Exits with code 2 on invalid profile names.
+# @note Profile mapping:
+#       - performance: `powerprofilesctl performance` + `performance` governor.
+#       - balanced: `powerprofilesctl balanced` + `schedutil` governor.
+#       - survival: `powerprofilesctl power-saver` + `powersave` governor + 20% backlight cap.
 apply_profile() {
   local profile="$1"
   case "$profile" in
@@ -98,6 +124,9 @@ apply_profile() {
   esac
 }
 
+# @brief CLI entry point parsing `status`, `set`, and `help` subcommands.
+# @param $@ Command-line arguments.
+# @return 0 on success, 2 on invalid subcommand or profile.
 main() {
   local cmd="${1:-status}"
   shift || true

@@ -1,9 +1,24 @@
-"""Official OrdnanceOS olive drab (#556B2F) tactical palette and SVG/PNG branding resolver."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: branding.py
+# @description: Tactical olive-drab palette, 3 proprietary low-glare desktop theme profiles, GTK4/Libadwaita CSS (including Red-Light Night Vision), and offline branding asset resolver.
+# @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); supports Red-Shift EmComm, Woodland Ranger, and Slate Signal themes plus EMCON pill and night-vision CSS overlays; offline-first, GPLv3.
+#==========================================
+"""Official OrdnanceOS olive drab (#556B2F) tactical palette and SVG/PNG branding resolver.
+
+@brief Centralizes color palettes, proprietary low-glare desktop theme definitions,
+       GTK4 CSS stylesheets (base tactical, 3 theme overrides, EMCON status pills,
+       and Red-Light Night Vision mode), and offline SVG/PNG branding lookup.
+@note All visual assets resolve strictly from local installed paths or the local
+      monorepo checkout with zero external network dependencies.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+## Core OrdnanceOS olive drab (#556B2F) tactical palette used as the baseline color system.
 THEME_OLIVE = {
     "olive_drab": "#556B2F",
     "olive_light": "#7A9447",
@@ -16,6 +31,9 @@ THEME_OLIVE = {
     "alert_red": "#8B1E24",
 }
 
+## Catalog of the 3 proprietary low-glare OrdnanceOS desktop themes selectable from Tab 1 (Dashboard).
+# Each entry maps a canonical theme ID to its display name, GTK window CSS class,
+# installed wallpaper path, hex palette accents, and operational description.
 PROPRIETARY_THEMES: dict[str, dict[str, str]] = {
     "ordnance-redshift-emcomm": {
         "id": "ordnance-redshift-emcomm",
@@ -49,23 +67,37 @@ PROPRIETARY_THEMES: dict[str, dict[str, str]] = {
     },
 }
 
+## Default proprietary theme ID applied when `/var/lib/ordnance/theme.state` is absent or invalid.
 DEFAULT_THEME_ID = "ordnance-woodland-ranger"
 
-# Backwards-compatible alias
+## Backwards-compatible alias referencing THEME_OLIVE.
 THEME_1776 = THEME_OLIVE
 
+## Full emblem SVG filename used in the About dialog and documentation.
 ASSET_LOGO = "ordnance-logo.svg"          # Full emblem SVG (About dialog, docs)
+
+## 512x512 PNG emblem fallback used by Plymouth bootsplash and raster-only consumers.
 ASSET_LOGO_PNG = "ordnance-logo-512.png"  # 512x512 PNG fallback (Plymouth bootsplash)
+
+## Text-free emblem icon SVG used in the Dashboard header banner and desktop launcher.
 ASSET_ICON = "ordnance-icon.svg"          # Text-free emblem icon SVG (Dashboard header, launcher)
 
-# Compatibility aliases
+## Backwards-compatible branding filename aliases.
 ASSET_EMBLEM = ASSET_LOGO
 ASSET_APP_ICON = ASSET_ICON
 ASSET_HEADER_MARK = ASSET_ICON
 
 
 def resolve_branding_asset(filename: str, *, root: Path = Path("/")) -> Path | None:
-    """Locate an OrdnanceOS branding image in installed system paths or the local repo."""
+    """Locate an OrdnanceOS branding image in installed system paths or the local repo.
+
+    @brief Searches alternate rootfs, standard system `/usr/share/ordnance/branding`,
+           and local monorepo `assets/branding` directories in priority order.
+    @param filename Basename of the SVG or PNG asset (e.g., `ASSET_LOGO`, `ASSET_ICON`).
+    @param root Alternate filesystem root prefix for chroot/test execution.
+    @return Absolute `Path` to the first existing asset file, or `None` if not found.
+    @note Offline-only lookup; never fetches remote images or icons.
+    """
     candidates = [
         root / "usr/share/ordnance/branding" / filename,
         Path("/usr/share/ordnance/branding") / filename,
@@ -77,6 +109,9 @@ def resolve_branding_asset(filename: str, *, root: Path = Path("/")) -> Path | N
     return None
 
 
+## Base GTK4 CSS stylesheet for OrdnanceOS Control Center chrome, proprietary theme
+# classes (`.theme-redshift`, `.theme-slate`, default woodland/olive), status banners,
+# and color-coded EMCON posture pills (`NORMAL`, `RX-ONLY`, `BLACKOUT`).
 ORDNANCE_TACTICAL_CSS = b"""
 window.ordnance-tactical {
     background-color: #141812;
@@ -199,8 +234,11 @@ window.theme-slate .group-heading {
 }
 """
 
+## Backwards-compatible CSS constant alias.
 PATRIOT_1776_CSS = ORDNANCE_TACTICAL_CSS
 
+## High-specificity Red-Light Night Vision CSS overlay toggled manually from the header bar
+# or automatically activated when transitioning EMCON to BLACKOUT / SILENT.
 NIGHT_VISION_CSS = b"""
 window.night-vision {
     background-color: #100000;

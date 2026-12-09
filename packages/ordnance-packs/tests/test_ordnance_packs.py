@@ -1,4 +1,18 @@
-"""Unit and integration tests for ordnance-packs (Tier 0/1/2 offline data manager)."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: test_ordnance_packs.py
+# @description: Unit and integration test suite for ordnance-packs (Tier 0/1/2 catalog, USB import/export, and SHA-256 verification).
+# @andMore: OrdnanceOS (packages/ordnance-packs/tests/test_ordnance_packs.py); executes completely offline inside TemporaryDirectory roots using local file:// mirrors and synthetic ZIM/PMTiles fixtures; GPL-3.0-or-later.
+#==========================================
+
+"""
+@brief Unit and integration tests for `ordnance-packs` (Tier 0/1/2 offline data manager).
+@note Verifies Tier 0 baked-in detection, dry-run zero-mutation guarantees, USB import
+      auto-matching + `.sha256` sidecar verification, bad-checksum rejection, bit-rot
+      detection via `verify_packs`, sneakernet USB export round-trip with manifest,
+      clean removal, and local `file://` catalog override installs via CLI.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +28,15 @@ from ordnance_packs.manager import PackManager, compute_sha256
 
 
 class TestOrdnancePacks(unittest.TestCase):
+    """
+    @brief Offline test cases covering `PackManager`, catalog overrides, and `ordnance-packs` CLI.
+    """
+
     def test_catalog_tiers_and_tier0_detection(self) -> None:
+        """
+        @brief Verify built-in catalog exposes Tiers 0, 1, and 2 and auto-detects baked-in `tier0-core`.
+        @return `None`.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             (root / "usr/share/ordnance/tier0").mkdir(parents=True)
@@ -28,13 +50,17 @@ class TestOrdnancePacks(unittest.TestCase):
             self.assertTrue(tier0["installed"])
 
     def test_usb_import_verify_corruption_detection_and_export_round_trip(self) -> None:
+        """
+        @brief Verify USB dry-run, verified import, integrity pass, USB export, bit-rot detection, and removal.
+        @return `None`.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             usb_in = Path(tmp) / "usb_in"
             usb_out = Path(tmp) / "usb_out"
             usb_in.mkdir()
 
-            # Stage a Tier 1 ZIM and PMTiles map with valid .sha256 sidecars on USB
+            # @brief Stage a Tier 1 ZIM and PMTiles map with valid .sha256 sidecars on synthetic USB media.
             zim_src = usb_in / "wikipedia_en_medicine_maxi.zim"
             zim_src.write_bytes(b"ZIM\x04dummy-wikimed-payload-for-test")
             zim_sha = compute_sha256(zim_src)
@@ -47,13 +73,13 @@ class TestOrdnancePacks(unittest.TestCase):
 
             mgr = PackManager(root=root)
 
-            # Dry-run import should touch nothing on disk
+            # @note Dry-run import must compute hashes without creating destination storage directories.
             dry = mgr.import_from_usb(usb_in, dry_run=True)
             self.assertEqual(len(dry), 2)
             self.assertTrue(all(r.action == "dry-run" for r in dry))
             self.assertFalse(mgr.zim_dir.exists())
 
-            # Real offline USB import
+            # @brief Execute real offline USB import and confirm catalog ID resolution + routing.
             imported = mgr.import_from_usb(usb_in)
             by_id = {r.pack_id: r for r in imported}
             self.assertIn("wikimed-en", by_id)
@@ -61,28 +87,32 @@ class TestOrdnancePacks(unittest.TestCase):
             self.assertTrue((mgr.zim_dir / zim_src.name).is_file())
             self.assertTrue((mgr.maps_dir / map_src.name).is_file())
 
-            # Verify integrity passes
+            # @brief Verify on-disk SHA-256 integrity passes for both imported packs.
             ver = mgr.verify_packs()
             self.assertEqual(len(ver), 2)
             self.assertTrue(all(v.ok for v in ver))
 
-            # Export back out to a second USB drive with manifest + sidecars
+            # @brief Export back out to a second USB drive with manifest + .sha256 sidecars.
             exported = mgr.export_to_usb(usb_out)
             self.assertEqual(len(exported), 2)
             self.assertTrue((usb_out / "ordnance-usb-manifest.toml").is_file())
             self.assertTrue((usb_out / f"{zim_src.name}.sha256").is_file())
 
-            # Simulate bit-rot on disk -> verify must catch it!
+            # @note Simulate on-disk bit-rot -> verify_packs must detect the corrupted ZIM only.
             (mgr.zim_dir / zim_src.name).write_bytes(b"CORRUPTED")
             ver_after = {v.pack_id: v for v in mgr.verify_packs()}
             self.assertFalse(ver_after["wikimed-en"].ok)
             self.assertTrue(ver_after["osm-us-regional-pmtiles"].ok)
 
-            # Remove pack cleanly
+            # @brief Remove corrupted pack cleanly and confirm file deletion.
             mgr.remove_pack("wikimed-en")
             self.assertFalse((mgr.zim_dir / zim_src.name).exists())
 
     def test_usb_import_rejects_bad_checksum(self) -> None:
+        """
+        @brief Verify `import_from_usb` rejects a tampered archive whose `.sha256` sidecar does not match.
+        @return `None`.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             usb = Path(tmp) / "usb"
@@ -96,6 +126,10 @@ class TestOrdnancePacks(unittest.TestCase):
                 mgr.import_from_usb(usb)
 
     def test_install_from_local_file_url_via_catalog_override(self) -> None:
+        """
+        @brief Verify CLI `install --json` and `verify --json` against a local `file://` catalog override.
+        @return `None`.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             mirror = Path(tmp) / "mirror"
@@ -130,7 +164,7 @@ description = "Local test mirror pack"
             self.assertEqual(payload[0]["action"], "installed")
             self.assertEqual(payload[0]["sha256"], expected_sha)
 
-            # Verify via CLI
+            # @brief Confirm newly installed pack passes `ordnance-packs verify --json`.
             ver_out = StringIO()
             with patch("sys.stdout", ver_out):
                 rc_v = packs_main(["--root", str(root), "verify", "--json"])

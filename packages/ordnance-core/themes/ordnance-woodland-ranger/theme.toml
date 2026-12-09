@@ -1,3 +1,13 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: theme.toml
+# @description: Theme manifest for the Woodland Ranger default proprietary low-glare desktop profile featuring OrdnanceOS olive drab (#556B2F) and mossy sage accents for field deployment.
+# @andMore: Part of packages/ordnance-core/themes/ordnance-woodland-ranger (OrdnanceOS). Default theme returned by bin/ordnance-theme when theme.state is absent; parsed via Python stdlib tomllib. Offline-first, GPLv3.
+#==========================================
+
+# @brief Theme identity, wallpaper path, hex color tokens, and color-temperature metadata.
+# @note ordnance-theme pairs this manifest with sibling gtk.css and broadcasts ordnance.sys.theme_changed via ordnance-ctl.
 id = "ordnance-woodland-ranger"
 name = "Woodland Ranger"
 description = "Low-glare dark forest charcoal base with olive drab (#556B2F) and mossy sage contour accents for field deployment and outdoor readiness."

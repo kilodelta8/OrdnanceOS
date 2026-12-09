@@ -1,13 +1,25 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-emcon-restore.service
+# @description: Oneshot systemd unit restoring any persisted OrdnanceOS EMCON radio-silence state during early boot before networking or Bluetooth initialize.
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Invokes /usr/bin/ordnance-emcon restore strictly before network-pre.target and bluetooth.service so previously silenced systems never emit RF bursts on reboot. Offline-first, GPLv3.
+#==========================================
+
+# @brief Unit ordering guarantees local filesystems and udev devices are settled before applying rfkill,
+#        and completes prior to network-pre.target and bluetooth.service startup.
 [Unit]
 Description=OrdnanceOS EMCON State Restoration
 Documentation=https://github.com/kilodelta8/OrdnanceOS
 After=local-fs.target systemd-udev-settle.service
 Before=network-pre.target bluetooth.service
 
+# @brief Oneshot execution invoking ordnance-emcon restore and remaining active after exit.
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/ordnance-emcon restore
 RemainAfterExit=yes
 
+# @brief Enable automatically under multi-user.target during package post-installation.
 [Install]
 WantedBy=multi-user.target

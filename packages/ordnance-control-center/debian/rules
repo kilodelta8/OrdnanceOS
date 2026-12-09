@@ -1,14 +1,32 @@
 #!/usr/bin/make -f
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: rules
+# @description: Debian debhelper/pybuild packaging rules for ordnance-control-center, desktop entry, and hicolor icons.
+# @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); preserves PYBUILD_DISABLE=test and override_dh_auto_test for isolated dpkg-buildpackage builds; offline-first, GPLv3.
+#==========================================
+
+# @brief Target Python package distribution name for dh-python/pybuild.
 export PYBUILD_NAME=ordnance-control-center
+
+# @brief Disable automatic pybuild test invocation during standalone Debian package builds.
+# @note Sibling monorepo packages (ordnance-cli, ordnance-packs) are not installed in the
+#       clean dpkg-buildpackage environment; full unit tests run via `make test` and
+#       `tests/verify_all.sh` with the monorepo PYTHONPATH.
 export PYBUILD_DISABLE=test
 
+# @brief Delegate standard Debian package lifecycle targets to debhelper with pybuild.
 %:
 	dh $@ --with python3 --buildsystem=pybuild
 
-# Unit tests run via `make test` and `tests/verify_all.sh` with monorepo PYTHONPATH;
-# sibling runtime deps (ordnance-cli, ordnance-packs) are not installed during dpkg-buildpackage.
+# @brief No-op dh_auto_test override matching PYBUILD_DISABLE=test for offline Debian builds.
+# @warning Do not remove this override or PYBUILD_DISABLE=test without ensuring sibling
+#          ordnance-cli and ordnance-packs build-dependencies are available in the chroot.
 override_dh_auto_test:
 
+# @brief Install the Python package, freedesktop .desktop launcher, and multi-resolution hicolor icons.
+# @note Copies 16..256px PNG icons and scalable SVG from monorepo assets/branding when present.
 override_dh_auto_install:
 	dh_auto_install
 	install -Dm644 share/applications/org.ordnanceos.ControlCenter.desktop \

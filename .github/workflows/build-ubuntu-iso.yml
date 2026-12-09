@@ -1,3 +1,11 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: build-ubuntu-iso.yml
+# @description: GitHub Actions workflow to build x86_64 Ubuntu 24.04 LTS (noble) iso-hybrid live images for GNOME and/or MATE spins using live-build.
+# @andMore: Triggered via workflow_dispatch with spin choice (all|gnome|mate). Uses zstd level-19 SquashFS, injects the OrdnanceOS APT repo with local .deb fallback, and splits ISOs exceeding 1.9 GB for GitHub Releases compatibility. Licensed under GNU GPLv3.
+#==========================================
+
 name: Build Ubuntu ISOs (GNOME & MATE)
 
 on:
@@ -17,6 +25,8 @@ permissions:
   contents: write
 
 jobs:
+  # @brief Stage 1: Resolve workflow_dispatch spin selector into a JSON matrix array.
+  # @return Outputs `spins` JSON array consumed by the build-iso matrix job.
   prepare:
     name: Resolve Target Spins
     runs-on: ubuntu-24.04
@@ -34,6 +44,8 @@ jobs:
             echo 'spins=["gnome","mate"]' >> "$GITHUB_OUTPUT"
           fi
 
+  # @brief Stage 2: Build each selected Ubuntu x86_64 spin ISO in parallel.
+  # @note Frees runner disk space before live-build chroot assembly to prevent ENOSPC on GitHub hosted runners.
   build-iso:
     name: Build OrdnanceOS ${{ matrix.spin }} ISO (x86_64)
     needs: prepare
@@ -74,12 +86,16 @@ jobs:
             echo "version=0.1.0-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
 
+      # @brief Compile local fallback .deb packages in case remote APT repo or ordnance.gpg is unavailable.
       - name: Build local fallback .deb packages
         run: make deb-packages
 
+      # @brief Fetch pinned upstream sister repositories into vendor/ for chroot staging.
+      # @note Non-fatal warning preserves offline/fallback build resilience if an upstream repo is temporarily unreachable.
       - name: Sync pinned sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW)
         run: ./scripts/sync-ecosystem.sh || echo "::warning::One or more sister repos unavailable; continuing with fallback packaging."
 
+      # @brief Invoke live-build wrapper with zstd level-19 SquashFS compression.
       - name: Build ${{ matrix.spin }} iso-hybrid with OrdnanceOS APT repo & zstd SquashFS
         env:
           ORDNANCE_VERSION: ${{ steps.meta.outputs.version }}
@@ -87,6 +103,8 @@ jobs:
           MKSQUASHFS_OPTIONS: "-comp zstd -Xcompression-level 19"
         run: ./builders/ubuntu/build-spin.sh "${{ matrix.spin }}"
 
+      # @brief Enforce GitHub Releases 2 GB per-asset limit via 1900 MiB split threshold.
+      # @note Preserves full-ISO SHA-256 and generates *.parts.sha256 when splitting occurs.
       - name: Generate SHA-256 and split any ISO exceeding 1.9 GB for GitHub Releases
         run: |
           mkdir -p dist/release-assets

@@ -1,7 +1,20 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: pyproject.toml
+# @description: PEP 517/621 build and packaging metadata for the ordnance-cli Python package.
+# @andMore: OrdnanceOS (packages/ordnance-cli/pyproject.toml); stdlib-only runtime (Python >=3.11 with tomllib) for strict offline-first Debian/pybuild packaging; exposes ordnance-apply and ordnance-export console scripts; GPL-3.0-or-later.
+#==========================================
+
+# @brief Build backend configuration using setuptools for offline-capable wheel/Debian builds.
+# @note No third-party runtime dependencies are declared so ordnance-cli operates purely on
+#       Python >=3.11 standard library modules (`tomllib`, `difflib`, `argparse`, `json`).
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
+# @brief Core package metadata for OrdnanceOS declarative Ordnancefile v1 tooling.
+# @warning Python >=3.11 is strictly required because TOML parsing relies on stdlib `tomllib`.
 [project]
 name = "ordnance-cli"
 version = "0.1.0"
@@ -10,9 +23,13 @@ license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.11"
 authors = [{ name = "OrdnanceOS Contributors" }]
 
+# @brief Console script entrypoints installed into `/usr/bin` via pybuild/pip.
+# @note `ordnance-apply` validates and propagates Ordnancefile profiles; `ordnance-export`
+#       captures live system/user state back into canonical TOML.
 [project.scripts]
 ordnance-apply = "ordnance_cli.cli:main_apply"
 ordnance-export = "ordnance_cli.cli:main_export"
 
+# @brief Package discovery filter restricting distribution contents to `ordnance_cli*`.
 [tool.setuptools.packages.find]
 include = ["ordnance_cli*"]

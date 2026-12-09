@@ -1,8 +1,20 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-panic.service
+# @description: Manual/duress-only systemd oneshot unit invoking `/usr/sbin/ordnance-panic --confirm-erase` for cryptographic LUKS2 erasure.
+# @andMore: Package ordnance-security (repo kilodelta8/OrdnanceOS); deliberately has NO [Install] section so it can never auto-start at boot; reads optional TARGET_LUKS_DEVICE from /etc/ordnance/panic.conf; GPLv3.
+#==========================================
+
+# @brief Minimal unit definition with DefaultDependencies=no for rapid emergency invocation.
+# @warning NEVER add an [Install] section or WantedBy= target to this unit.
 [Unit]
 Description=OrdnanceOS Cryptographic Erasure Panic Service (Manual/Duress Trigger Only)
 Documentation=https://github.com/kilodelta8/OrdnanceOS
 DefaultDependencies=no
 
+# @brief Executes live cryptographic erasure (EMCON SILENT, cache/swap drop, luksErase, sysrq poweroff).
+# @note Optionally loads TARGET_LUKS_DEVICE from /etc/ordnance/panic.conf if present.
 [Service]
 Type=oneshot
 EnvironmentFile=-/etc/ordnance/panic.conf

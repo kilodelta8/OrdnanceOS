@@ -1,7 +1,19 @@
 #!/usr/bin/make -f
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: rules
+# @description: Debian debhelper build rules for ordnance-core, invoking the CMake buildsystem for ordnanced/ordnance-ctl and staging OrdnanceOS branding, Plymouth logo, and low-glare desktop wallpapers into the binary package tree.
+# @andMore: Part of packages/ordnance-core/debian (OrdnanceOS). Requires real TAB indentation for Makefile recipes. Built offline during Debian/Ubuntu/Raspberry Pi OS package builds. GPLv3.
+#==========================================
+
+# @brief Catch-all debhelper target delegating build/test/clean lifecycle to CMake.
 %:
 	dh $@ --buildsystem=cmake
 
+# @brief Extend dh_auto_install to copy repository branding SVGs, 512px Plymouth emblem,
+#        and proprietary low-glare desktop wallpapers into debian/ordnance-core/.
+# @note Guarded by directory existence checks so isolated source builds without ../../assets succeed cleanly.
 override_dh_auto_install:
 	dh_auto_install
 	if [ -d ../../assets/branding ]; then \

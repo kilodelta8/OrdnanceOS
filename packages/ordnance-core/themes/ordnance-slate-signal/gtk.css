@@ -1,4 +1,17 @@
-/* OrdnanceOS Proprietary Theme: Slate Signal (RF / Packet / Mesh Monitoring) */
+/*
+==========================================
+@author: John S. Durham
+@date: 2026-12-09
+@file: gtk.css
+@description: GTK3/GTK4 low-glare stylesheet override for the Slate Signal OrdnanceOS desktop theme, pairing a deep slate-graphite base with cool steel-gray and muted teal-olive accents for RF, packet, and mesh monitoring.
+@andMore: Part of packages/ordnance-core/themes/ordnance-slate-signal (OrdnanceOS). Installed into ~/.config/gtk-{3.0,4.0}/ordnance-theme.css by ordnance-theme when applying ordnance-slate-signal. Offline-first, zero telemetry, GPLv3.
+==========================================
+*/
+
+/**
+ * @brief Named GTK color tokens defining the Slate Signal RF/packet/mesh monitoring palette.
+ * @note Balances neutral contrast for waterfall/spectrum legibility with low ambient screen glare.
+ */
 @define-color window_bg_color #0e1216;
 @define-color window_fg_color #dfe5ea;
 @define-color view_bg_color #13191e;
@@ -10,14 +23,19 @@
 @define-color accent_fg_color #eef3f6;
 @define-color accent_color #6c7d8c;
 
+/** @brief Base top-level window and dialog surface styling. */
 window, dialog {
   background-color: #0e1216;
   color: #dfe5ea;
 }
+
+/** @brief Header bar chrome accented with a 2px muted teal-olive bottom divider. */
 headerbar {
   background-color: #12171c;
   border-bottom: 2px solid #4b7a6f;
 }
+
+/** @brief Primary suggested-action button styling with steel-gray border highlight. */
 button.suggested-action {
   background-color: #4b7a6f;
   color: #eef3f6;

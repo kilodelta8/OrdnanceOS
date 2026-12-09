@@ -1,24 +1,34 @@
 #!/usr/bin/env bash
-# ordnance-nightvision — Red-light night-vision display mode for OrdnanceOS
-# Works across X11 (MATE/Pi/GNOME-Xorg) and Wayland (GNOME/wlroots) sessions.
-# License: GPLv3
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-nightvision
+# @description: Red-light night-vision display mode controller for OrdnanceOS across X11 (xrandr gamma/brightness) and GNOME/Wayland (gsettings night-light).
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Invoked directly by operators and automatically by ordnanced during EMCON SILENT transitions. Persists state to ${ORDNANCE_ROOT}/var/lib/ordnance/nightvision.state. Offline-first, GPLv3.
+#==========================================
 set -euo pipefail
 
+# @brief Configurable filesystem root prefix, persisted state file, and dry-run toggle.
 ROOT="${ORDNANCE_ROOT:-}"
 STATE_DIR="${ROOT}/var/lib/ordnance"
 STATE_FILE="${STATE_DIR}/nightvision.state"
 DRY_RUN="${ORDNANCE_DRY_RUN:-0}"
 
+# @brief Print command-line usage syntax to stdout.
 usage() {
   cat <<'EOF'
 Usage: ordnance-nightvision <status|on|off|toggle> [--intensity 0.1..1.0] [--json] [--dry-run]
 EOF
 }
 
+# @brief Emit a prefixed diagnostic message to stderr.
+# @param $* Log message text.
 log() {
   printf '[ordnance-nightvision] %s\n' "$*" >&2
 }
 
+# @brief Read the persisted night-vision state ("on" or "off"), defaulting to "off".
+# @return Prints trimmed state string to stdout.
 read_state() {
   if [[ -f "$STATE_FILE" ]]; then
     tr -d '[:space:]' < "$STATE_FILE"
@@ -27,6 +37,8 @@ read_state() {
   fi
 }
 
+# @brief Persist the active night-vision mode to STATE_FILE unless DRY_RUN=1.
+# @param $1 State value ("on" or "off").
 write_state() {
   local state="$1"
   if [[ "$DRY_RUN" == "1" ]]; then
@@ -37,6 +49,11 @@ write_state() {
   fi
 }
 
+# @brief Apply red-shifted RGB gamma (`1.0:0.12:0.08`) and brightness scaling to all connected X11 displays.
+# @param $1 Desired mode ("on" or "off").
+# @param $2 Brightness factor in `0.1..1.0` when enabling (default `0.7`).
+# @return 0 if an active X11 display and connected outputs were updated; 1 if xrandr or DISPLAY is unavailable.
+# @note Preserves dark-adapted operator night vision by aggressively attenuating green and blue channels.
 apply_xrandr_red() {
   local mode="$1"
   local intensity="${2:-0.7}"
@@ -65,6 +82,10 @@ apply_xrandr_red() {
   return 0
 }
 
+# @brief Fallback display color shift for GNOME/Wayland sessions using `gsettings` Night Light (1700K).
+# @param $1 Desired mode ("on" or "off").
+# @return 0 on completion; 1 if `gsettings` is not installed.
+# @note Forces a continuous 00:00-23:59 manual schedule when enabled so red shift stays active all watch.
 apply_gnome_nightlight() {
   local mode="$1"
   command -v gsettings >/dev/null 2>&1 || return 1
@@ -87,6 +108,10 @@ apply_gnome_nightlight() {
   fi
 }
 
+# @brief Apply night-vision mode via X11 first, then GNOME fallback, and persist resulting state.
+# @param $1 Mode ("on" or "off").
+# @param $2 Optional brightness intensity (default `0.7`).
+# @note On headless systems without an active display server, state is still persisted cleanly.
 apply_mode() {
   local mode="$1"
   local intensity="${2:-0.7}"
@@ -101,6 +126,9 @@ apply_mode() {
   fi
 }
 
+# @brief CLI entry point parsing subcommands (status, on, off, toggle, help) and flags.
+# @param $@ Command-line arguments.
+# @return 0 on success, 2 on unknown subcommand.
 main() {
   local cmd="${1:-status}"
   shift || true

@@ -1,4 +1,24 @@
-"""Headless unit and integration tests for v1.4 7-tab OrdnanceOS Control Center."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: test_controller.py
+# @description: Headless unit and integration test suite validating the 7-tab OrdnanceOS Control Center controller, branding, EMCON transitions, OrdnanceBus adapter, guarded panic dry-run, offline packs, and proprietary themes.
+# @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); runs completely offline in isolated temp roots without requiring GTK4 display or root privileges; GPLv3.
+#==========================================
+"""Headless unit and integration tests for v1.4 7-tab OrdnanceOS Control Center.
+
+@brief Verifies Control Center invariants without requiring an X11/Wayland display:
+       - Olive drab (#556B2F) vector/PNG branding assets and hicolor icons
+       - Exact ordering of the 7 Control Center tabs (`TAB_SPECS`)
+       - Maidenhead grid locator math and GPS-to-grid synchronization
+       - EMCON pill transitions (`NORMAL`, `RX-ONLY`, `BLACKOUT`), USB serial pinning,
+         Meshtastic QR payload generation, and non-destructive `--dry-run` diffs
+       - Tiered offline pack USB import, SHA-256 verification, and `kiwix-serve` LAN binding
+       - Schema `ValidationError` enforcement and `--check` CLI mode
+       - Live OrdnanceBus Ticker formatting, Red-Light Night Vision auto-activation on
+         `BLACKOUT`, loopback Kiwix doctrine launcher, and two-step guarded panic `--dry-run`
+       - All 3 proprietary low-glare desktop themes (`Red-Shift`, `Woodland`, `Slate`)
+"""
 
 from __future__ import annotations
 
@@ -21,7 +41,10 @@ from ordnance_control_center.pages import TAB_SPECS
 
 
 class TestControlCenterV14(unittest.TestCase):
+    """End-to-end headless unittest suite for `ordnance-control-center`."""
+
     def test_olive_drab_vector_branding_assets_and_hicolor_icons(self) -> None:
+        """Verify olive drab primary color, local SVG/PNG branding files, and hicolor icon sizes."""
         self.assertEqual(THEME_OLIVE["olive_drab"], "#556B2F")
         for asset in (ASSET_LOGO, ASSET_ICON, ASSET_LOGO_PNG):
             resolved = resolve_branding_asset(asset)
@@ -32,7 +55,9 @@ class TestControlCenterV14(unittest.TestCase):
             icon_png = brand_root / f"icons/hicolor/{sz}x{sz}/apps/ordnance-os.png"
             self.assertTrue(icon_png.is_file(), f"Missing hicolor icon: {icon_png}")
         self.assertTrue((brand_root / "icons/hicolor/scalable/apps/ordnance-os.svg").is_file())
+
     def test_seven_tabs_defined_in_exact_order(self) -> None:
+        """Verify `TAB_SPECS` declares all 7 Control Center tabs in canonical v1.4 order."""
         titles = [title for _, title in TAB_SPECS]
         self.assertEqual(
             titles,
@@ -48,6 +73,7 @@ class TestControlCenterV14(unittest.TestCase):
         )
 
     def test_maidenhead_grid_calculator_and_gps_sync(self) -> None:
+        """Verify WGS84-to-Maidenhead conversion accuracy and controller GPS grid sync."""
         # W1AW Newington, CT (~41.714775, -72.727260 -> FN31pr)
         self.assertEqual(latlon_to_maidenhead(41.714775, -72.727260), "FN31pr")
         # Dayton, OH (~39.7589, -84.1916 -> EM79vs)
@@ -62,6 +88,7 @@ class TestControlCenterV14(unittest.TestCase):
             self.assertEqual(ctrl.get_value("identity.grid_square"), "FN31pr")
 
     def test_emcon_pill_transitions_usb_binder_qr_and_diff_preview(self) -> None:
+        """Verify EMCON pill mapping, USB role binding, QR generation, dry-run diffs, and apply."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             home = Path(tmp) / "home"
@@ -108,6 +135,7 @@ class TestControlCenterV14(unittest.TestCase):
             self.assertGreaterEqual(len(saved), 4)
 
     def test_packs_management_and_usb_import_via_controller(self) -> None:
+        """Verify offline USB ZIM import, SHA-256 verification, and kiwix-serve LAN propagation."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             home = Path(tmp) / "home"
@@ -131,6 +159,7 @@ class TestControlCenterV14(unittest.TestCase):
             self.assertFalse(any("wikimed-en" in w for w in applied.warnings))
 
     def test_validation_error_blocks_apply_and_check_flag(self) -> None:
+        """Verify invalid Maidenhead grids block apply and `--check` exits cleanly with code 0."""
         with tempfile.TemporaryDirectory() as tmp:
             ctrl = ControlCenterController(root=Path(tmp) / "r", user_home=Path(tmp) / "h")
             ctrl.set_value("identity.grid_square", "INVALID")
@@ -141,6 +170,7 @@ class TestControlCenterV14(unittest.TestCase):
             self.assertEqual(rc, 0)
 
     def test_pillar5_bus_ticker_red_light_doctrine_and_guarded_panic(self) -> None:
+        """Verify BLACKOUT red-light auto-enable, Live Bus Ticker, Kiwix launcher, and guarded panic dry-run."""
         with tempfile.TemporaryDirectory() as tmp:
             ctrl = ControlCenterController(
                 root=Path(tmp) / "r",
@@ -196,6 +226,7 @@ class TestControlCenterV14(unittest.TestCase):
             self.assertIn("cryptsetup luksErase --batch-mode", res["stderr"])
 
     def test_proprietary_low_glare_theme_profiles(self) -> None:
+        """Verify all 3 proprietary low-glare desktop themes apply and persist GTK4/LXDE-pi assets."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "r"
             home = Path(tmp) / "h"

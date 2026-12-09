@@ -1,4 +1,17 @@
-/* OrdnanceOS Proprietary Theme: Red-Shift EmComm (Low-Glare Night Watch) */
+/*
+==========================================
+@author: John S. Durham
+@date: 2026-12-09
+@file: gtk.css
+@description: GTK3/GTK4 low-glare stylesheet override for the Red-Shift EmComm OrdnanceOS desktop theme, pairing an obsidian-charcoal base with muted crimson and dark amber accents to preserve dark-adapted night vision.
+@andMore: Part of packages/ordnance-core/themes/ordnance-redshift-emcomm (OrdnanceOS). Installed into ~/.config/gtk-{3.0,4.0}/ordnance-theme.css by ordnance-theme when applying ordnance-redshift-emcomm. Offline-first, zero telemetry, GPLv3.
+==========================================
+*/
+
+/**
+ * @brief Named GTK color tokens defining the Red-Shift EmComm low-glare night-watch palette.
+ * @note Uses minimal blue-channel luminance to protect operator scotopic vision alongside 1900K Night Light.
+ */
 @define-color window_bg_color #0c0809;
 @define-color window_fg_color #d8c4be;
 @define-color view_bg_color #120b0d;
@@ -10,14 +23,19 @@
 @define-color accent_fg_color #f0ded8;
 @define-color accent_color #b8741e;
 
+/** @brief Base top-level window and dialog surface styling. */
 window, dialog {
   background-color: #0c0809;
   color: #d8c4be;
 }
+
+/** @brief Header bar chrome accented with a 2px muted crimson bottom divider. */
 headerbar {
   background-color: #140b0d;
   border-bottom: 2px solid #8e1d24;
 }
+
+/** @brief Primary suggested-action button styling with dark amber border highlight. */
 button.suggested-action {
   background-color: #8e1d24;
   color: #f0ded8;

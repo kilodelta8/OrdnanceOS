@@ -1,6 +1,12 @@
-# OrdnanceOS Starter Profile: Base Station Command Center (Tier 2 External SSD/NVMe Archive)
-# Apply with: sudo ordnance-apply profiles/base-station-archive.Ordnancefile
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: base-station-archive.Ordnancefile
+# @description: Declarative OrdnanceOS starter profile (TOML) for a GNOME Base Station Command Center backed by a Tier 2 external SSD/NVMe archive.
+# @andMore: Target spin: gnome. Applies via `sudo ordnance-apply profiles/base-station-archive.Ordnancefile`. Serves full Wikipedia, continental OSM PMTiles, USGS/NOAA topo, local OpenTAKServer, and all-mode HF/mesh over LAN. Licensed under GNU GPLv3.
+#==========================================
 
+# @brief Profile metadata and Ordnancefile schema compatibility version.
 [meta]
 schema_version = 1
 profile_name = "base-station-archive"
@@ -8,6 +14,8 @@ description = "GNOME base station serving Tier 2 full Wikipedia, continental OSM
 author = "OrdnanceOS"
 target_spin = "gnome"
 
+# @brief Operator callsign, Maidenhead grid square, and station identity fields.
+# @warning Replace placeholder callsign N0CALL with your licensed callsign prior to RF transmission.
 [identity]
 callsign = "N0CALL"
 operator_name = "Base Station Command"
@@ -20,6 +28,7 @@ itu_zone = 8
 cq_zone = 4
 winlink_password = ""
 
+# @brief Emissions control (EMCON) and performance power posture for AC-powered base stations.
 [emcon]
 mode = "normal"
 kill_wifi = false
@@ -29,6 +38,7 @@ power_profile = "performance"
 night_vision = false
 night_vision_intensity = 0.7
 
+# @brief Persistent udev GPS + PPS hardware binding serving network time/location to LAN clients.
 [hardware.gps]
 enabled = true
 device = "/dev/ordnance-gps"
@@ -37,6 +47,7 @@ usb_serial = ""
 pps_device = "/dev/pps0"
 listen_network = true
 
+# @brief All-mode HF/VHF/UHF CAT rig control, CW keyer, and 144.39 MHz APRS beaconing configuration.
 [hardware.radio]
 enabled = true
 rig_model_id = 3073
@@ -54,6 +65,7 @@ aprs_enabled = true
 aprs_frequency_mhz = 144.39
 aprs_beacon_comment = "OrdnanceOS Base Station"
 
+# @brief Dual-radio Meshtastic + MeshCore LoRa routing and OrdnanceMesh bridge configuration.
 [mesh.meshtastic]
 enabled = true
 device = "/dev/ordnance-mesh"
@@ -69,6 +81,7 @@ meshcore_device = "/dev/ordnance-meshcore"
 meshcore_channel_key = ""
 bridge_enabled = true
 
+# @brief Reticulum Network Stack (RNS) transport node and RNode LoRa radio parameters.
 [mesh.reticulum]
 enabled = true
 enable_transport = true
@@ -82,6 +95,7 @@ rnode_coding_rate = 5
 tcp_interfaces = []
 identity_key = ""
 
+# @brief Local OpenTAKServer and Cursor-on-Target (CoT) mesh bridge configuration.
 [tak]
 enabled = true
 server_mode = "local"
@@ -97,6 +111,8 @@ api_token = ""
 enrollment_password = ""
 ca_passphrase = ""
 
+# @brief Tier 2 external NVMe/SSD offline Kiwix, OSM PMTiles, and NOAA/EAS monitor configuration.
+# @note Serves Kiwix on LAN (serve_kiwix_on_lan = true) from /mnt/ordnance-archive.
 [offline]
 kiwix_enabled = true
 kiwix_port = 8088

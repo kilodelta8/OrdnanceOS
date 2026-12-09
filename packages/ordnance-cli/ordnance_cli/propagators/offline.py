@@ -1,4 +1,21 @@
-"""Propagator for offline knowledge (kiwix-serve), ordnance-packs requirements, OSM vector tiles, and EAS."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: offline.py
+# @description: Propagator for offline knowledge (kiwix-serve), required Tier 0/1/2 packs, OSM vector tiles, and EAS monitoring.
+# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/offline.py); clamps kiwix-serve bind address to 127.0.0.1 under EMCON silent/receive-only even if serve_kiwix_on_lan=true, and audits /var/lib/ordnance/packs/installed.json for missing required packs; GPL-3.0-or-later.
+#==========================================
+
+"""
+@brief Propagator for offline knowledge (`kiwix-serve`), `ordnance-packs` requirements,
+       OSM vector tiles, and NOAA Weather Radio / EAS monitoring.
+@note Writes `/etc/ordnance/kiwix-serve.env` and `/etc/ordnance/offline.conf`, then
+      audits `/var/lib/ordnance/packs/installed.json` and `/usr/share/ordnance/tier0`
+      to warn operators about any missing offline packs declared in `offline.required_packs`.
+@warning EMCON LAN-isolation invariant: during `silent` or `receive-only` EMCON modes,
+         `KIWIX_BIND_ADDRESS` is forced to `127.0.0.1` regardless of `serve_kiwix_on_lan`
+         so the station never exposes a network listener while silent.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +26,15 @@ from .base import ApplyContext, shell_quote
 
 
 def _check_required_packs(required_packs: list[str], ctx: ApplyContext) -> list[str]:
-    """Return any required pack IDs that are not yet installed under ctx.root."""
+    """
+    @brief Return any required pack IDs not yet installed beneath `ctx.root`.
+    @param required_packs List of pack IDs declared in `offline.required_packs`.
+    @param ctx Active `ApplyContext` used to resolve system registry and Tier 0 paths.
+    @return Ordered list of missing pack IDs (empty list when all requirements are satisfied).
+    @note Automatically treats `"tier0-core"` as installed whenever `/usr/share/ordnance/tier0`
+          exists as a directory under `ctx.root`, and tolerates missing or corrupt
+          `/var/lib/ordnance/packs/installed.json` files without raising.
+    """
     registry_path = ctx.resolve_sys_path("/var/lib/ordnance/packs/installed.json")
     installed_ids: set[str] = set()
     if registry_path.is_file():
@@ -27,16 +52,26 @@ def _check_required_packs(required_packs: list[str], ctx: ApplyContext) -> list[
 
 
 def propagate_offline(profile: dict[str, Any], ctx: ApplyContext) -> None:
+    """
+    @brief Write offline knowledge/map/EAS configs, queue restarts, and audit required packs.
+    @param profile Validated Ordnancefile v1 dictionary containing `[offline]` and `[emcon]`.
+    @param ctx Shared `ApplyContext` for atomic writes, service queuing, and warning emission.
+    @return `None`.
+    @note Emits actionable non-fatal warnings in `ctx.warnings` when required offline packs
+          are missing rather than aborting profile propagation, allowing air-gapped hosts
+          to finish configuration and import packs via USB afterwards.
+    """
     off = profile["offline"]
     emcon = profile["emcon"]
 
-    # During EMCON silent/receive-only, restrict kiwix-serve to localhost even if LAN serving is requested
+    # @warning During EMCON silent/receive-only, restrict kiwix-serve to localhost even if LAN serving is requested.
     lan_allowed = off["serve_kiwix_on_lan"] and emcon["mode"] == "normal"
     bind_addr = "0.0.0.0" if lan_allowed else "127.0.0.1"
 
     zim_list = " ".join(off["zim_files"])
     req_packs = " ".join(off["required_packs"])
 
+    # @brief Write systemd EnvironmentFile consumed by kiwix-serve.service.
     kiwix_env = "\n".join(
         [
             "# Managed by OrdnanceOS (ordnance-apply)",
@@ -55,6 +90,7 @@ def propagate_offline(profile: dict[str, Any], ctx: ApplyContext) -> None:
     if off["kiwix_enabled"] and k_action in ("create", "update"):
         ctx.queue_service_restart("kiwix-serve.service")
 
+    # @brief Write general offline map, Tier 2 archive, and EAS monitor configuration.
     offline_conf = "\n".join(
         [
             "# Managed by OrdnanceOS (ordnance-apply)",
@@ -75,6 +111,7 @@ def propagate_offline(profile: dict[str, Any], ctx: ApplyContext) -> None:
     if off["eas_monitor_enabled"] and o_action in ("create", "update"):
         ctx.queue_service_restart("ordnance-eas-monitor.service")
 
+    # @brief Audit offline pack readiness and surface USB/online remediation hint if incomplete.
     missing = _check_required_packs(off["required_packs"], ctx)
     if missing:
         ctx.warnings.append(

@@ -1,9 +1,24 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnanced.service
+# @description: Hardened systemd service unit running ordnanced (OrdnanceBus ZeroMQ UDS IPC broker and hardware EMCON controller) as an unprivileged system user with CAP_NET_ADMIN only.
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Provisions /run/ordnance (0770 ordnanced:ordnance) for ingress.sock, egress.sock, ctl.sock, and atomic emcon.state before network-pre.target. Grants CAP_NET_ADMIN exclusively for kernel rfkill control under ProtectSystem=strict and NoNewPrivileges=yes. Offline-first, GPLv3.
+#==========================================
+
+# @brief Start ordnanced early in boot (after local-fs and udev settle, before network-pre.target)
+#        so emcon.state and OrdnanceBus sockets exist before radio/mesh services initialize.
 [Unit]
 Description=OrdnanceBus ZeroMQ UDS IPC Broker & Hardware EMCON Controller
 Documentation=https://github.com/kilodelta8/OrdnanceOS
 After=local-fs.target systemd-udev-settle.service
 Before=network-pre.target
 
+# @brief Least-privilege daemon execution sandbox.
+# @note User=ordnanced / Group=ordnance with RuntimeDirectoryMode=0770 allows authorized local
+#       OrdnanceOS clients in the `ordnance` group to connect to UDS sockets.
+# @warning AmbientCapabilities and CapabilityBoundingSet are strictly limited to CAP_NET_ADMIN
+#          so ordnanced can toggle rfkill without running as root.
 [Service]
 Type=simple
 User=ordnanced
@@ -21,5 +36,6 @@ ProtectSystem=strict
 ReadWritePaths=/run/ordnance
 ReadOnlyPaths=/etc/ordnance/operator.toml
 
+# @brief Enabled under multi-user.target by debian/postinst.
 [Install]
 WantedBy=multi-user.target

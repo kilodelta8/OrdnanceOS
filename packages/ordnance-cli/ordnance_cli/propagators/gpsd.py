@@ -1,4 +1,19 @@
-"""Propagator for gpsd (/etc/default/gpsd) and offline chrony GPS/PPS clock sync."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: gpsd.py
+# @description: Propagator for gpsd (/etc/default/gpsd) and offline chrony GPS/PPS clock synchronization.
+# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/gpsd.py); enables air-gapped stratum-1/2 time discipline via GPS SHM 0 + optional PPS refclock so FT8/JS8Call/TAK timestamps remain accurate without internet NTP; GPL-3.0-or-later.
+#==========================================
+
+"""
+@brief Propagator for `gpsd` (`/etc/default/gpsd`) and offline `chrony` GPS/PPS clock sync.
+@note GPS reception is receive-only (passive RF) and remains permitted across EMCON modes
+      so operators retain offline positioning and stratum-1/2 time discipline for digital
+      weak-signal modes (FT8, JS8Call, Winlink) and CoT timestamps.
+@warning Only queues `gpsd.service` and `chrony.service` restarts when the generated file
+         actually changed (`create` or `update`) and the feature is enabled.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +23,15 @@ from .base import ApplyContext, shell_quote
 
 
 def propagate_gpsd(profile: dict[str, Any], ctx: ApplyContext) -> None:
+    """
+    @brief Render `/etc/default/gpsd` and `/etc/chrony/conf.d/ordnance-gps.conf`.
+    @param profile Validated Ordnancefile v1 dictionary containing `[hardware.gps]`.
+    @param ctx Shared `ApplyContext` managing atomic writes and deferred service restarts.
+    @return `None`.
+    @note Always passes `-n` to `gpsd` so GPS polling begins immediately at boot (required
+          for `chrony` SHM 0 synchronization before any client connects). Adds `-G` only
+          when `hardware.gps.listen_network` is explicitly `True`.
+    """
     gps = profile["hardware"]["gps"]
     devices_list = []
     if gps["enabled"] and gps["device"]:
@@ -15,6 +39,7 @@ def propagate_gpsd(profile: dict[str, Any], ctx: ApplyContext) -> None:
     if gps["enabled"] and gps["pps_device"]:
         devices_list.append(gps["pps_device"])
 
+    # @note `-n` forces gpsd to poll immediately without waiting for client connections.
     options = ["-n"]
     if gps["listen_network"]:
         options.append("-G")
@@ -36,7 +61,7 @@ def propagate_gpsd(profile: dict[str, Any], ctx: ApplyContext) -> None:
     if gps["enabled"] and action in ("create", "update"):
         ctx.queue_service_restart("gpsd.service")
 
-    # Offline chrony GPS/PPS refclock configuration
+    # @brief Render offline chrony GPS SHM 0 + optional PPS refclock drop-in.
     chrony_lines = [
         "# Managed by OrdnanceOS (ordnance-apply) — Offline GPS/PPS clock synchronization",
     ]

@@ -1,3 +1,12 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: org.ordnanceos.ControlCenter.desktop
+# @description: Freedesktop desktop entry registering OrdnanceOS Control Center in GNOME, MATE, and LXDE-pi application menus.
+# @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); pairs with APP_ID org.ordnanceos.ControlCenter and hicolor icon ordnance-os; offline-first, GPLv3.
+#==========================================
+# @brief Desktop launcher specification for the 7-tab OrdnanceOS Control Center.
+# @note Installed to /usr/share/applications/ by debian/rules during package build.
 [Desktop Entry]
 Name=OrdnanceOS Control Center
 Comment=Configure operator callsign, EMCON, radio/audio, GPS, mesh, TAK, and offline packs

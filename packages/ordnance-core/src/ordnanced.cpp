@@ -1,5 +1,10 @@
-// ordnanced — OrdnanceBus ZeroMQ UDS IPC Broker, EMCON Controller & Config Watcher
-// License: GPLv3
+//==========================================
+// @author: John S. Durham
+// @date: 2026-12-09
+// @file: ordnanced.cpp
+// @description: OrdnanceBus ZeroMQ Unix Domain Socket (UDS) IPC broker, hardware EMCON state controller, and inotify configuration watcher daemon.
+// @andMore: Part of packages/ordnance-core (OrdnanceOS). Binds ingress.sock (XSUB), egress.sock (XPUB), and ctl.sock (REP) under /run/ordnance (0770 ordnanced:ordnance) with HWM=1000, enforces RF/audio/night-vision EMCON transitions (CAP_NET_ADMIN for rfkill), persists emcon.state atomically, and hot-reloads /etc/ordnance/operator.toml via SHA-256 verification. Offline-first, GPLv3.
+//==========================================
 
 #include "ordnance_common.hpp"
 
@@ -25,12 +30,25 @@ namespace {
 using namespace ordnance;
 namespace fs = std::filesystem;
 
+/** @brief Global shutdown flag flipped by `SIGINT`/`SIGTERM` or fatal socket bind errors. */
 std::atomic<bool> g_shutdown{false};
 
+/**
+ * @brief Async-signal-safe termination handler for `SIGINT` and `SIGTERM`.
+ * @param sig POSIX signal number (unused; sets `g_shutdown` atomically).
+ */
 void handle_signal(int) {
     g_shutdown.store(true);
 }
 
+/**
+ * @brief Fork and execute a privileged/system helper command without invoking a shell.
+ * @param args Argument vector where `args[0]` is resolved via `PATH` (`execvp`).
+ * @return Child process exit status (`0` on success), or `-1` on fork/wait/signal failure.
+ * @note Redirects child stdout/stderr to `/dev/null` to avoid polluting daemon journal output
+ *       and eliminates shell-injection risks by bypassing `/bin/sh`.
+ * @warning Requires `CAP_NET_ADMIN` in the systemd unit when invoking `rfkill`.
+ */
 int run_external_cmd(const std::vector<std::string>& args) {
     if (args.empty()) return -1;
     pid_t pid = ::fork();
@@ -56,23 +74,34 @@ int run_external_cmd(const std::vector<std::string>& args) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
+/**
+ * @struct DaemonState
+ * @brief Thread-safe mutable runtime state shared between `ctl_thread_fn` and `config_watcher_thread_fn`.
+ * @note All reads and writes to fields after startup MUST hold `mu`.
+ */
 struct DaemonState {
-    std::mutex mu;
-    OperatorConfig config;
-    std::string config_path = kDefaultConfigPath;
-    std::string config_sha256;
-    EmconLevel emcon_level = EmconLevel::NORMAL;
-    bool rfkill_active = false;
-    bool tx_lock = false;
-    bool audio_muted = false;
-    bool red_light = false;
-    std::string emcon_reason = "boot";
-    bool panic_armed = false;
-    int64_t panic_armed_ts = 0;
-    bool disable_hardware_rfkill = false;
-    int64_t started_at = unix_timestamp_sec();
+    std::mutex mu;                                /**< Protects all mutable fields below across worker threads. */
+    OperatorConfig config;                        /**< Active parsed configuration from `operator.toml`. */
+    std::string config_path = kDefaultConfigPath; /**< Monitored path to `operator.toml`. */
+    std::string config_sha256;                    /**< SHA-256 hex digest of last loaded `operator.toml`. */
+    EmconLevel emcon_level = EmconLevel::NORMAL;  /**< Current active EMCON operational posture. */
+    bool rfkill_active = false;                   /**< Whether kernel RF block is asserted for current posture. */
+    bool tx_lock = false;                         /**< Software RF transmit inhibit flag (`RX_ONLY` or `SILENT`). */
+    bool audio_muted = false;                     /**< Whether system audio output is muted (`SILENT`). */
+    bool red_light = false;                       /**< Whether red-light night vision display mode is active (`SILENT`). */
+    std::string emcon_reason = "boot";            /**< Audit reason string recorded for the latest EMCON transition. */
+    bool panic_armed = false;                     /**< Software latch indicating whether emergency panic wipe is armed. */
+    int64_t panic_armed_ts = 0;                   /**< UTC epoch timestamp when `panic_armed` was set (`0` if disarmed). */
+    bool disable_hardware_rfkill = false;         /**< True when `--no-rfkill` is passed (CI/container/unit-test mode). */
+    int64_t started_at = unix_timestamp_sec();    /**< Daemon startup UTC epoch timestamp for uptime calculation. */
 };
 
+/**
+ * @brief Serialize the current EMCON posture from `DaemonState` into a JSON object.
+ * @param st Locked `DaemonState` snapshot.
+ * @return JSON object containing `level`, `rfkill_active`, `tx_lock`, `audio_muted`, `red_light`, `reason`, and `ts`.
+ * @note Caller MUST hold `st.mu`.
+ */
 json emcon_state_json(const DaemonState& st) {
     return json{
         {"level", emcon_to_string(st.emcon_level)},
@@ -85,6 +114,21 @@ json emcon_state_json(const DaemonState& st) {
     };
 }
 
+/**
+ * @brief Execute a complete hardware + software EMCON state transition, persist `emcon.state`,
+ *        and broadcast `ordnance.sys.emcon` over OrdnanceBus.
+ * @param st Locked `DaemonState` to update.
+ * @param pub_sock Internal `ZMQ_PUB` socket connected to `ingress.sock` (may be `nullptr` to skip broadcast).
+ * @param next_level Desired target `EmconLevel` (`NORMAL`, `RX_ONLY`, or `SILENT`).
+ * @param reason Audit reason tag (e.g., `"boot"`, `"rpc"`, `"ordnance-ctl"`).
+ * @return `true` if `/run/ordnance/emcon.state` was atomically written (`0640`); `false` otherwise.
+ * @note Transition side effects (unless `--no-rfkill` is set):
+ *       - `RX_ONLY`: locks TX (`tx_lock=true`) and invokes `rfkill block all` (when `enforce_rfkill=true`).
+ *       - `SILENT`: locks TX, blocks RF via `rfkill`, mutes PipeWire (`wpctl`) / ALSA (`amixer`), and enables `ordnance-nightvision on`.
+ *       - `NORMAL`: unblocks RF via `rfkill`, restores audio if previously muted, and disables `ordnance-nightvision off`.
+ * @warning Caller MUST hold `st.mu`. Atomic write of `emcon.state` guarantees newly launched radio clients
+ *          never initialize TX hardware before observing an active lock.
+ */
 bool apply_emcon_transition(DaemonState& st, void* pub_sock, EmconLevel next_level, const std::string& reason) {
     bool want_tx_lock = (next_level == EmconLevel::RX_ONLY || next_level == EmconLevel::SILENT);
     bool want_rfkill = want_tx_lock && st.config.enforce_rfkill && !st.disable_hardware_rfkill;
@@ -130,6 +174,17 @@ bool apply_emcon_transition(DaemonState& st, void* pub_sock, EmconLevel next_lev
     return wrote;
 }
 
+/**
+ * @brief ZeroMQ steerable `XSUB`/`XPUB` broker thread routing all OrdnanceBus pub/sub traffic.
+ * @param zmq_ctx Shared ZeroMQ context owned by `main()`.
+ * @param ipc_dir Runtime UDS directory hosting `ingress.sock` (XSUB) and `egress.sock` (XPUB).
+ * @param enable_tcp When `true`, also binds localhost-only `127.0.0.1` TCP mirror sockets.
+ * @param tcp_pub_port TCP XSUB ingress port (default `5556`) used when `enable_tcp` is `true`.
+ * @param tcp_sub_port TCP XPUB egress port (default `5557`) used when `enable_tcp` is `true`.
+ * @note Sets `HWM=1000` on both sockets, `chmod 0660` on UDS socket files for `ordnance` group access,
+ *       and listens on `inproc://proxy-control` for the `"TERMINATE"` shutdown command.
+ * @warning Unlinks stale socket files prior to binding; bind failure triggers `g_shutdown`.
+ */
 void proxy_thread_fn(void* zmq_ctx, std::string ipc_dir, bool enable_tcp, int tcp_pub_port, int tcp_sub_port) {
     void* xsub = zmq_socket(zmq_ctx, ZMQ_XSUB);
     void* xpub = zmq_socket(zmq_ctx, ZMQ_XPUB);
@@ -179,6 +234,18 @@ void proxy_thread_fn(void* zmq_ctx, std::string ipc_dir, bool enable_tcp, int tc
     zmq_close(xsub);
 }
 
+/**
+ * @brief Synchronous JSON-RPC control thread serving `ipc://<ipc_dir>/ctl.sock` (`ZMQ_REP`).
+ * @param zmq_ctx Shared ZeroMQ context owned by `main()`.
+ * @param state Pointer to shared `DaemonState`.
+ * @note Supported JSON RPC commands (`"cmd"`):
+ *       - `GET_EMCON`: returns current EMCON posture JSON.
+ *       - `SET_EMCON`: transitions EMCON level (`NORMAL|RX_ONLY|SILENT`), updates `emcon.state`, and publishes `ordnance.sys.emcon`.
+ *       - `STATUS`: returns daemon version, uptime, active operator identity, EMCON posture, panic latch, and config SHA-256.
+ *       - `PANIC_ARM`: sets or clears the emergency erasure latch (`armed` bool + UTC timestamp).
+ * @note On entry, applies `default_boot_level` and writes `/run/ordnance/emcon.state` atomically
+ *       before entering the 200ms `zmq_poll` request loop.
+ */
 void ctl_thread_fn(void* zmq_ctx, DaemonState* state) {
     void* rep = zmq_socket(zmq_ctx, ZMQ_REP);
     void* pub = zmq_socket(zmq_ctx, ZMQ_PUB);
@@ -292,6 +359,16 @@ void ctl_thread_fn(void* zmq_ctx, DaemonState* state) {
     zmq_close(rep);
 }
 
+/**
+ * @brief Background configuration hot-reload watcher monitoring `operator.toml`.
+ * @param zmq_ctx Shared ZeroMQ context owned by `main()`.
+ * @param state Pointer to shared `DaemonState`.
+ * @note On Linux, watches the parent directory via `inotify` (`IN_CLOSE_WRITE | IN_MOVED_TO | IN_CREATE`)
+ *       so atomic editor/tool saves (`rename()`) are caught reliably. Falls back to 300ms SHA-256 polling
+ *       on non-Linux platforms or if `inotify` watch setup fails.
+ * @note When the SHA-256 content digest changes, reloads operator/radio/EMCON settings (preserving active
+ *       `ipc_dir`) and publishes `ordnance.sys.config_reloaded` (`{"path", "sha256"}`) to `ingress.sock`.
+ */
 void config_watcher_thread_fn(void* zmq_ctx, DaemonState* state) {
     void* pub = zmq_socket(zmq_ctx, ZMQ_PUB);
     configure_zmq_hwm(pub);
@@ -384,12 +461,25 @@ void config_watcher_thread_fn(void* zmq_ctx, DaemonState* state) {
     zmq_close(pub);
 }
 
+/**
+ * @brief Print command-line invocation syntax for `ordnanced` to stderr.
+ * @param prog Executable name (`argv[0]`).
+ */
 void print_usage(const char* prog) {
     std::cerr << "Usage: " << prog << " [--config PATH] [--ipc-dir DIR] [--no-rfkill]\n";
 }
 
 }  // namespace
 
+/**
+ * @brief Entry point for `ordnanced` — initializes config, IPC directory (`0770`), ZeroMQ context,
+ *        and orchestrates proxy, control RPC, and config-watcher threads until shutdown signal.
+ * @param argc Command-line argument count.
+ * @param argv Command-line argument vector (`--config`, `--ipc-dir`, `--no-rfkill`, `-h|--help`).
+ * @return `0` on clean signal shutdown, `1` on ZeroMQ initialization error, `2` on invalid CLI args.
+ * @note Sends `"TERMINATE"` over `inproc://proxy-control` on exit so `zmq_proxy_steerable` unwinds
+ *       cleanly before joining all worker threads and calling `zmq_ctx_term()`.
+ */
 int main(int argc, char* argv[]) {
     std::string config_path = kDefaultConfigPath;
     std::string ipc_override;

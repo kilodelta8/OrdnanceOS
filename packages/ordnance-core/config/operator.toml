@@ -1,24 +1,35 @@
-# OrdnanceOS Shared Operator Configuration (/etc/ordnance/operator.toml)
-# Permissions: 0640 root:ordnance
-# SECURITY: Never store private keys, PSKs, or passwords in this file.
-#           Isolated secrets belong under /etc/ordnance/keys/ (0600 root:ordnanced).
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: operator.toml
+# @description: Default shared non-secret operator, CW radio, OrdnanceBus IPC, and EMCON boot policy configuration installed to /etc/ordnance/operator.toml.
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Installed with strict 0640 root:ordnance permissions; hot-reloaded by ordnanced via inotify + SHA-256 verification (broadcasting ordnance.sys.config_reloaded). Never store secrets here (use /etc/ordnance/keys/ 0600 root:ordnanced). Offline-first, GPLv3.
+#==========================================
 
+# @brief Shared station identity consumed by ordnanced, KiloCW, OrdnanceMesh, and CoT bridges.
+# @warning SECURITY: Never store private keys, PSKs, or passwords in this file.
+#          Isolated secrets belong under /etc/ordnance/keys/ (0600 root:ordnanced).
 [operator]
 callsign = "KD8UFZ"
 grid_square = "EM79"
 tak_uid = "ORDNANCE-KD8UFZ-01"
 unit_name = "BASE-1"
 
+# @brief Default Morse/CW sidetone frequency (Hz) and keying speed (WPM) loaded by KiloCW.
 [radio]
 default_sidetone_hz = 500
 default_cw_wpm = 18
 
+# @brief OrdnanceBus ZeroMQ UDS directory and optional localhost-only TCP mirror settings.
+# @note Localhost TCP mirroring defaults to false; UDS sockets under /run/ordnance are primary.
 [bus]
 ipc_dir = "/run/ordnance"
 enable_localhost_tcp = false
 tcp_pub_port = 5556
 tcp_sub_port = 5557
 
+# @brief Boot-time Emissions Control (EMCON) posture and kernel rfkill enforcement policy.
+# @note Valid default_boot_level values: "NORMAL", "RX_ONLY", "SILENT".
 [emcon]
 default_boot_level = "NORMAL"
 enforce_rfkill = true

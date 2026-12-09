@@ -1,3 +1,14 @@
 #!/usr/bin/make -f
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: rules
+# @description: Minimal Debian debhelper packaging rules for ordnance-doctrine offline Field Doctrine library and Kiwix service.
+# @andMore: Package ordnance-doctrine (repo kilodelta8/OrdnanceOS); delegates file staging to debian/ordnance-doctrine.install via standard dh $@; offline-first, GPLv3.
+#==========================================
+
+# @brief Delegate all standard Debian build, install, and clean targets to debhelper.
+# @note Static doctrine assets, ZIM build script, and systemd unit placement are declared
+#       in debian/ordnance-doctrine.install.
 %:
 	dh $@

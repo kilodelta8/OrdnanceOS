@@ -1,3 +1,11 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: build-pi-image.yml
+# @description: GitHub Actions workflow to cross-build the OrdnanceOS Raspberry Pi 5 ARM64 (.img.xz) image using RPi-Distro/pi-gen and qemu-user-static.
+# @andMore: Triggered manually via workflow_dispatch on ubuntu-24.04. Registers ARM64 binfmt handlers, builds local .deb packages, syncs pinned sister repos, runs stage-ordnance in Docker, and uploads the compressed image + SHA-256 artifact. Licensed under GNU GPLv3.
+#==========================================
+
 name: Build Raspberry Pi Image (ARM64)
 
 on:
@@ -7,6 +15,8 @@ permissions:
   contents: write
 
 jobs:
+  # @brief Cross-build OrdnanceOS ARM64 Raspberry Pi OS (bookworm) image via pi-gen Docker runner.
+  # @note Frees runner disk space and registers binfmt_misc ARM64 emulation before invoking builders/pi/build-pi-image.sh.
   build-pi-arm64:
     name: Build OrdnanceOS Pi ARM64 (.img.xz)
     runs-on: ubuntu-24.04
@@ -33,6 +43,7 @@ jobs:
             python3-all python3-setuptools python3-wheel dpkg-dev fakeroot \
             qemu-user-static binfmt-support xz-utils
 
+      # @brief Register QEMU ARM64 user-mode binfmt handlers so x86_64 Docker chroot can execute aarch64 binaries.
       - name: Register ARM64 binfmt handlers via multiarch/qemu-user-static
         run: docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
 
@@ -45,12 +56,15 @@ jobs:
             echo "version=0.1.0-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
 
+      # @brief Build local .deb packages for direct injection into stage-ordnance/files/debs/.
       - name: Build local .deb packages
         run: make deb-packages
 
+      # @brief Sync pinned upstream sister repositories; warn cleanly rather than abort if offline/unreachable.
       - name: Sync pinned sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW)
         run: ./scripts/sync-ecosystem.sh || echo "::warning::One or more sister repos unavailable; continuing with fallback packaging."
 
+      # @brief Execute pi-gen with injected stage-ordnance to produce xz level-9 compressed image + checksum.
       - name: Clone RPi-Distro/pi-gen (arm64), inject stage-ordnance, and run ./build-docker.sh
         env:
           ORDNANCE_VERSION: ${{ steps.meta.outputs.version }}

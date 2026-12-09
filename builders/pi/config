@@ -1,14 +1,29 @@
-# pi-gen configuration for OrdnanceOS Pi (Raspberry Pi OS bookworm, ARM64)
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: config
+# @description: Upstream pi-gen configuration manifest for building the OrdnanceOS Raspberry Pi 4/5 ARM64 image based on Raspberry Pi OS (bookworm).
+# @andMore: Sourced by RPi-Distro/pi-gen's build-docker.sh. Executes stage0 -> stage1 -> stage2 -> stage-ordnance with xz level-9 compression, UTC timezone, and initial headless SSH enabled. Licensed under GNU GPLv3.
+#==========================================
+
+# @brief Image metadata, Debian release, and maximum xz compression settings.
 IMG_NAME="OrdnanceOS-pi-arm64"
 RELEASE="bookworm"
 DEPLOY_COMPRESSION="xz"
 COMPRESSION_LEVEL="9"
+
+# @brief Default locale, hostname, keyboard layout, and UTC time discipline for field operations.
 LOCALE_DEFAULT="en_US.UTF-8"
 TARGET_HOSTNAME="ordnance-pi"
 KEYBOARD_KEYMAP="us"
 KEYBOARD_LAYOUT="English (US)"
 TIMEZONE_DEFAULT="UTC"
+
+# @brief Initial operator account credentials and headless SSH enablement.
+# @warning Operators must rotate FIRST_USER_PASS and provision SSH keys prior to field deployment.
 FIRST_USER_NAME="operator"
 FIRST_USER_PASS="ordnance"
 ENABLE_SSH="1"
+
+# @brief Ordered pi-gen stage pipeline; stage-ordnance runs last so stock stages cannot overwrite OrdnanceOS configs or wallpaper.
 STAGE_LIST="stage0 stage1 stage2 stage-ordnance"

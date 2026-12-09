@@ -1,4 +1,12 @@
-# OrdnanceOS MATE Spin (x86_64) — Lightweight, low-RAM, battery-efficient field laptops
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-mate.list.chroot
+# @description: Live-build chroot package manifest for the lightweight, low-RAM OrdnanceOS MATE x86_64 spin tuned for legacy field laptops and battery endurance.
+# @andMore: Layered on top of common/package-lists/ordnance-common.list.chroot by builders/ubuntu/build-spin.sh. Includes TLP power tuning alongside ubuntu-mate-core. Licensed under GNU GPLv3.
+#==========================================
+
+# @brief Lightweight MATE desktop core, power management, NetworkManager UI, and TLP battery optimizer.
 ubuntu-mate-core
 mate-tweak
 mate-power-manager

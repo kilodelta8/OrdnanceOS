@@ -1,3 +1,11 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: build-packages.yml
+# @description: GitHub Actions CI/CD workflow that tests, validates, compiles all OrdnanceOS Debian packages, indexes a multi-arch APT repository, signs metadata with GPG when available, and publishes to gh-pages.
+# @andMore: Runs on ubuntu-24.04 for pushes to packages/**, v* release tags, and manual workflow_dispatch. Enforces graceful unsigned APT fallback when GPG secrets are absent. Licensed under GNU GPLv3.
+#==========================================
+
 name: Build Packages & Publish APT Repo
 
 on:
@@ -13,6 +21,8 @@ permissions:
   contents: write
 
 jobs:
+  # @brief Stage 1: Fast Python unit tests and declarative Ordnancefile schema validation.
+  # @note Gates downstream .deb builds so broken profiles or CLI regressions fail early.
   test-and-validate:
     name: Unit Tests & Ordnancefile Validation
     runs-on: ubuntu-24.04
@@ -30,6 +40,9 @@ jobs:
       - name: Validate starter Ordnancefiles
         run: make validate-profiles
 
+  # @brief Stage 2: Native C++20/Python E2E verification, .deb packaging, multi-arch APT indexing, and gh-pages publishing.
+  # @note Verifies lossless PNG wallpapers, themes, GSettings override, and pcmanfm config inside ordnance-core .deb.
+  # @warning Uses graceful GPG fallback: if GPG_PRIVATE_KEY / gpg_key is unset or invalid, publishes unsigned APT metadata cleanly without failing CI.
   build-debs:
     name: Build Debian Packages & GPG-Signed APT Repo
     needs: test-and-validate
@@ -67,6 +80,8 @@ jobs:
           dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/glib-2.0/schemas/99_ordnanceos-wallpaper.gschema.override"
           dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf"
 
+      # @brief Index pool/main for both amd64 (GNOME/MATE) and arm64 (Raspberry Pi) targets.
+      # @note Generates Packages, Packages.gz, and Release metadata via apt-ftparchive.
       - name: Index APT repository with apt-ftparchive (amd64 & arm64)
         run: |
           mkdir -p \
@@ -90,6 +105,8 @@ jobs:
               release dists/stable > dists/stable/Release
           )
 
+      # @brief Sign APT Release/InRelease and export public ordnance.gpg / ordnance.asc keyrings.
+      # @note Falls back cleanly to unsigned metadata if neither GPG_PRIVATE_KEY nor gpg_key is configured.
       - name: Sign Release / InRelease with GPG and export ordnance.gpg
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY || secrets.gpg_key }}
@@ -124,6 +141,7 @@ jobs:
           path: dist/debs/*.deb
           retention-days: 7
 
+      # @brief Publish indexed APT repository to gh-pages for live-build and field apt upgrades.
       - name: Deploy APT repository to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:

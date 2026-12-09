@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<!--
+==========================================
+@author: John S. Durham
+@date: 2026-12-09
+@file: ordnanceos-wallpapers.xml
+@description: GNOME and MATE background registry declaring the OrdnanceOS EmComm Reference wallpaper and the three proprietary low-glare tactical theme wallpapers.
+@andMore: Part of packages/ordnance-core (OrdnanceOS). Installed to /usr/share/gnome-background-properties/ so GNOME Settings and MATE Appearance expose all bundled OrdnanceOS wallpapers offline. GPLv3.
+==========================================
+-->
+<!-- @brief Root wallpaper catalog validated against gnome-wp-list.dtd. -->
 <wallpapers>
+  <!-- @brief Default OrdnanceOS EmComm Reference wallpaper (matte charcoal #0d0f0c). -->
   <wallpaper deleted="false">
     <name>OrdnanceOS EmComm Reference</name>
     <filename>/usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png</filename>
@@ -10,6 +21,7 @@
     <pcolor>#0d0f0c</pcolor>
     <scolor>#0d0f0c</scolor>
   </wallpaper>
+  <!-- @brief Red-Shift EmComm night-watch wallpaper (obsidian-charcoal #0c0809, preserves dark adaptation). -->
   <wallpaper deleted="false">
     <name>OrdnanceOS — Red-Shift EmComm</name>
     <filename>/usr/share/backgrounds/ordnanceos/ordnance-theme-redshift.png</filename>
@@ -19,6 +31,7 @@
     <pcolor>#0c0809</pcolor>
     <scolor>#0c0809</scolor>
   </wallpaper>
+  <!-- @brief Woodland Ranger field deployment wallpaper (dark forest charcoal #0d110c). -->
   <wallpaper deleted="false">
     <name>OrdnanceOS — Woodland Ranger</name>
     <filename>/usr/share/backgrounds/ordnanceos/ordnance-theme-woodland.png</filename>
@@ -28,6 +41,7 @@
     <pcolor>#0d110c</pcolor>
     <scolor>#0d110c</scolor>
   </wallpaper>
+  <!-- @brief Slate Signal RF/packet/mesh monitoring wallpaper (deep slate-graphite #0e1216). -->
   <wallpaper deleted="false">
     <name>OrdnanceOS — Slate Signal</name>
     <filename>/usr/share/backgrounds/ordnanceos/ordnance-theme-slate.png</filename>

@@ -1,5 +1,10 @@
-// ordnance-ctl — CLI client for OrdnanceBus (ordnanced)
-// License: GPLv3
+//==========================================
+// @author: John S. Durham
+// @date: 2026-12-09
+// @file: ordnance-ctl.cpp
+// @description: Command-line client utility for interacting with the OrdnanceBus ZeroMQ UDS broker (ordnanced), managing EMCON state, streaming bus topics, publishing events, arming panic erasure, and invoking desktop theme switches.
+// @andMore: Part of packages/ordnance-core (OrdnanceOS). Communicates over ipc:///run/ordnance/{ingress.sock,egress.sock,ctl.sock} using schema v1 2-frame multipart messages and HWM=1000. Offline-first, GPLv3.
+//==========================================
 
 #include "ordnance_common.hpp"
 
@@ -14,12 +19,21 @@ namespace {
 
 using namespace ordnance;
 
+/** @brief Async-signal-safe flag set by `SIGINT`/`SIGTERM` to exit `monitor` cleanly. */
 volatile std::sig_atomic_t g_stop = 0;
 
+/**
+ * @brief Signal handler setting `g_stop` to interrupt blocking monitor loops.
+ * @param sig POSIX signal number (unused).
+ */
 void on_sig(int) {
     g_stop = 1;
 }
 
+/**
+ * @brief Print command-line usage summary and supported subcommands to stderr.
+ * @param prog Executable name (`argv[0]`).
+ */
 void usage(const char* prog) {
     std::cerr
         << "Usage: " << prog << " [--ipc-dir DIR] <command> [args]\n\n"
@@ -33,6 +47,16 @@ void usage(const char* prog) {
         << "  theme <list|status|apply <theme-id>>            Manage proprietary low-glare desktop themes\n";
 }
 
+/**
+ * @brief Send a single synchronous JSON-RPC request to `ordnanced` over `ctl.sock` (`ZMQ_REQ`).
+ * @param ipc_dir Runtime UDS directory containing `ctl.sock`.
+ * @param request JSON command object (must contain `"cmd"`).
+ * @param out_reply Output parameter populated with the parsed JSON reply object on success.
+ * @param timeout_ms Send and receive timeout in milliseconds (default `3000`).
+ * @return `0` if RPC succeeded and `out_reply["ok"] == true`; `1` on transport, timeout, parse, or daemon error.
+ * @note Configures `HWM=1000`, `ZMQ_LINGER=100ms`, and bounded `ZMQ_SNDTIMEO`/`ZMQ_RCVTIMEO` so CLI
+ *       invocations never hang indefinitely if `ordnanced` is stopped.
+ */
 int send_ctl_rpc(const std::string& ipc_dir, const json& request, json& out_reply, int timeout_ms = 3000) {
     void* ctx = zmq_ctx_new();
     void* req = zmq_socket(ctx, ZMQ_REQ);
@@ -79,6 +103,13 @@ int send_ctl_rpc(const std::string& ipc_dir, const json& request, json& out_repl
     return out_reply.value("ok", false) ? 0 : 1;
 }
 
+/**
+ * @brief Subcommand handler for `ordnance-ctl monitor` — streams 2-frame bus events from `egress.sock`.
+ * @param ipc_dir Runtime UDS directory containing `egress.sock`.
+ * @param args Optional `[prefix]`, `--count N`, and `--timeout-ms MS` arguments.
+ * @return `0` on clean exit or reaching `--count`; `1` if socket connect fails or `--count` was not met before timeout/signal.
+ * @note Outputs one `<topic> <json_envelope>` line per received multipart message and flushes stdout immediately.
+ */
 int cmd_monitor(const std::string& ipc_dir, const std::vector<std::string>& args) {
     std::string prefix;
     int max_count = 0;
@@ -157,6 +188,14 @@ int cmd_monitor(const std::string& ipc_dir, const std::vector<std::string>& args
     return (max_count > 0 && received < max_count) ? 1 : 0;
 }
 
+/**
+ * @brief Subcommand handler for `ordnance-ctl pub` — publishes a schema-v1 2-frame event to `ingress.sock`.
+ * @param ipc_dir Runtime UDS directory containing `ingress.sock`.
+ * @param args `<topic> <json> [--src NAME]`.
+ * @return `0` on publish success, `1` on ZeroMQ connect/send failure, `2` on invalid arguments or malformed JSON.
+ * @note Inserts a 150ms pre-send settle delay and 50ms post-send flush window to accommodate ZeroMQ's
+ *       asynchronous XPUB/XSUB slow-joiner subscription handshake for short-lived CLI publishers.
+ */
 int cmd_pub(const std::string& ipc_dir, const std::vector<std::string>& args) {
     if (args.size() < 2) {
         std::cerr << "error: pub requires <topic> <json>\n";
@@ -205,6 +244,14 @@ int cmd_pub(const std::string& ipc_dir, const std::vector<std::string>& args) {
     return 0;
 }
 
+/**
+ * @brief Subcommand handler for `ordnance-ctl theme` — delegates to `ordnance-theme` and announces changes on OrdnanceBus.
+ * @param ipc_dir Runtime UDS directory checked for `ingress.sock` when broadcasting `ordnance.sys.theme_changed`.
+ * @param args Arguments forwarded verbatim to `ordnance-theme` (`list`, `status`, `apply <theme-id> [...]`).
+ * @return Exit code from `ordnance-theme`, `1` on fork/wait failure, or `2` if no subcommand is provided.
+ * @note On a successful non-dry-run `apply <theme-id>`, publishes `ordnance.sys.theme_changed`
+ *       (`{"theme_id": "<id>"}`) to `ingress.sock` if the broker socket exists.
+ */
 int cmd_theme(const std::string& ipc_dir, const std::vector<std::string>& args) {
     if (args.empty()) {
         std::cerr << "error: theme requires <list|status|apply <theme-id>>\n";
@@ -269,6 +316,12 @@ int cmd_theme(const std::string& ipc_dir, const std::vector<std::string>& args) 
 
 }  // namespace
 
+/**
+ * @brief Entry point for `ordnance-ctl` — parses global flags (`--ipc-dir`) and dispatches subcommands.
+ * @param argc Command-line argument count.
+ * @param argv Command-line argument vector.
+ * @return `0` on success, `1` on runtime/RPC failure, `2` on usage/validation error.
+ */
 int main(int argc, char* argv[]) {
     std::string ipc_dir = kDefaultIpcDir;
     int idx = 1;

@@ -1,3 +1,14 @@
 #!/usr/bin/make -f
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: rules
+# @description: Minimal Debian debhelper rules file for the ordnance-comms-meta dependency metapackage.
+# @andMore: OrdnanceOS (packages/ordnance-comms-meta/debian/rules); packages pure Depends/Recommends relationships for RF, Hamlib, digital modes, mesh, and offline comms tools with no compiled artifacts; GPL-3.0-or-later.
+#==========================================
+
+# @brief Catch-all debhelper target for packaging the `ordnance-comms-meta` metapackage.
+# @note No upstream build steps are required; package metadata lives in `debian/control`.
+# @warning The `dh $@` recipe line MUST remain indented with a real literal TAB character.
 %:
 	dh $@

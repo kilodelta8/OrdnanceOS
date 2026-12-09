@@ -1,7 +1,20 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: pyproject.toml
+# @description: PEP 517/621 build and packaging metadata for the ordnance-packs Python package.
+# @andMore: OrdnanceOS (packages/ordnance-packs/pyproject.toml); stdlib-only runtime (Python >=3.11 with tomllib, hashlib, urllib.request) for offline-first Debian/pybuild packaging of Tier 0/1/2 knowledge and map pack management; GPL-3.0-or-later.
+#==========================================
+
+# @brief Build backend configuration using setuptools for offline Debian/pybuild packaging.
+# @note Zero external runtime dependencies are declared so `ordnance-packs` operates on
+#       air-gapped systems with only the Python >=3.11 standard library.
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
+# @brief Core project metadata for the OrdnanceOS Tiered Offline Data System.
+# @warning Requires Python >=3.11 for stdlib `tomllib` manifest and catalog override parsing.
 [project]
 name = "ordnance-packs"
 version = "0.1.0"
@@ -10,8 +23,10 @@ license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.11"
 authors = [{ name = "OrdnanceOS Contributors" }]
 
+# @brief Console script entrypoint exposing the `ordnance-packs` CLI in `/usr/bin`.
 [project.scripts]
 ordnance-packs = "ordnance_packs.cli:main"
 
+# @brief Setuptools package discovery scope limited to `ordnance_packs*`.
 [tool.setuptools.packages.find]
 include = ["ordnance_packs*"]

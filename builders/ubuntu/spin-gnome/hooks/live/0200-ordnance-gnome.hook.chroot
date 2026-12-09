@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
-# GNOME spin hook: disable telemetry/connectivity checks, apply EmComm wallpaper, and compile GLib schemas.
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: 0200-ordnance-gnome.hook.chroot
+# @description: Live-build chroot hook (priority 0200) for the OrdnanceOS GNOME spin that locks down GNOME privacy/location telemetry, enforces dark mode and the lossless PNG EmComm wallpaper, and compiles GLib/dconf databases.
+# @andMore: Runs AFTER 0100-ordnance-common.hook.chroot and after ordnance-core installs 99_ordnanceos-wallpaper.gschema.override. Must invoke glib-compile-schemas and dconf update so live-session defaults take effect on first boot. Licensed under GNU GPLv3.
+#==========================================
 set -euo pipefail
 
+# @brief Write GNOME dconf local database defaults disabling telemetry/location and pinning EmComm wallpaper.
+# @note Sets both picture-uri and picture-uri-dark alongside solid #0d0f0c fallback matte for scaled display modes.
 mkdir -p /etc/dconf/db/local.d
 cat <<'EOF' > /etc/dconf/db/local.d/00-ordnance-gnome
 [org/gnome/desktop/privacy]
@@ -28,6 +36,8 @@ picture-options='scaled'
 primary-color='#0d0f0c'
 EOF
 
+# @brief Recompile GLib GSettings schemas (activating 99_ordnanceos-wallpaper.gschema.override) and rebuild dconf binary db.
+# @warning Order-sensitive: must run after all GNOME packages and ordnance-core have unpacked into /usr/share/glib-2.0/schemas.
 if command -v glib-compile-schemas >/dev/null 2>&1 && [[ -d /usr/share/glib-2.0/schemas ]]; then
   glib-compile-schemas /usr/share/glib-2.0/schemas || true
 fi

@@ -1,8 +1,23 @@
 #!/usr/bin/env python3
-"""Executable wrapper for OrdnanceOS Control Center."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-control-center
+# @description: Executable CLI/GUI entrypoint wrapper for the standalone OrdnanceOS Control Center GTK4/Libadwaita application.
+# @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); delegates to ordnance_control_center.app.main() for 7-tab offline station management and --check headless validation; GPLv3.
+#==========================================
+"""Executable wrapper for OrdnanceOS Control Center.
+
+@brief Thin launcher script installed into PATH to invoke the standalone
+       OrdnanceOS Control Center GTK4/Libadwaita application.
+@note Supports headless validation via `--check` as well as full GUI launch
+      across GNOME, MATE, and Raspberry Pi touchscreens without forking
+      upstream desktop settings daemons.
+"""
 
 import sys
 from ordnance_control_center.app import main
 
 if __name__ == "__main__":
+    # Forward the integer exit code returned by the GTK application or --check mode.
     sys.exit(main())

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# tests/verify_all.sh — End-to-End Verification Suite for OrdnanceOS Native Ecosystem
-# Verifies all 6 Pillars:
-#   1. C++20 compilation of ordnanced, ordnance-ctl, and KiloCW bus_client (-Wall -Wextra -Werror)
-#   2. Live ZeroMQ UDS pub/sub round-trip (ordnance-ctl pub -> ordnance-ctl monitor)
-#   3. Atomic EMCON persistence & RPC (silent -> emcon.state + GET_EMCON -> normal)
-#   4. Offline Kiwix Doctrine HTML/ZIM build pipeline (build_doctrine_zim.py)
-#   5. Cryptographic panic erasure pre-flight & dry-run (ordnance-panic.sh --dry-run)
-#   6. Python test suites (ordnance-cli, ordnance-packs, ordnance-control-center, OrdnanceMesh)
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: verify_all.sh
+# @description: Comprehensive end-to-end verification suite validating OrdnanceOS native C++20 builds, live ZeroMQ UDS pub/sub and atomic EMCON persistence, offline Kiwix ZIM generation, cryptographic panic dry-run, Python test suites, lossless branding/themes/GSettings, and zero-tracker GitHub Pages portal invariants.
+# @andMore: Invoked by `make verify` and CI workflows (build-packages.yml, release-spins.yml). Cleans up ephemeral ordnanced processes and temporary directories via EXIT trap; exits non-zero if any verification gate fails. Licensed under GNU GPLv3.
+#==========================================
 set -euo pipefail
 
+# @brief Initialize isolated scratch directory, daemon PID tracking, and test counters.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP_DIR="$(mktemp -d)"
 DAEMON_PID=""
@@ -18,6 +18,7 @@ FAIL_COUNT=0
 SKIP_COUNT=0
 SUMMARY=()
 
+# @brief EXIT trap handler that terminates any ephemeral test ordnanced process and removes TMP_DIR.
 cleanup() {
   if [[ -n "$DAEMON_PID" ]] && kill -0 "$DAEMON_PID" 2>/dev/null; then
     kill "$DAEMON_PID" 2>/dev/null || true
@@ -27,18 +28,24 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# @brief Record a passing verification gate and append it to SUMMARY.
+# @param $1 Human-readable verification check description.
 record_pass() {
   PASS_COUNT=$((PASS_COUNT + 1))
   SUMMARY+=("PASS  | $1")
   printf '[PASS] %s\n' "$1"
 }
 
+# @brief Record a failing verification gate and append it to SUMMARY.
+# @param $1 Human-readable verification check description.
 record_fail() {
   FAIL_COUNT=$((FAIL_COUNT + 1))
   SUMMARY+=("FAIL  | $1")
   printf '[FAIL] %s\n' "$1" >&2
 }
 
+# @brief Record a skipped verification gate (e.g., optional host library absent) and append it to SUMMARY.
+# @param $1 Human-readable verification check description and skip reason.
 record_skip() {
   SKIP_COUNT=$((SKIP_COUNT + 1))
   SUMMARY+=("SKIP  | $1")
@@ -50,7 +57,8 @@ echo " OrdnanceOS End-to-End Verification Suite (tests/verify_all.sh)"
 echo "========================================================================"
 
 # ----------------------------------------------------------------------------
-# Check 1: Compile ordnanced, ordnance-ctl & KiloCW bus_client (-Wall -Wextra -Werror)
+# @brief Gate 1: Strict C++20 (-Wall -Wextra -Werror) compilation of ordnanced, ordnance-ctl, and KiloCW bus_client.
+# @note Falls back to verifying ENABLE_ORDNANCE_BUS=OFF compilation when libzmq or nlohmann-json is absent on host.
 # ----------------------------------------------------------------------------
 HAS_ZMQ=0
 HAS_NLOHMANN=0
@@ -94,7 +102,8 @@ else
 fi
 
 # ----------------------------------------------------------------------------
-# Check 2 & 3: Live Pub/Sub Round-Trip & Atomic EMCON Persistence
+# @brief Gates 2 & 3: Live ZeroMQ UDS pub/sub round-trip and atomic EMCON persistence/RPC transitions.
+# @note Runs ordnanced with --no-rfkill inside an isolated temporary IPC directory.
 # ----------------------------------------------------------------------------
 if [[ -x "${BIN_DIR}/ordnanced" && -x "${BIN_DIR}/ordnance-ctl" ]]; then
   IPC_DIR="${TMP_DIR}/run-ordnance"
@@ -146,7 +155,7 @@ if [[ -x "${BIN_DIR}/ordnanced" && -x "${BIN_DIR}/ordnance-ctl" ]]; then
 fi
 
 # ----------------------------------------------------------------------------
-# Check 4: Offline Kiwix Doctrine Build Pipeline (build_doctrine_zim.py)
+# @brief Gate 4: Offline Kiwix Field Doctrine HTML/ZIM generation and zero-CDN assertion.
 # ----------------------------------------------------------------------------
 DOC_HTML="${TMP_DIR}/doctrine-html"
 DOC_ZIM="${TMP_DIR}/ordnance-doctrine.zim"
@@ -166,7 +175,8 @@ else
 fi
 
 # ----------------------------------------------------------------------------
-# Check 5: Cryptographic Erasure Pre-Flight & Dry-Run (ordnance-panic.sh)
+# @brief Gate 5: Cryptographic panic erasure pre-flight (--dry-run) and security shell syntax checks.
+# @warning Never executes live luksErase; targets a synthetic device path with --dry-run.
 # ----------------------------------------------------------------------------
 PANIC_LOG="${TMP_DIR}/panic.log"
 PANIC_IPC="${TMP_DIR}/run-ordnance"
@@ -191,7 +201,7 @@ else
 fi
 
 # ----------------------------------------------------------------------------
-# Check 6: Python Test Suites (ordnance-cli, ordnance-packs, Control Center, OrdnanceMesh)
+# @brief Gate 6: Python unittest suites for ordnance-cli, ordnance-packs, Control Center, and OrdnanceMesh.
 # ----------------------------------------------------------------------------
 if (cd "$REPO_ROOT" && make test >/dev/null) && \
    PYTHONPATH="${REPO_ROOT}/clients/ordnancemesh/bridge" \
@@ -202,7 +212,7 @@ else
 fi
 
 # ----------------------------------------------------------------------------
-# Check 7: Vector Branding, Lossless PNG Wallpapers, Themes, XML & GSettings
+# @brief Gate 7: Lossless PNG wallpapers, hicolor icons, proprietary low-glare themes, XML/SVG lint, and GSettings schema dry-run.
 # ----------------------------------------------------------------------------
 if python3 -c "
 import tomllib
@@ -287,16 +297,18 @@ else
 fi
 
 # ----------------------------------------------------------------------------
-# Check 8: GitHub Pages Static Site & Zero-Tracker Verification
+# @brief Gate 8: GitHub Pages static site asset presence, dynamic release resolver, no static 404 latest/download URLs, and zero-tracker/zero-CDN enforcement.
 # ----------------------------------------------------------------------------
 if [[ -f "${REPO_ROOT}/site/index.html" && -f "${REPO_ROOT}/site/style.css" && \
+      -f "${REPO_ROOT}/site/releases.js" && \
       -f "${REPO_ROOT}/site/assets/ordnance-logo.svg" && -f "${REPO_ROOT}/site/assets/ordnance-icon.svg" ]] && \
    grep -q "ordnanceos-gnome-amd64.iso" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnanceos-mate-amd64.iso" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnanceos-pi5-arm64.img.xz" "${REPO_ROOT}/site/index.html" && \
    grep -q "SHA256SUMS.txt" "${REPO_ROOT}/site/index.html" && \
-   ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' "${REPO_ROOT}/site/index.html" "${REPO_ROOT}/site/style.css"; then
-  record_pass "GitHub Pages site/: download links for all 3 spins + SHA256SUMS.txt, embedded SVGs & zero trackers"
+   ! grep -q "releases/latest/download/" "${REPO_ROOT}/site/index.html" && \
+   ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' "${REPO_ROOT}/site/index.html" "${REPO_ROOT}/site/style.css" "${REPO_ROOT}/site/releases.js"; then
+  record_pass "GitHub Pages site/: dynamic release resolver (no static 404 links), all 3 spins + SHA256SUMS.txt, embedded SVGs & zero trackers"
 else
   record_fail "GitHub Pages site/ validation failed"
 fi

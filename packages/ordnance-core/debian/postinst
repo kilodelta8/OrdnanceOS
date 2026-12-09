@@ -1,9 +1,20 @@
 #!/bin/sh
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: postinst
+# @description: Debian post-installation maintainer script for ordnance-core configuring the ordnanced system account, directory hierarchy, strict config/key permissions, udev rules, systemd units, GSettings schemas, and Plymouth default bootsplash.
+# @andMore: Part of packages/ordnance-core/debian (OrdnanceOS). Enforces 0640 root:ordnance on /etc/ordnance/operator.toml and 0600 root:ordnanced on /etc/ordnance/keys/, enables ordnanced.service and ordnance-emcon-restore.service, and tolerates chroot/container image builds where systemd or udev may be inactive. Offline-first, GPLv3.
+#==========================================
 set -e
 
+# @brief Handle Debian package configuration phase (`$1 = configure`).
+# @param $1 Maintainer script action supplied by dpkg.
+# @note All runtime tool invocations (udevadm, systemctl, glib-compile-schemas, update-alternatives)
+#       are guarded so offline ISO/img chroot builds succeed without failing package installation.
 case "$1" in
     configure)
-        # Create ordnance system group and ordnanced daemon user
+        # @brief Create the `ordnance` IPC group and unprivileged `ordnanced` system user (nologin).
         if ! getent group ordnance >/dev/null 2>&1; then
             addgroup --system ordnance
         fi
@@ -13,10 +24,12 @@ case "$1" in
                 --gecos "OrdnanceBus IPC Daemon" ordnanced
         fi
 
+        # @brief Provision persistent state, config, secret key, and offline ZIM/map directories.
         mkdir -p /var/lib/ordnance /etc/ordnance /etc/ordnance/keys \
             /var/lib/ordnance/offline/zim /var/lib/ordnance/offline/maps /var/lib/ordnance/zim
 
-        # Enforce strict permissions: operator.toml (0640 root:ordnance), keys/ (0600 root:ordnanced)
+        # @brief Enforce strict permissions: operator.toml (0640 root:ordnance), keys/ (0600 root:ordnanced).
+        # @warning Secret key isolation prevents unprivileged clients in the `ordnance` group from reading keys/.
         if [ -f /etc/ordnance/operator.toml ]; then
             chown root:ordnance /etc/ordnance/operator.toml
             chmod 0640 /etc/ordnance/operator.toml
@@ -24,18 +37,25 @@ case "$1" in
         chown root:ordnanced /etc/ordnance/keys
         chmod 0600 /etc/ordnance/keys
 
+        # @brief Reload persistent hardware udev rules and re-trigger tty devices for /dev/ordnance-* symlinks.
         if command -v udevadm >/dev/null 2>&1; then
             udevadm control --reload-rules 2>/dev/null || true
             udevadm trigger --subsystem-match=tty 2>/dev/null || true
         fi
+
+        # @brief Reload systemd and enable OrdnanceBus broker + boot-time EMCON restore service when booted under systemd.
         if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
             systemctl daemon-reload 2>/dev/null || true
             systemctl enable ordnanced.service 2>/dev/null || true
             systemctl enable ordnance-emcon-restore.service 2>/dev/null || true
         fi
+
+        # @brief Recompile GLib GSettings schemas so 99_ordnanceos-wallpaper.gschema.override takes effect.
         if command -v glib-compile-schemas >/dev/null 2>&1 && [ -d /usr/share/glib-2.0/schemas ]; then
             glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
         fi
+
+        # @brief Register and select the OrdnanceOS olive drab Plymouth theme at priority 200.
         if command -v update-alternatives >/dev/null 2>&1 && [ -f /usr/share/plymouth/themes/ordnance/ordnance.plymouth ]; then
             update-alternatives --install \
                 /usr/share/plymouth/themes/default.plymouth default.plymouth \

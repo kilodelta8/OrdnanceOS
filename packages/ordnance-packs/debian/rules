@@ -1,8 +1,23 @@
 #!/usr/bin/make -f
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: rules
+# @description: Debian debhelper build rules for packaging ordnance-packs, Tier 0 core refs, and kiwix-serve.service.
+# @andMore: OrdnanceOS (packages/ordnance-packs/debian/rules); uses pybuild for Python 3 installation and stages baked-in Tier 0 references under /usr/share/ordnance/tier0 plus the kiwix-serve systemd unit; GPL-3.0-or-later.
+#==========================================
+
+# @brief Set the Debian pybuild package name for `ordnance-packs`.
 export PYBUILD_NAME=ordnance-packs
+
+# @brief Catch-all debhelper target delegating standard packaging stages to dh + pybuild.
+# @warning All GNU Make recipe lines MUST preserve leading literal TAB characters.
 %:
 	dh $@ --with python3 --buildsystem=pybuild
 
+# @brief Install Python package plus baked-in Tier 0 offline docs and kiwix-serve systemd unit.
+# @note Staging `/usr/share/ordnance/tier0` allows `PackManager` and `ordnance-apply` to
+#       detect `tier0-core` automatically on every freshly installed OrdnanceOS host.
 override_dh_auto_install:
 	dh_auto_install
 	install -Dm644 tier0/ORDNANCE_FIELD_MANUAL.md \

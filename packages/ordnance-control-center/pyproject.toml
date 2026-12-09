@@ -1,7 +1,19 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: pyproject.toml
+# @description: PEP 517/621 Python build metadata and console entrypoint definition for OrdnanceOS Control Center.
+# @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); built offline via Debian pybuild/setuptools; exposes `ordnance-control-center` script; GPL-3.0-or-later.
+#==========================================
+
+# @brief Build backend configuration using standard setuptools for Debian pybuild compatibility.
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
+# @brief Package distribution metadata for the standalone 7-tab GTK4/Libadwaita settings application.
+# @note Runtime dependencies (PyGObject/GTK4/Libadwaita, ordnance-cli, ordnance-packs, pyzmq)
+#       are declared in debian/control to support 100% offline Debian packaging.
 [project]
 name = "ordnance-control-center"
 version = "0.1.0"
@@ -10,8 +22,10 @@ license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.11"
 authors = [{ name = "OrdnanceOS Contributors" }]
 
+# @brief Installed executable entrypoint launching the Control Center GUI or `--check` validator.
 [project.scripts]
 ordnance-control-center = "ordnance_control_center.app:main"
 
+# @brief Restrict setuptools package discovery strictly to the ordnance_control_center namespace.
 [tool.setuptools.packages.find]
 include = ["ordnance_control_center*"]

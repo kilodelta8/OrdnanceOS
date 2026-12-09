@@ -1,6 +1,12 @@
-# OrdnanceOS Starter Profile: Raspberry Pi 4/5 Headless Mesh + TAK Relay
-# Apply with: sudo ordnance-apply profiles/pi-headless-relay.Ordnancefile
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: pi-headless-relay.Ordnancefile
+# @description: Declarative OrdnanceOS starter profile (TOML) for a solar/battery Raspberry Pi 4/5 headless field node running OpenTAKServer, OrdnanceMesh dual-radio bridge, Reticulum transport, and LAN Kiwix.
+# @andMore: Target spin: pi. Applied automatically as initial baseline in pi-gen stage-ordnance/02-headless-services/00-run.sh (`ordnance-apply --no-restart`). Disables Bluetooth and sets survival power profile for off-grid endurance. Licensed under GNU GPLv3.
+#==========================================
 
+# @brief Profile metadata and Ordnancefile schema compatibility version.
 [meta]
 schema_version = 1
 profile_name = "pi-headless-relay"
@@ -8,6 +14,8 @@ description = "Solar/battery Raspberry Pi node running OpenTAKServer, OrdnanceMe
 author = "OrdnanceOS"
 target_spin = "pi"
 
+# @brief Fixed relay station identity (SSID-10) and Maidenhead grid square.
+# @warning Replace placeholder callsign N0CALL prior to amateur band operation.
 [identity]
 callsign = "N0CALL"
 operator_name = "Ordnance Relay"
@@ -18,6 +26,7 @@ itu_zone = 8
 cq_zone = 4
 winlink_password = ""
 
+# @brief Power-conscious relay posture: Bluetooth disabled, survival CPU governor enabled, Wi-Fi/LoRa active.
 [emcon]
 mode = "normal"
 kill_wifi = false
@@ -27,6 +36,7 @@ power_profile = "survival"
 night_vision = false
 night_vision_intensity = 0.6
 
+# @brief Persistent GPS + PPS refclock binding broadcasting network time/location to attached field clients.
 [hardware.gps]
 enabled = true
 device = "/dev/ordnance-gps"
@@ -35,6 +45,7 @@ usb_serial = ""
 pps_device = "/dev/pps0"
 listen_network = true
 
+# @brief HF/VHF transceiver CAT disabled by default on dedicated mesh/TAK relay nodes.
 [hardware.radio]
 enabled = false
 rig_model_id = 1
@@ -52,6 +63,7 @@ aprs_enabled = false
 aprs_frequency_mhz = 144.39
 aprs_beacon_comment = "OrdnanceOS Pi Relay"
 
+# @brief Dual-radio Meshtastic ROUTER_CLIENT + MeshCore bridge forwarding LoRa packets across networks.
 [mesh.meshtastic]
 enabled = true
 device = "/dev/ordnance-mesh"
@@ -67,6 +79,7 @@ meshcore_device = "/dev/ordnance-meshcore"
 meshcore_channel_key = ""
 bridge_enabled = true
 
+# @brief Reticulum transport router forwarding encrypted RNS packets over LoRa RNode.
 [mesh.reticulum]
 enabled = true
 enable_transport = true
@@ -80,6 +93,7 @@ rnode_coding_rate = 5
 tcp_interfaces = []
 identity_key = ""
 
+# @brief Local OpenTAKServer and CoT bridge serving tactical situational awareness on 10.88.0.1.
 [tak]
 enabled = true
 server_mode = "local"
@@ -95,6 +109,7 @@ api_token = ""
 enrollment_password = ""
 ca_passphrase = ""
 
+# @brief LAN-accessible offline Kiwix knowledge packs, regional OSM maps, and EAS/SAME monitoring.
 [offline]
 kiwix_enabled = true
 kiwix_port = 8088

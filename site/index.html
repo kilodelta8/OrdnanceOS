@@ -1,4 +1,11 @@
 <!DOCTYPE html>
+<!--==========================================
+ @author: John S. Durham
+ @date: 2026-12-09
+ @file: index.html
+ @description: Static zero-telemetry GitHub Pages portal for OrdnanceOS providing download links for all three release spins (GNOME, MATE, Pi 5 ARM64), SHA-256 verification and flashing instructions, Three Pillars overview, and Ordnancefile quickstart.
+ @andMore: Enforces strict zero-tracker and zero-external-CDN invariants verified by tests/verify_all.sh and .github/workflows/deploy-pages.yml. Uses only local SVG branding assets and system fonts. Licensed under GNU GPLv3.
+==========================================-->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -9,6 +16,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- @brief Sticky primary navigation bar with embedded local SVG brand icon and anchor links. -->
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand-link" href="#top">
@@ -17,6 +25,7 @@
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#downloads">Downloads</a>
+        <a href="#install-deb">Install .deb</a>
         <a href="#flashing">Verify &amp; Flash</a>
         <a href="#pillars">Three Pillars</a>
         <a href="#quickstart">Ordnancefile &amp; Packs</a>
@@ -25,6 +34,7 @@
     </div>
   </header>
 
+  <!-- @brief Hero banner presenting official vector logo, GPLv3 zero-telemetry status, and primary CTAs. -->
   <section id="top" class="hero">
     <div class="container">
       <img class="hero-logo" src="assets/ordnance-logo.svg" alt="OrdnanceOS — Preparedness, Survival, Comms" />
@@ -36,13 +46,16 @@
         workstations, and Raspberry Pi 5 nodes.
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#downloads">Download Latest Spins</a>
-        <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest">GitHub Releases</a>
+        <a class="btn btn-primary" href="#downloads">Download Spins</a>
+        <a class="btn btn-secondary" href="#install-deb">Install .deb Packages</a>
+        <a id="hero-releases-btn" class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS/releases">GitHub Releases</a>
         <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS">Source Repository</a>
       </div>
     </div>
   </section>
 
+  <!-- @brief Official Release Spins download matrix covering GNOME ISO, MATE ISO, Pi 5 ARM64 image, and unified SHA256SUMS.txt. -->
+  <!-- @note Direct release asset filenames are checked by tests/verify_all.sh Check 8. -->
   <section id="downloads" class="block">
     <div class="container">
       <div class="section-eyebrow">Official Release Spins</div>
@@ -52,6 +65,14 @@
         <code>ordnance-cli</code>, <code>ordnance-packs</code>, <code>ordnance-doctrine</code>,
         <code>ordnance-security</code>, <code>ordnance-control-center</code>, and <code>ordnance-comms-meta</code>).
       </p>
+
+      <!-- @brief Live release resolution status banner updated dynamically by site/releases.js (safe fallback without JS). -->
+      <div id="release-status-banner" class="release-banner status-pending" role="status" aria-live="polite">
+        <span id="release-status-badge" class="status-pill">Spin ISO/IMG build pending — source &amp; .deb packages available now</span>
+        <p id="release-status-detail">
+          Checking GitHub Releases for live <code>.iso</code> / <code>.img.xz</code> assets. Buttons never route to broken 404 URLs.
+        </p>
+      </div>
 
       <div class="grid-3">
         <article class="card">
@@ -63,8 +84,9 @@
             <li>7-tab GTK4/Libadwaita Control Center &amp; EmComm reference desktop</li>
             <li>Full RF, SDR, Kiwix, OSM maps, TAK &amp; LUKS2 security stack</li>
           </ul>
+          <div class="asset-meta" data-asset-meta="ordnanceos-gnome-amd64.iso">Build pending — view Releases or build locally below</div>
           <div class="card-footer">
-            <a class="btn btn-primary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest/download/ordnanceos-gnome-amd64.iso">Download GNOME ISO</a>
+            <a class="btn btn-primary" data-asset="ordnanceos-gnome-amd64.iso" href="https://github.com/kilodelta8/OrdnanceOS/releases">View Releases &amp; Build Artifacts</a>
           </div>
         </article>
 
@@ -77,8 +99,9 @@
             <li>Classic low-overhead MATE desktop with EmComm reference wallpaper</li>
             <li>Identical <code>Ordnancefile</code>, <code>ordnanced</code>, and radio/mesh tools</li>
           </ul>
+          <div class="asset-meta" data-asset-meta="ordnanceos-mate-amd64.iso">Build pending — view Releases or build locally below</div>
           <div class="card-footer">
-            <a class="btn btn-primary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest/download/ordnanceos-mate-amd64.iso">Download MATE ISO</a>
+            <a class="btn btn-primary" data-asset="ordnanceos-mate-amd64.iso" href="https://github.com/kilodelta8/OrdnanceOS/releases">View Releases &amp; Build Artifacts</a>
           </div>
         </article>
 
@@ -91,18 +114,46 @@
             <li>Persistent <code>/dev/ordnance-{rig,keyer,mesh,gps}</code> udev bindings</li>
             <li>Ready for SD card or NVMe boot with <code>pcmanfm</code> EmComm desktop</li>
           </ul>
+          <div class="asset-meta" data-asset-meta="ordnanceos-pi5-arm64.img.xz">Build pending — view Releases or build locally below</div>
           <div class="card-footer">
-            <a class="btn btn-primary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest/download/ordnanceos-pi5-arm64.img.xz">Download Pi 5 Image (.img.xz)</a>
+            <a class="btn btn-primary" data-asset="ordnanceos-pi5-arm64.img.xz" href="https://github.com/kilodelta8/OrdnanceOS/releases">View Releases &amp; Build Artifacts</a>
           </div>
         </article>
+      </div>
+
+      <!-- @brief Fallback source archives and local spin-build panel displayed while binary spin images are pending. -->
+      <div id="pending-fallback-panel" class="fallback-panel">
+        <div class="fallback-head">
+          <div>
+            <strong>Source Archives &amp; Local Spin Builders Available Now</strong><br />
+            <span class="muted-note">Download the full repository snapshot or build any spin locally on Ubuntu 24.04 LTS / Docker.</span>
+          </div>
+          <div class="fallback-links">
+            <a id="source-tar-link" class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS/archive/refs/heads/main.tar.gz">Source (.tar.gz)</a>
+            <a id="source-zip-link" class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS/archive/refs/heads/main.zip">Source (.zip)</a>
+            <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS/actions">Build Artifacts (Actions)</a>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head">
+            <span>Build Any Spin Locally from Source (Ubuntu 24.04 LTS host)</span>
+            <button class="copy-btn" type="button" data-copy="cmd-local-spins">Copy</button>
+          </div>
+          <pre id="cmd-local-spins">git clone https://github.com/kilodelta8/OrdnanceOS.git &amp;&amp; cd OrdnanceOS
+make deb-packages        # Build all 7 OrdnanceOS .deb packages into dist/debs/
+make iso-gnome           # Build dist/ordnanceos-gnome-amd64.iso
+make iso-mate            # Build dist/ordnanceos-mate-amd64.iso
+make img-pi5             # Cross-build dist/ordnanceos-pi5-arm64.img.xz via pi-gen</pre>
+        </div>
       </div>
 
       <div class="checksum-bar">
         <div>
           <strong>Always verify SHA-256 checksums before flashing field media.</strong><br />
-          <span style="color: var(--muted); font-size: 0.9rem;">Unified checksum manifest covering all three spins in the latest GitHub Release.</span>
+          <span class="muted-note">Unified checksum manifest covering all three spins &amp; shared <code>.deb</code> packages.</span>
+          <div class="asset-meta" data-asset-meta="SHA256SUMS.txt" hidden></div>
         </div>
-        <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest/download/SHA256SUMS.txt">Download SHA256SUMS.txt</a>
+        <a class="btn btn-secondary" data-asset="SHA256SUMS.txt" href="https://github.com/kilodelta8/OrdnanceOS/releases">View Releases &amp; Checksums</a>
       </div>
 
       <div class="table-wrap">
@@ -144,6 +195,59 @@
     </div>
   </section>
 
+  <!-- @brief Direct .deb package and declarative Ordnancefile install path for existing Ubuntu 24.04 LTS and Raspberry Pi OS ARM64 hosts. -->
+  <section id="install-deb" class="block">
+    <div class="container">
+      <div class="section-eyebrow">Direct Package Installation (No ISO Required)</div>
+      <h2 class="section-heading">Install <code>.deb</code> Packages &amp; Apply an <code>Ordnancefile</code></h2>
+      <p class="section-sub">
+        Already running <strong>Ubuntu 24.04 LTS (amd64)</strong> or <strong>Raspberry Pi OS Bookworm (arm64)</strong>?
+        Build and install <code>ordnance-core</code>, <code>ordnance-cli</code>, <code>ordnance-packs</code>, and
+        <code>ordnance-control-center</code> directly—then provision your station in one command.
+      </p>
+
+      <div class="grid-2">
+        <div class="code-card">
+          <div class="code-head">
+            <span>Option A: Build &amp; Install .deb Stack Locally (Ubuntu 24.04 / Pi OS ARM64)</span>
+            <button class="copy-btn" type="button" data-copy="cmd-deb-install">Copy</button>
+          </div>
+          <pre id="cmd-deb-install"># 1. Install Debian build &amp; ZeroMQ dependencies
+sudo apt-get update &amp;&amp; sudo apt-get install -y \
+  build-essential cmake pkg-config libzmq3-dev nlohmann-json3-dev \
+  debhelper dh-python pybuild-plugin-pyproject python3-all python3-setuptools python3-wheel dpkg-dev fakeroot
+
+# 2. Clone OrdnanceOS and compile all 7 .deb packages
+git clone https://github.com/kilodelta8/OrdnanceOS.git &amp;&amp; cd OrdnanceOS
+make deb-packages
+
+# 3. Install ordnance-core, ordnance-cli, ordnance-packs &amp; ordnance-control-center
+sudo apt-get install -y ./dist/debs/ordnance-*.deb</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>Option B: Apply a Declarative Ordnancefile Immediately</span>
+            <button class="copy-btn" type="button" data-copy="cmd-deb-apply">Copy</button>
+          </div>
+          <pre id="cmd-deb-apply"># 1. Copy and edit a starter profile (callsign, grid, radio/mesh ports)
+cp profiles/field-portable.Ordnancefile my-field.Ordnancefile
+${EDITOR:-nano} my-field.Ordnancefile
+
+# 2. Preview exact system changes without modifying disk
+ordnance-apply --dry-run --diff my-field.Ordnancefile
+
+# 3. Apply across gpsd, chrony, udev, radio, mesh, TAK &amp; Kiwix
+sudo ordnance-apply my-field.Ordnancefile
+
+# 4. Launch the 7-tab GTK4 Control Center or check OrdnanceBus status
+ordnance-ctl status &amp;&amp; ordnance-control-center</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- @brief Offline SHA-256 verification and USB / SD / NVMe flashing command reference with clipboard copy buttons. -->
   <section id="flashing" class="block">
     <div class="container">
       <div class="section-eyebrow">Integrity &amp; Media Preparation</div>
@@ -187,6 +291,7 @@ sync</pre>
     </div>
   </section>
 
+  <!-- @brief Architectural summary of OrdnanceOS Three Pillars: Preparedness, Survival, and Comms. -->
   <section id="pillars" class="block">
     <div class="container">
       <div class="section-eyebrow">Core Architecture</div>
@@ -232,6 +337,7 @@ sync</pre>
     </div>
   </section>
 
+  <!-- @brief Declarative Ordnancefile provisioning, tiered offline pack import, and OrdnanceBus CLI quickstart. -->
   <section id="quickstart" class="block">
     <div class="container">
       <div class="section-eyebrow">Declarative Station Provisioning</div>
@@ -277,6 +383,7 @@ ordnance-ctl monitor ordnance.rf.decoded</pre>
     </div>
   </section>
 
+  <!-- @brief Footer noting GNU GPLv3 license, zero-tracker guarantee, and links to upstream sister repositories. -->
   <footer>
     <div class="container">
       <p>
@@ -291,18 +398,7 @@ ordnance-ctl monitor ordnance.rf.decoded</pre>
     </div>
   </footer>
 
-  <script>
-    document.querySelectorAll('.copy-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var el = document.getElementById(btn.getAttribute('data-copy'));
-        if (!el || !navigator.clipboard) return;
-        navigator.clipboard.writeText(el.textContent).then(function () {
-          var orig = btn.textContent;
-          btn.textContent = 'Copied';
-          setTimeout(function () { btn.textContent = orig; }, 1400);
-        });
-      });
-    });
-  </script>
+  <!-- @brief Zero-tracker release resolver & clipboard handler (binds live GitHub Release assets with safe fallback). -->
+  <script src="releases.js" defer></script>
 </body>
 </html>

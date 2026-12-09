@@ -1,4 +1,18 @@
-"""Live diagnostics, Maidenhead calculation, QR generation, and hardware probes for Control Center."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: diagnostics.py
+# @description: Offline station telemetry probes, Maidenhead grid locator conversion, Meshtastic QR generator, and CW keyer hardware checks for OrdnanceOS Control Center.
+# @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); queries local gpsd (127.0.0.1:2947), chronyc, sysfs battery state, and systemd core daemons with zero internet dependency; GPLv3.
+#==========================================
+"""Live diagnostics, Maidenhead calculation, QR generation, and hardware probes for Control Center.
+
+@brief Provides pure-local hardware and service inspection helpers used across the
+       Dashboard, Identity, Radio & Audio, Mesh & TAK, and GPS & Time tabs.
+@note All network/socket probes strictly target local loopback services (`gpsd` on
+      `127.0.0.1:2947`, `chronyc`, `systemctl`, `qrencode`) with short timeouts so
+      the UI remains responsive offline and on non-systemd development hosts.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +25,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+## Canonical tuple of OrdnanceOS core tactical systemd units monitored on the Dashboard tab.
 CORE_DAEMONS: tuple[str, ...] = (
     "gpsd.service",
     "chrony.service",
@@ -26,7 +41,16 @@ CORE_DAEMONS: tuple[str, ...] = (
 
 
 def latlon_to_maidenhead(lat: float, lon: float, *, precision: int = 6) -> str:
-    """Convert WGS84 latitude (-90..90) and longitude (-180..180) to Maidenhead locator."""
+    """Convert WGS84 latitude (-90..90) and longitude (-180..180) to Maidenhead locator.
+
+    @brief Computes a 4-, 6-, or 8-character amateur radio Maidenhead grid square
+           (Field + Square + optional Subsquare + Extended Square) from WGS84 degrees.
+    @param lat Latitude in decimal degrees within `[-90.0, 90.0]`.
+    @param lon Longitude in decimal degrees within `[-180.0, 180.0]`.
+    @param precision Locator character length (`4`, `6`, or `8`; defaults to `6`).
+    @return Formatted Maidenhead locator string (e.g., `'FN31pr'`).
+    @warning Raises `ValueError` if coordinates are out of bounds or `precision` is unsupported.
+    """
     if not (-90.0 <= lat <= 90.0) or not (-180.0 <= lon <= 180.0):
         raise ValueError(f"Coordinates out of range: lat={lat}, lon={lon}")
     if precision not in (4, 6, 8):
@@ -64,7 +88,18 @@ def latlon_to_maidenhead(lat: float, lon: float, *, precision: int = 6) -> str:
 
 
 def query_gpsd_fix(host: str = "127.0.0.1", port: int = 2947, timeout: float = 1.0) -> dict[str, Any]:
-    """Query local gpsd TCP JSON interface for current TPV/SKY fix."""
+    """Query local `gpsd` TCP JSON interface for current TPV/SKY fix.
+
+    @brief Connects to loopback `gpsd`, sends `?WATCH={"enable":true,"json":true};`,
+           and extracts position, altitude, UTC timestamp, satellite count, and
+           derived 6-character Maidenhead grid square.
+    @param host Loopback hostname or IP of `gpsd` (defaults to `'127.0.0.1'`).
+    @param port TCP port of `gpsd` (defaults to `2947`).
+    @param timeout Socket connect/read timeout in seconds.
+    @return Status dictionary containing `connected`, `mode`, `mode_label`, `lat`, `lon`,
+            `alt_m`, `grid_square`, `satellites_used`, `satellites_visible`, `time_utc`,
+            and `error`.
+    """
     status: dict[str, Any] = {
         "connected": False,
         "mode": 0,
@@ -122,7 +157,13 @@ def query_gpsd_fix(host: str = "127.0.0.1", port: int = 2947, timeout: float = 1
 
 
 def query_chrony_status() -> dict[str, Any]:
-    """Read offline chrony time-sync status via `chronyc tracking`."""
+    """Read offline chrony time-sync status via `chronyc tracking`.
+
+    @brief Parses reference clock (e.g., GPS SHM/PPS), stratum, system time offset,
+           and leap status needed for tight-timing digital RF modes (FT8/JS8Call).
+    @return Dict containing `available`, `reference`, `stratum`, `system_time`,
+            `leap_status`, and `raw` output text.
+    """
     info: dict[str, Any] = {
         "available": False,
         "reference": "unsynced",
@@ -154,7 +195,13 @@ def query_chrony_status() -> dict[str, Any]:
 
 
 def query_power_status(*, root: Path = Path("/")) -> dict[str, Any]:
-    """Inspect battery charge level and persisted OrdnanceOS power profile."""
+    """Inspect battery charge level and persisted OrdnanceOS power profile.
+
+    @brief Reads `<root>/var/lib/ordnance/power.state` and queries Linux
+           `/sys/class/power_supply/BAT*` nodes for portable field battery endurance.
+    @param root Alternate root filesystem prefix for chroot/test environments.
+    @return Dict with `power_profile`, `battery_percent` (`int | None`), and `battery_status`.
+    """
     state_file = root / "var/lib/ordnance/power.state"
     profile = state_file.read_text(encoding="utf-8").strip() if state_file.is_file() else "balanced"
 
@@ -181,7 +228,11 @@ def query_power_status(*, root: Path = Path("/")) -> dict[str, Any]:
 
 
 def query_daemon_health(daemons: tuple[str, ...] = CORE_DAEMONS) -> list[dict[str, str]]:
-    """Query systemd active state for OrdnanceOS tactical daemons."""
+    """Query systemd active state for OrdnanceOS tactical daemons.
+
+    @param daemons Tuple of systemd service unit names (defaults to `CORE_DAEMONS`).
+    @return List of dicts with `service` and `state` (`active`, `inactive`, `no-systemd`, etc.).
+    """
     results: list[dict[str, str]] = []
     for svc in daemons:
         state = "unavailable"
@@ -208,7 +259,18 @@ def build_meshtastic_qr_payload(
     region: str,
     modem_preset: str,
 ) -> dict[str, str]:
-    """Generate a shareable Meshtastic channel URI and UTF-8 QR code (via qrencode if installed)."""
+    """Generate a shareable Meshtastic channel URI and UTF-8 QR code (via `qrencode` if installed).
+
+    @brief Encodes channel parameters into a compact URL-safe base64 payload under the
+           `https://meshtastic.org/e/#` scheme and renders an offline UTF-8 QR matrix
+           using local `qrencode` (or a plain text fallback when `qrencode` is absent).
+    @param channel_name Primary Meshtastic channel name.
+    @param channel_psk Pre-shared channel encryption key.
+    @param region LoRa regulatory region identifier (e.g., `US`, `EU_868`).
+    @param modem_preset LoRa modem preset (e.g., `LONG_FAST`).
+    @return Dict containing `uri` and `qr_text`.
+    @note Runs 100% locally; never transmits channel PSKs over any network.
+    """
     # Compact JSON-encoded channel descriptor wrapped in URL-safe base64 for field sharing
     descriptor = json.dumps(
         {
@@ -244,7 +306,16 @@ def build_meshtastic_qr_payload(
 
 
 def run_cw_keyer_test(device: str, wpm: int, callsign: str) -> dict[str, Any]:
-    """Verify CW keyer device presence/permissions and report test transmission status."""
+    """Verify CW keyer device presence/permissions and report test transmission status.
+
+    @brief Checks that the configured `/dev/ordnance-keyer` (or serial node) exists and
+           is writable by the operator (e.g., via `dialout` group membership) without
+           forcing an unintended RF transmission when hardware is absent.
+    @param device Serial device or udev symlink path for KiloCW/WinKeyer.
+    @param wpm Configured Morse keying speed in words per minute.
+    @param callsign Operator callsign formatted into the standard `VVV DE <CALL> TEST` probe.
+    @return Dict containing `ok`, `device`, `wpm`, `message`, and human-readable `detail`.
+    """
     dev_path = Path(device)
     msg = f"VVV DE {callsign.upper()} TEST"
     if not dev_path.exists():

@@ -1,6 +1,12 @@
-# OrdnanceOS Starter Profile: EMCON Silent / Receive-Only Night Ops
-# Apply with: sudo ordnance-apply profiles/emcon-silent.Ordnancefile
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: emcon-silent.Ordnancefile
+# @description: Declarative OrdnanceOS starter profile (TOML) enforcing strict EMCON radio silence, receive-only monitoring, survival battery tuning, and red-light night-vision display posture.
+# @andMore: Target spin: any (GNOME, MATE, or Pi). Applies via `sudo ordnance-apply profiles/emcon-silent.Ordnancefile`. Disables Wi-Fi, Bluetooth, RF TX, mesh TX, and TAK while retaining local Kiwix, passive GPS, and EAS/SAME reception. Licensed under GNU GPLv3.
+#==========================================
 
+# @brief Profile metadata and Ordnancefile schema compatibility version.
 [meta]
 schema_version = 1
 profile_name = "emcon-silent"
@@ -8,6 +14,7 @@ description = "Strict radio silence (Wi-Fi/BT/RF TX killed), survival battery pr
 author = "OrdnanceOS"
 target_spin = "any"
 
+# @brief Receive-only watch station identity metadata.
 [identity]
 callsign = "N0CALL"
 operator_name = "Silent Watch"
@@ -18,6 +25,8 @@ itu_zone = 8
 cq_zone = 4
 winlink_password = ""
 
+# @brief Strict SILENT EMCON posture: kills Wi-Fi/BT via rfkill, inhibits all RF TX, enables red-light night vision and survival power profile.
+# @warning Persisted across reboots by ordnance-emcon-restore.service until explicitly transitioned back to normal.
 [emcon]
 mode = "silent"
 kill_wifi = true
@@ -27,6 +36,7 @@ power_profile = "survival"
 night_vision = true
 night_vision_intensity = 0.45
 
+# @brief Passive local-only GPS receiver binding (no network listener exposed).
 [hardware.gps]
 enabled = true
 device = "/dev/ordnance-gps"
@@ -35,6 +45,7 @@ usb_serial = ""
 pps_device = ""
 listen_network = false
 
+# @brief Transceiver CAT/APRS transmission explicitly disabled under EMCON silent posture.
 [hardware.radio]
 enabled = false
 rig_model_id = 1
@@ -52,6 +63,7 @@ aprs_enabled = false
 aprs_frequency_mhz = 144.39
 aprs_beacon_comment = ""
 
+# @brief Meshtastic muted and disabled (role = CLIENT_MUTE, enabled = false) to guarantee zero LoRa RF emission.
 [mesh.meshtastic]
 enabled = false
 device = "/dev/ordnance-mesh"
@@ -67,6 +79,7 @@ meshcore_device = "/dev/ordnance-meshcore"
 meshcore_channel_key = ""
 bridge_enabled = false
 
+# @brief Reticulum transport disabled under radio silence.
 [mesh.reticulum]
 enabled = false
 enable_transport = false
@@ -80,6 +93,7 @@ rnode_coding_rate = 5
 tcp_interfaces = []
 identity_key = ""
 
+# @brief TAK client/server networking disabled and bound only to loopback.
 [tak]
 enabled = false
 server_mode = "client"
@@ -95,6 +109,8 @@ api_token = ""
 enrollment_password = ""
 ca_passphrase = ""
 
+# @brief Localhost-only offline Kiwix knowledge packs and passive NOAA/EAS alert monitoring.
+# @note serve_kiwix_on_lan = false ensures zero LAN listeners are exposed during silent watch.
 [offline]
 kiwix_enabled = true
 kiwix_port = 8088

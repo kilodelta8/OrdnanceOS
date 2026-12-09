@@ -1,33 +1,48 @@
-# OrdnanceOS Plymouth Bootsplash Script
-# Minimalist Olive Drab (#556B2F) on Matte Charcoal (#141812)
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance.script
+# @description: Plymouth bootsplash animation script rendering the scaled OrdnanceOS emblem over a low-glare matte charcoal gradient with centered status text.
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Loaded by /usr/share/plymouth/themes/ordnance/ordnance.plymouth using ImageDir asset ordnance-logo-512.png. Designed for dark/field boot environments with minimal light emission. GPLv3.
+#==========================================
 
+# @brief Configure subtle vertical matte charcoal (#141812 -> #0e110d) low-glare backdrop gradient.
 Window.SetBackgroundTopColor(0.078, 0.094, 0.071);
 Window.SetBackgroundBottomColor(0.055, 0.067, 0.051);
 
+# @brief Load and proportionally scale the 512px OrdnanceOS emblem (capped at 30% viewport width or 320px).
 emblem.image = Image("ordnance-logo-512.png");
 emblem.scale_w = Math.Min(Window.GetWidth() * 0.30, 320);
 emblem.ratio = emblem.scale_w / emblem.image.GetWidth();
 emblem.scaled = emblem.image.Scale(emblem.scale_w, emblem.image.GetHeight() * emblem.ratio);
 
+# @brief Center the emblem horizontally and position it slightly above vertical midpoint (44% height, z=10).
 emblem.sprite = Sprite(emblem.scaled);
 emblem.sprite.SetX(Window.GetWidth() / 2 - emblem.scaled.GetWidth() / 2);
 emblem.sprite.SetY(Window.GetHeight() * 0.44 - emblem.scaled.GetHeight() / 2);
 emblem.sprite.SetZ(10);
 
+# @brief Initialize centered status message sprite positioned below the emblem (78% height + 22px, z=20).
 bar_y = Window.GetHeight() * 0.78;
 message_sprite = Sprite();
 message_sprite.SetPosition(Window.GetWidth() / 2, bar_y + 22, 20);
 
+# @brief Plymouth boot progress hook clamping normalized progress into [0.0, 1.0].
+# @param duration Elapsed boot time in seconds.
+# @param progress Estimated boot completion fraction.
 fun progress_callback(duration, progress) {
     if (progress < 0) progress = 0;
     if (progress > 1) progress = 1;
 }
 
+# @brief Plymouth status message hook rendering centered off-white boot messages.
+# @param text Status text emitted by systemd/initramfs during boot or shutdown.
 fun message_callback(text) {
     img = Image.Text(text, 0.92, 0.93, 0.90);
     message_sprite.SetImage(img);
     message_sprite.SetX(Window.GetWidth() / 2 - img.GetWidth() / 2);
 }
 
+# @brief Register Plymouth lifecycle callbacks.
 Plymouth.SetBootProgressFunction(progress_callback);
 Plymouth.SetMessageFunction(message_callback);

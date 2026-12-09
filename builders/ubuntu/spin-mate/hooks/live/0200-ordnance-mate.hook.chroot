@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
-# MATE spin hook: optimize memory footprint, enable TLP, apply EmComm wallpaper, and compile GLib schemas.
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: 0200-ordnance-mate.hook.chroot
+# @description: Live-build chroot hook (priority 0200) for the OrdnanceOS MATE spin that enables TLP battery optimization, sets the EmComm reference desktop wallpaper via dconf, and compiles GLib schemas.
+# @andMore: Runs AFTER 0100-ordnance-common.hook.chroot and after ordnance-core installs 99_ordnanceos-wallpaper.gschema.override. Tuned for low-RAM, battery-constrained field laptops (ThinkPads, Toughbooks). Licensed under GNU GPLv3.
+#==========================================
 set -euo pipefail
 
+# @brief Enable TLP survival/field power management service for battery-efficient operation.
 systemctl enable tlp.service 2>/dev/null || true
+
+# @brief Write MATE dconf local database pinning the lossless EmComm reference wallpaper.
 mkdir -p /etc/dconf/db/local.d
 cat <<'EOF' > /etc/dconf/db/local.d/00-ordnance-mate
 [org/mate/desktop/background]
@@ -13,6 +22,8 @@ secondary-color='#0d0f0c'
 color-shading-type='solid'
 EOF
 
+# @brief Recompile GLib GSettings schemas (activating 99_ordnanceos-wallpaper.gschema.override) and rebuild dconf binary db.
+# @warning Order-sensitive: must run after ubuntu-mate-core and ordnance-core packages are unpacked.
 if command -v glib-compile-schemas >/dev/null 2>&1 && [[ -d /usr/share/glib-2.0/schemas ]]; then
   glib-compile-schemas /usr/share/glib-2.0/schemas || true
 fi

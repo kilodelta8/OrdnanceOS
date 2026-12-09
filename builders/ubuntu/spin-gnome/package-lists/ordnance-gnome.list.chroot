@@ -1,4 +1,12 @@
-# OrdnanceOS GNOME Spin (x86_64) — Modern laptops, tablets, and field workstations
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-gnome.list.chroot
+# @description: Live-build chroot package manifest for the OrdnanceOS GNOME x86_64 spin targeting modern laptops, rugged tablets, and base stations.
+# @andMore: Layered on top of common/package-lists/ordnance-common.list.chroot by builders/ubuntu/build-spin.sh. Uses ubuntu-desktop-minimal to keep ISO size below GitHub Releases 2 GB limit. Licensed under GNU GPLv3.
+#==========================================
+
+# @brief Minimal GNOME desktop shell, power profile daemon, and NetworkManager applet.
 ubuntu-desktop-minimal
 gnome-tweaks
 power-profiles-daemon

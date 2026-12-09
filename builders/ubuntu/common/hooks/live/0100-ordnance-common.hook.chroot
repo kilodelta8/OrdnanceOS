@@ -1,17 +1,27 @@
 #!/usr/bin/env bash
-# Common live-build chroot hook: zero-telemetry hardening, radio groups, and
-# integration of upstream sister repos (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW).
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: 0100-ordnance-common.hook.chroot
+# @description: Common live-build chroot hook (priority 0100) executed across both GNOME and MATE spins to enforce zero-telemetry hardening, provision the offline Python venv, compile KiloCW with OrdnanceBus, build/fetch OrdnanceDoctrine ZIM, and apply baseline profiles/groups.
+# @andMore: Runs inside the Ubuntu 24.04 live-build chroot BEFORE desktop-specific 0200-ordnance-{gnome,mate}.hook.chroot hooks. Uses non-fatal fallbacks for optional network fetches so offline/air-gapped builds never abort. Licensed under GNU GPLv3.
+#==========================================
 set -euo pipefail
 
+# @brief Phase 1: Purge Ubuntu telemetry, crash-reporting, and popularity-contest packages.
+# @note Enforces OrdnanceOS zero-telemetry invariant before live rootfs sealing.
 echo "[ordnance-hook] Disabling telemetry & cloud reporting packages..."
 apt-get purge -y ubuntu-report popularity-contest apport whoopsie 2>/dev/null || true
 apt-get autoremove -y 2>/dev/null || true
 
+# @brief Phase 2: Load pinned upstream repository URLs, refs, and build flags from /etc/ordnance/ecosystem.env.
 if [[ -f /etc/ordnance/ecosystem.env ]]; then
   # shellcheck disable=SC1091
   source /etc/ordnance/ecosystem.env
 fi
 
+# @brief Phase 3: Provision isolated Python venv (/opt/ordnance/venv) with system-site-packages for mesh & RF stacks.
+# @note Prefers locally staged /opt/ordnance/src/{OrdnanceMesh,OrdnanceComms} over network git+ installs for offline reproducibility.
 echo "[ordnance-hook] Provisioning offline Python venv for OrdnanceMesh, OrdnanceComms, Meshtastic & Reticulum..."
 python3 -m venv --system-site-packages /opt/ordnance/venv
 /opt/ordnance/venv/bin/pip install --no-cache-dir --upgrade pip || true
@@ -31,13 +41,15 @@ elif [[ -n "${ORDNANCECOMMS_REPO:-}" ]]; then
   /opt/ordnance/venv/bin/pip install --no-cache-dir "git+${ORDNANCECOMMS_REPO}@${ORDNANCECOMMS_REF:-main}" 2>/dev/null || true
 fi
 
+# @brief Phase 4: Symlink primary mesh/Reticulum CLI entrypoints into /usr/local/bin for system-wide PATH access.
 for bin in meshtastic rnsd rnstatus rnpath; do
   if [[ -x "/opt/ordnance/venv/bin/${bin}" ]]; then
     ln -sf "/opt/ordnance/venv/bin/${bin}" "/usr/local/bin/${bin}"
   fi
 done
 
-# Build upstream KiloCW with -DENABLE_ORDNANCE_BUS=ON when staged with CMakeLists.txt
+# @brief Phase 5: Compile and install upstream KiloCW with OrdnanceBus IPC enabled (-DENABLE_ORDNANCE_BUS=ON).
+# @note Runs only when KiloCW sources with CMakeLists.txt were staged by build-spin.sh.
 if [[ -f /opt/ordnance/src/KiloCW/CMakeLists.txt ]] && command -v cmake >/dev/null 2>&1; then
   echo "[ordnance-hook] Building KiloCW from sister repo with OrdnanceBus enabled..."
   cmake -S /opt/ordnance/src/KiloCW -B /tmp/build-kilocw ${KILOCW_CMAKE_FLAGS:--DENABLE_ORDNANCE_BUS=ON} || true
@@ -45,7 +57,8 @@ if [[ -f /opt/ordnance/src/KiloCW/CMakeLists.txt ]] && command -v cmake >/dev/nu
   rm -rf /tmp/build-kilocw
 fi
 
-# Provision offline Kiwix Field Doctrine from OrdnanceDoctrine release or staged sources
+# @brief Phase 6: Provision offline Kiwix Field Doctrine archive (/var/lib/ordnance/zim/ordnance-doctrine.zim).
+# @note Attempts release download first; falls back to offline compilation via build_doctrine_zim.py if unreachable.
 mkdir -p /var/lib/ordnance/zim /var/lib/ordnance/offline/zim /var/lib/ordnance/offline/maps
 if [[ -n "${ORDNANCEDOCTRINE_ZIM_URL:-}" ]] && command -v curl >/dev/null 2>&1; then
   echo "[ordnance-hook] Attempting to fetch ordnance-doctrine.zim from OrdnanceDoctrine release..."
@@ -63,12 +76,15 @@ if [[ ! -f /var/lib/ordnance/zim/ordnance-doctrine.zim && -x /usr/lib/ordnance-d
   rm -rf /tmp/doctrine-html
 fi
 
+# @brief Phase 7: Apply baseline field-portable.Ordnancefile (without restarting daemons in chroot) and enable core systemd units.
+# @warning Uses --no-restart because systemd is not PID 1 inside live-build chroot.
 echo "[ordnance-hook] Applying starter profile and enabling OrdnanceOS services..."
 if [[ -f /etc/ordnance/profiles/field-portable.Ordnancefile ]]; then
   ordnance-apply --no-restart /etc/ordnance/profiles/field-portable.Ordnancefile || true
 fi
 systemctl enable ordnanced.service ordnance-kiwix.service 2>/dev/null || true
 
+# @brief Phase 8: Grant new user accounts default membership in radio, serial, audio, video, and ordnance bus groups.
 echo "[ordnance-hook] Adding default user skeleton to ordnance/dialout/plugdev/audio..."
 sed -i 's/^#EXTRA_GROUPS=.*/EXTRA_GROUPS="ordnance dialout plugdev audio video netdev"/' /etc/adduser.conf || true
 sed -i 's/^#ADD_EXTRA_GROUPS=.*/ADD_EXTRA_GROUPS=1/' /etc/adduser.conf || true

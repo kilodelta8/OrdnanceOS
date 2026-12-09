@@ -1,4 +1,17 @@
-/* OrdnanceOS Proprietary Theme: Woodland Ranger (Field Deployment Olive Drab) */
+/*
+==========================================
+@author: John S. Durham
+@date: 2026-12-09
+@file: gtk.css
+@description: GTK3/GTK4 low-glare stylesheet override for the Woodland Ranger OrdnanceOS desktop theme, pairing a dark forest charcoal base with signature olive drab (#556B2F) and mossy sage accents for outdoor field deployment.
+@andMore: Part of packages/ordnance-core/themes/ordnance-woodland-ranger (OrdnanceOS). Default OrdnanceOS theme installed into ~/.config/gtk-{3.0,4.0}/ordnance-theme.css by ordnance-theme. Offline-first, zero telemetry, GPLv3.
+==========================================
+*/
+
+/**
+ * @brief Named GTK color tokens defining the Woodland Ranger default field-deployment palette.
+ * @note Aligns with the OrdnanceOS Plymouth bootsplash olive drab (#556B2F) brand identity.
+ */
 @define-color window_bg_color #0d110c;
 @define-color window_fg_color #e2e6dc;
 @define-color view_bg_color #111710;
@@ -10,14 +23,19 @@
 @define-color accent_fg_color #edf0e8;
 @define-color accent_color #7d9458;
 
+/** @brief Base top-level window and dialog surface styling. */
 window, dialog {
   background-color: #0d110c;
   color: #e2e6dc;
 }
+
+/** @brief Header bar chrome accented with a 2px olive drab bottom divider. */
 headerbar {
   background-color: #10150f;
   border-bottom: 2px solid #556b2f;
 }
+
+/** @brief Primary suggested-action button styling with mossy sage border highlight. */
 button.suggested-action {
   background-color: #556b2f;
   color: #edf0e8;

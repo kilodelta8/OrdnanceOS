@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# scripts/sync-ecosystem.sh — Clone/update pinned OrdnanceOS sister repositories into vendor/
-# (vendor/ is .gitignored so OrdnanceOS never duplicates upstream repo histories).
-# License: GPLv3
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: sync-ecosystem.sh
+# @description: Clones or shallow-updates the four pinned OrdnanceOS upstream sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW) into the .gitignored vendor/ directory.
+# @andMore: Reads repository URLs and refs from ecosystem.env. Supports --offline cache verification for air-gapped build hosts, --only selective sync, and --dry-run planning. Licensed under GNU GPLv3.
+#==========================================
 set -euo pipefail
 
+# @brief Resolve repository paths and default CLI option flags.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="${REPO_ROOT}/ecosystem.env"
 VENDOR_DIR="${REPO_ROOT}/vendor"
@@ -11,6 +16,7 @@ DRY_RUN=0
 OFFLINE=0
 ONLY=""
 
+# @brief Print CLI usage help and supported option flags.
 usage() {
   cat <<'EOF'
 Usage: scripts/sync-ecosystem.sh [options]
@@ -34,9 +40,15 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# @brief Load pinned sister repository URLs and Git refs from ecosystem.env.
 # shellcheck disable=SC1090
 source "$MANIFEST"
 
+# @brief Synchronize or offline-verify a single upstream sister repository into VENDOR_DIR.
+# @param $1 Logical repository name (OrdnanceMesh|OrdnanceComms|OrdnanceDoctrine|KiloCW).
+# @param $2 Upstream Git remote URL.
+# @param $3 Pinned branch, tag, or commit ref.
+# @return 0 on success/skip; 1 if missing in --offline mode or git fetch/clone fails.
 sync_repo() {
   local name="$1"
   local url="$2"

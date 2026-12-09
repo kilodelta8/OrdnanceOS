@@ -1,3 +1,15 @@
+/*==========================================
+ * @author: John S. Durham
+ * @date: 2026-12-09
+ * @file: style.css
+ * @description: Self-contained dark-mode EmComm stylesheet for the OrdnanceOS GitHub Pages static download portal.
+ * @andMore: Enforces the zero-tracker / zero-CDN invariant by relying exclusively on native OS system font stacks (--sans, --mono) and CSS custom properties with no remote @import or font URLs. Licensed under GNU GPLv3.
+ *==========================================*/
+
+/**
+ * @brief OrdnanceOS tactical olive/slate palette tokens and zero-network system font stacks.
+ * @note Matches the low-glare desktop palette (#0d0f0c background, #556b2f olive, #c9a227 amber, #8b1e24 crimson).
+ */
 :root {
   --bg: #0d0f0c;
   --surface: #141812;
@@ -13,6 +25,9 @@
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
+/**
+ * @brief Base document reset, smooth anchor scrolling, and default hyperlink styling.
+ */
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
@@ -26,6 +41,9 @@ body {
 a { color: var(--olive-bright); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
+/**
+ * @brief Sticky top navigation bar and brand link layout.
+ */
 .topbar {
   position: sticky;
   top: 0;
@@ -60,6 +78,9 @@ a:hover { text-decoration: underline; }
 .nav-links a { color: var(--muted); font-weight: 600; }
 .nav-links a:hover { color: var(--text); text-decoration: none; }
 
+/**
+ * @brief Centered container, hero section, GPLv3 WIP badge, and primary/secondary action buttons.
+ */
 .container { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
 
 .hero {
@@ -117,6 +138,9 @@ a:hover { text-decoration: underline; }
 .btn-secondary { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
 .btn-secondary:hover { border-color: var(--olive-bright); text-decoration: none; }
 
+/**
+ * @brief Section blocks, responsive 3-column spin/pillar grids, and card primitives.
+ */
 section.block { padding: 3rem 0; border-bottom: 1px solid var(--border); }
 .section-eyebrow {
   color: var(--olive-bright);
@@ -159,6 +183,73 @@ p.section-sub { margin: 0 0 1.75rem; color: var(--muted); max-width: 760px; }
 .card li { margin: 0.25rem 0; }
 .card-footer { margin-top: auto; padding-top: 0.5rem; display: flex; gap: 0.6rem; flex-wrap: wrap; }
 
+/**
+ * @brief Live release status banner, per-asset metadata line, and pending-build fallback panel.
+ */
+.release-banner {
+  margin-bottom: 1.25rem;
+  padding: 0.95rem 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--amber);
+  border-radius: 6px;
+}
+.release-banner.status-live {
+  border-left-color: var(--olive-bright);
+}
+.release-banner p {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.status-pill {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--amber);
+  color: var(--amber);
+}
+.release-banner.status-live .status-pill {
+  border-color: var(--olive-bright);
+  color: var(--olive-bright);
+}
+.asset-meta {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--amber);
+}
+.muted-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.fallback-panel {
+  margin-top: 1.25rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--olive);
+  border-radius: 6px;
+}
+.fallback-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.fallback-links {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/**
+ * @brief SHA-256 verification callout banner and responsive hardware specification table.
+ */
 .checksum-bar {
   margin-top: 1.25rem;
   padding: 1rem 1.25rem;
@@ -191,6 +282,9 @@ th { background: var(--surface-alt); color: var(--olive-bright); font-weight: 70
 td { color: var(--muted); }
 td strong { color: var(--text); }
 
+/**
+ * @brief Copyable terminal command cards, 2-column quickstart grid, and site footer.
+ */
 .code-card {
   background: var(--surface);
   border: 1px solid var(--border);

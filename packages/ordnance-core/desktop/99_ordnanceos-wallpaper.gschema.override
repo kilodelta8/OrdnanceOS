@@ -1,3 +1,12 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: 99_ordnanceos-wallpaper.gschema.override
+# @description: System-wide GSettings schema override establishing the default OrdnanceOS low-glare EmComm reference wallpaper and matte charcoal fallback colors for GNOME and MATE.
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Installed to /usr/share/glib-2.0/schemas/ and compiled during debian/postinst via glib-compile-schemas. Offline-first, GPLv3.
+#==========================================
+
+# @brief Default GNOME desktop wallpaper (both light and dark URIs) and low-glare matte background (#0d0f0c).
 [org.gnome.desktop.background]
 picture-uri='file:///usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png'
 picture-uri-dark='file:///usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png'
@@ -6,11 +15,13 @@ primary-color='#0d0f0c'
 secondary-color='#0d0f0c'
 color-shading-type='solid'
 
+# @brief Default GNOME lock/screensaver background matching the matte tactical desktop palette.
 [org.gnome.desktop.screensaver]
 picture-uri='file:///usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png'
 picture-options='scaled'
 primary-color='#0d0f0c'
 
+# @brief Default MATE desktop background settings for lightweight x86_64 and ARM field builds.
 [org.mate.background]
 picture-filename='/usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png'
 picture-options='scaled'

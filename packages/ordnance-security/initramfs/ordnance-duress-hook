@@ -1,25 +1,36 @@
 #!/bin/sh
-# /usr/share/initramfs-tools/hooks/ordnance-duress-hook
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-duress-hook
+# @description: Debian initramfs-tools hook embedding the LUKS2 pre-boot duress-passphrase keyscript and SHA-256 hash into the initramfs image.
+# @andMore: Package ordnance-security (repo kilodelta8/OrdnanceOS); staged at /usr/share/ordnance/security/ordnance-duress-hook (copied to /usr/share/initramfs-tools/hooks/ when enrolled); executes cryptsetup luksErase --batch-mode and kernel sysrq poweroff if boot passphrase matches /etc/ordnance/keys/duress.sha256; GPLv3.
+#==========================================
+# @brief Initramfs Duress-Passphrase Hook Template for OrdnanceOS (LUKS2).
 #
-# Initramfs Duress-Passphrase Hook Template for OrdnanceOS (LUKS2)
-#
-# Architecture:
+# @note Architecture:
 #   1. The operator enrolls a normal unlock passphrase in LUKS2 keyslot 0 and
 #      stores the SHA-256 hash of a separate DURESS passphrase in
-#      /etc/ordnance/keys/duress.sha256 (0600 root:root) before running
+#      `/etc/ordnance/keys/duress.sha256` (`0600 root:root`) before running
 #      `update-initramfs -u`.
-#   2. This hook copies /etc/ordnance/keys/duress.sha256 and a custom crypttab
-#      keyscript (/usr/lib/ordnance-security/duress-keyscript) into the initramfs.
-#   3. In /etc/crypttab, configure the root volume with:
+#   2. This hook copies `/etc/ordnance/keys/duress.sha256` and embeds a POSIX
+#      crypttab keyscript (`/lib/ordnance/duress-keyscript`) into the initramfs.
+#   3. In `/etc/crypttab`, configure the root volume with:
 #        cryptroot UUID=<LUKS-UUID> none luks,discard,keyscript=/lib/ordnance/duress-keyscript
 #   4. At boot, when the operator enters the passphrase:
-#        - If `printf '%s' "$PASS" | sha256sum` matches /etc/ordnance/duress.sha256:
-#            * Immediately runs `cryptsetup luksErase --batch-mode "$CRYPTTAB_SOURCE"`
+#        - If `printf '%s' "$PASS" | sha256sum` matches `/etc/ordnance/duress.sha256`:
+#            * Immediately runs `cryptsetup luksErase --batch-mode "$TARGET"`
 #            * Immediately powers off via `echo 1 > /proc/sys/kernel/sysrq && echo o > /proc/sysrq-trigger`
 #        - Otherwise:
 #            * Passes "$PASS" verbatim on stdout to cryptsetup to unlock LUKS2 normally.
+# @warning Entering the enrolled duress passphrase at the boot prompt permanently
+#          destroys all LUKS2 keyslots; maintain an offline header backup via
+#          `ordnance-harden-luks2` if recovery is required.
 
+# @brief Declare cryptroot prerequisite so cryptsetup tooling is staged before this hook.
 PREREQ="cryptroot"
+
+# @brief Print initramfs-tools hook prerequisites for dependency ordering.
 prereqs() { echo "$PREREQ"; }
 
 case "${1:-}" in
@@ -29,17 +40,23 @@ case "${1:-}" in
         ;;
 esac
 
+# Load standard Debian initramfs-tools helper functions (`DESTDIR`, etc.).
 . /usr/share/initramfs-tools/hook-functions
 
+# Create target initramfs directories for the embedded keyscript and duress digest.
 mkdir -p "${DESTDIR}/lib/ordnance" "${DESTDIR}/etc/ordnance"
 
+# Stage operator's enrolled SHA-256 duress digest with strict root-only permissions if present.
 if [ -f /etc/ordnance/keys/duress.sha256 ]; then
     cp -p /etc/ordnance/keys/duress.sha256 "${DESTDIR}/etc/ordnance/duress.sha256"
     chmod 0600 "${DESTDIR}/etc/ordnance/duress.sha256"
 fi
 
+# Generate the POSIX `/lib/ordnance/duress-keyscript` invoked by cryptroot at early boot.
 cat <<'EOF' > "${DESTDIR}/lib/ordnance/duress-keyscript"
 #!/bin/sh
+# @brief Pre-boot LUKS2 crypttab keyscript verifying passphrase against duress SHA-256 digest.
+# @warning Matches trigger immediate `cryptsetup luksErase --batch-mode` and sysrq poweroff.
 set -eu
 
 PASS="$(/lib/cryptsetup/askpass "OrdnanceOS LUKS2 Passphrase (${CRYPTTAB_NAME:-cryptroot}): ")"

@@ -1,3 +1,11 @@
+//==========================================
+// @author: John S. Durham
+// @date: 2026-12-09
+// @file: bus_client.cpp
+// @description: Implementation of kilocw::OrdnanceBusClient providing operator.toml loading, atomic emcon.state / ctl.sock startup synchronization, non-blocking ordnance.rf.decoded publishing, and background ordnance.sys.emcon subscription.
+// @andMore: Part of clients/kilocw (OrdnanceOS). Compiled with -std=c++20 -Wall -Wextra -Werror; supports both ENABLE_ORDNANCE_BUS=1 (ZeroMQ UDS HWM=1000, LINGER=50ms, 2-frame schema v1) and zero-dependency stub compilation when ENABLE_ORDNANCE_BUS is undefined. Offline-first, GPLv3.
+//==========================================
+
 #include "bus_client.hpp"
 
 #include <algorithm>
@@ -16,14 +24,24 @@ namespace kilocw {
 namespace {
 
 #ifdef ENABLE_ORDNANCE_BUS
+/** @brief Standard OrdnanceBus ZeroMQ High-Water Mark (messages) preventing unbounded queue growth. */
 constexpr int kBusHwm = 1000;
 
+/**
+ * @brief Return the current UTC Unix epoch timestamp in seconds for schema-v1 envelopes.
+ * @return Whole seconds since 1970-01-01T00:00:00Z.
+ */
 int64_t now_epoch_sec() {
     using namespace std::chrono;
     return duration_cast<seconds>(system_clock::now().time_since_epoch()).count();
 }
 #endif
 
+/**
+ * @brief Trim leading and trailing ASCII whitespace from a string view.
+ * @param sv Input string view.
+ * @return Trimmed `std::string`.
+ */
 std::string trim_ws(std::string_view sv) {
     size_t s = 0;
     while (s < sv.size() && std::isspace(static_cast<unsigned char>(sv[s]))) ++s;
@@ -32,6 +50,11 @@ std::string trim_ws(std::string_view sv) {
     return std::string(sv.substr(s, e - s));
 }
 
+/**
+ * @brief Strip surrounding double quotes from a trimmed TOML string scalar.
+ * @param v Raw scalar value token.
+ * @return Unquoted string content, or trimmed input if not quoted.
+ */
 std::string unquote(std::string v) {
     v = trim_ws(v);
     if (v.size() >= 2 && v.front() == '"' && v.back() == '"') {
@@ -42,14 +65,27 @@ std::string unquote(std::string v) {
 
 }  // namespace
 
+/**
+ * @brief Construct an `OrdnanceBusClient` with deferred socket and config initialization.
+ * @param operator_toml_path Filesystem path to `operator.toml`.
+ * @param ipc_dir_override Optional directory overriding `[bus].ipc_dir`.
+ */
 OrdnanceBusClient::OrdnanceBusClient(std::string operator_toml_path, std::string ipc_dir_override)
     : operator_toml_path_(std::move(operator_toml_path)),
       ipc_dir_override_(std::move(ipc_dir_override)) {}
 
+/**
+ * @brief Destroy the client, ensuring `stop()` joins the subscriber thread and closes ZeroMQ handles.
+ */
 OrdnanceBusClient::~OrdnanceBusClient() {
     stop();
 }
 
+/**
+ * @brief Parse station callsign, grid square, CW defaults, and IPC directory from `operator.toml`.
+ * @note Gracefully retains compiled-in defaults if the file is absent or unreadable, and always
+ *       applies `ipc_dir_override_` when non-empty.
+ */
 void OrdnanceBusClient::loadOperatorToml() {
     std::ifstream in(operator_toml_path_);
     if (!in.is_open()) {
@@ -96,6 +132,11 @@ void OrdnanceBusClient::loadOperatorToml() {
     }
 }
 
+/**
+ * @brief Translate an EMCON level string into atomic `tx_locked_` and `audio_muted_` state latches.
+ * @param level Raw EMCON level string (case-insensitive; supports `RX_ONLY`, `RECEIVE_ONLY`, `SILENT`, `BLACKOUT`).
+ * @note Uses `std::memory_order_release` to pair with acquire loads in `isTxLocked()` and `isAudioMuted()`.
+ */
 void OrdnanceBusClient::applyEmconState(const std::string& level) {
     std::string up = level;
     std::transform(up.begin(), up.end(), up.begin(), [](unsigned char c) {
@@ -107,6 +148,13 @@ void OrdnanceBusClient::applyEmconState(const std::string& level) {
     audio_muted_.store(muted, std::memory_order_release);
 }
 
+/**
+ * @brief Synchronize startup EMCON state prior to TX hardware activation.
+ * @note Resolution order:
+ *       1. Read atomically persisted `<ipc_dir>/emcon.state` JSON (zero IPC round-trip latency).
+ *       2. Fall back to a 1000ms bounded synchronous `{"cmd":"GET_EMCON"}` RPC on `ctl.sock`.
+ * @note Compiled as a no-op when `ENABLE_ORDNANCE_BUS` is undefined.
+ */
 void OrdnanceBusClient::syncInitialEmcon() {
     namespace fs = std::filesystem;
     fs::path state_path = fs::path(defaults_.ipc_dir) / "emcon.state";
@@ -159,6 +207,11 @@ void OrdnanceBusClient::syncInitialEmcon() {
 #endif
 }
 
+/**
+ * @brief Start the OrdnanceBus client: load config, sync EMCON, connect `ZMQ_PUB`, and spawn `sub_thread_`.
+ * @return `true` on success (or already started); `false` if ZeroMQ context/socket initialization fails.
+ * @note Configures `HWM=1000` and `LINGER=50ms` on the `ZMQ_PUB` socket connected to `ingress.sock`.
+ */
 bool OrdnanceBusClient::start() {
     loadOperatorToml();
 #ifdef ENABLE_ORDNANCE_BUS
@@ -194,6 +247,9 @@ bool OrdnanceBusClient::start() {
 #endif
 }
 
+/**
+ * @brief Stop the subscriber loop thread and cleanly close `pub_sock_` and `zmq_ctx_`.
+ */
 void OrdnanceBusClient::stop() {
 #ifdef ENABLE_ORDNANCE_BUS
     if (!running_.exchange(false)) {
@@ -213,6 +269,12 @@ void OrdnanceBusClient::stop() {
 #endif
 }
 
+/**
+ * @brief Serialize and non-blockingly publish a `DecodedCWEvent` on topic `ordnance.rf.decoded`.
+ * @param ev Decoded CW event data (callsign/grid default to `StationDefaults` if empty).
+ * @return `true` if both ZeroMQ frames were enqueued via `ZMQ_DONTWAIT`; `false` if stopped, disabled, or full.
+ * @note Guaranteed `noexcept` so real-time audio/DSP callbacks cannot terminate on JSON or ZeroMQ faults.
+ */
 bool OrdnanceBusClient::publishDecodedCW(const DecodedCWEvent& ev) noexcept {
 #ifdef ENABLE_ORDNANCE_BUS
     if (!running_.load(std::memory_order_acquire) || !pub_sock_) {
@@ -249,6 +311,11 @@ bool OrdnanceBusClient::publishDecodedCW(const DecodedCWEvent& ev) noexcept {
 #endif
 }
 
+/**
+ * @brief Background `ZMQ_SUB` poll loop subscribed to `ordnance.sys.emcon` on `egress.sock`.
+ * @note Polls in 150ms slices so `stop()` joins promptly without blocking indefinitely, and updates
+ *       atomic `tx_locked_` / `audio_muted_` immediately upon receiving EMCON transition broadcasts.
+ */
 void OrdnanceBusClient::subscriberLoop() {
 #ifdef ENABLE_ORDNANCE_BUS
     void* sub = zmq_socket(zmq_ctx_, ZMQ_SUB);

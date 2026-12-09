@@ -1,3 +1,13 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: theme.toml
+# @description: Theme manifest for the Red-Shift EmComm proprietary low-glare desktop profile optimized for night-vision preservation during emergency communications watches.
+# @andMore: Part of packages/ordnance-core/themes/ordnance-redshift-emcomm (OrdnanceOS). Parsed by bin/ordnance-theme using Python stdlib tomllib; triggers 1900K GNOME Night Light when applied. Offline-first, GPLv3.
+#==========================================
+
+# @brief Theme identity, wallpaper path, hex color tokens, and night-light Kelvin metadata.
+# @note ordnance-theme pairs this manifest with sibling gtk.css and broadcasts ordnance.sys.theme_changed via ordnance-ctl.
 id = "ordnance-redshift-emcomm"
 name = "Red-Shift EmComm"
 description = "Dark obsidian-charcoal base with muted deep crimson and dark amber accents for night-vision preservation during EmComm watches."

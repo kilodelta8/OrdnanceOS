@@ -1,4 +1,12 @@
-# Shared OrdnanceOS packages installed on both GNOME and MATE spins
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-common.list.chroot
+# @description: Live-build chroot package manifest defining the shared Debian package stack installed identically across both GNOME and MATE Ubuntu 24.04 LTS spins.
+# @andMore: Parsed by Debian/Ubuntu live-build (lines beginning with '#' are comments). Covers native OrdnanceOS .deb packages, ZeroMQ/LUKS2 security runtime, offline Kiwix/GPS/time sync, all-mode RF/SDR tooling, and GTK4/Libadwaita UI dependencies. Licensed under GNU GPLv3.
+#==========================================
+
+# @brief Core OrdnanceOS native Debian packages (sourced from APT repo or config/packages.chroot/).
 ordnance-core
 ordnance-cli
 ordnance-packs
@@ -7,18 +15,18 @@ ordnance-security
 ordnance-control-center
 ordnance-comms-meta
 
-# OrdnanceBus runtime & security dependencies
+# @brief OrdnanceBus IPC (ZeroMQ) and LUKS2 cryptographic storage runtime dependencies.
 libzmq5
 python3-zmq
 cryptsetup
 
-# Offline knowledge, navigation & time sync
+# @brief Offline knowledge (Kiwix), GPS positioning (gpsd), and GPS/PPS time discipline (chrony).
 kiwix-tools
 gpsd
 gpsd-clients
 chrony
 
-# RF, SDR, digital modes & emergency broadcast
+# @brief Amateur RF digital modes, CAT rig control, SDR receivers, and EAS/SAME decoding.
 fldigi
 wsjtx
 js8call
@@ -29,7 +37,7 @@ rtl-sdr
 multimon-ng
 sox
 
-# System utilities & zero-telemetry network tools
+# @brief Zero-telemetry networking, EMCON rfkill/firewall, audio routing, and Control Center GTK4 bindings.
 network-manager
 rfkill
 ufw

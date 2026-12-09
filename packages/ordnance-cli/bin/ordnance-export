@@ -1,8 +1,25 @@
 #!/usr/bin/env python3
-"""Executable wrapper for ordnance-export."""
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance-export
+# @description: Executable CLI entrypoint wrapper for exporting live OrdnanceOS state to an Ordnancefile (TOML).
+# @andMore: OrdnanceOS (packages/ordnance-cli/bin/ordnance-export); delegates to ordnance_cli.cli.main_export; supports --redact-keys for safe sharing of profiles without leaking PSKs or passwords; GPL-3.0-or-later.
+#==========================================
+
+"""
+@brief Executable wrapper for the `ordnance-export` command-line utility.
+@note Invokes `ordnance_cli.cli.main_export` to reconstruct a schema-validated
+      Ordnancefile v1 document from `/etc/ordnance/Ordnancefile` overlaid with live
+      system/user subsystem state files.
+@warning Without `--redact-keys`, exported TOML includes plaintext PSKs, API tokens,
+         and passwords present on the host; always pass `--redact-keys` before
+         sharing profiles externally.
+"""
 
 import sys
 from ordnance_cli.cli import main_export
 
 if __name__ == "__main__":
+    # @brief Delegate live-state inspection and TOML serialization to main_export.
     sys.exit(main_export())

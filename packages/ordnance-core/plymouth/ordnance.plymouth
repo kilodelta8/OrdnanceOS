@@ -1,8 +1,18 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-09
+# @file: ordnance.plymouth
+# @description: Plymouth bootsplash theme descriptor registering the OrdnanceOS olive drab (#556B2F) off-grid tactical boot animation script.
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Installed to /usr/share/plymouth/themes/ordnance/ordnance.plymouth and registered as default.plymouth (priority 200) via update-alternatives in debian/postinst. Offline-first, GPLv3.
+#==========================================
+
+# @brief Plymouth theme metadata selecting the script plugin backend.
 [Plymouth Theme]
 Name=OrdnanceOS
 Description=OrdnanceOS olive drab (#556B2F) off-grid tactical bootsplash theme
 ModuleName=script
 
+# @brief Asset directory and Plymouth script entrypoint paths installed on the target system.
 [script]
 ImageDir=/usr/share/plymouth/themes/ordnance
 ScriptFile=/usr/share/plymouth/themes/ordnance/ordnance.script

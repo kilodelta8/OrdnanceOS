@@ -13,39 +13,39 @@
   var STORAGE_KEY = 'ordnanceos_intro_seen';
 
   /**
-   * @brief Standard choreography durations in milliseconds matching the approved 3-beat sequence.
-   * @note Total runtime: Beat 1 (1200+3400+1000=5600ms) + Beat 2 (1200+3800+1000=6000ms) +
-   *       Beat 3 (1200+2400+500+2400=6500ms) + Overlay fade-out (1200ms) = 19300ms.
+   * @brief Standard choreography durations in milliseconds matching the tuned 3-beat sequence.
+   * @note Total runtime: Beat 1 (1200+5400+2200=8800ms) + Beat 2 (1200+8800+2200=12200ms) +
+   *       Beat 3 (1200+2400+500+7400=11500ms) + Overlay fade-out (2500ms) = 35000ms.
    */
   var TIMINGS_DEFAULT = {
     beat1FadeIn: 1200,
-    beat1Hold: 3400,
-    beat1FadeOut: 1000,
+    beat1Hold: 5400,
+    beat1FadeOut: 2200,
     beat2FadeIn: 1200,
-    beat2Hold: 3800,
-    beat2FadeOut: 1000,
+    beat2Hold: 8800,
+    beat2FadeOut: 2200,
     beat3FadeIn: 1200,
     beat3HoldBeforePunch: 2400,
     punchFadeIn: 500,
-    beat3HoldAfterPunch: 2400,
-    overlayFadeOut: 1200
+    beat3HoldAfterPunch: 7400,
+    overlayFadeOut: 2500
   };
 
   /**
    * @brief Shortened fade durations applied when `@media (prefers-reduced-motion: reduce)` is active.
-   * @note Preserves readable hold times while eliminating slow fade animations.
+   * @note Preserves extended readable hold times while eliminating slow fade animations.
    */
   var TIMINGS_REDUCED = {
     beat1FadeIn: 250,
-    beat1Hold: 2600,
+    beat1Hold: 4200,
     beat1FadeOut: 200,
     beat2FadeIn: 250,
-    beat2Hold: 3000,
+    beat2Hold: 6500,
     beat2FadeOut: 200,
     beat3FadeIn: 250,
     beat3HoldBeforePunch: 1800,
     punchFadeIn: 200,
-    beat3HoldAfterPunch: 1800,
+    beat3HoldAfterPunch: 5200,
     overlayFadeOut: 250
   };
 
@@ -216,7 +216,8 @@
 
     /**
      * @brief Transition the overlay smoothly out into the main portal.
-     * @param {boolean} immediate When `true` (user skip), accelerates fade-out to ~300ms for snappy UX.
+     * @param {boolean} immediate When `true` (user skip), accelerates fade-out to ~350ms for snappy UX.
+     * @note Removes `overflow: hidden` and sets `pointer-events: none; display: none` upon transition completion in `finalizeOverlay()`.
      */
     function exitIntro(immediate) {
       if (exiting || finished) {
@@ -230,10 +231,6 @@
         overlay.style.transitionDuration = reducedMotion ? '0.15s' : '0.35s';
       }
       overlay.classList.add('intro-exiting');
-      docEl.classList.remove('intro-active');
-      if (body) {
-        body.classList.remove('intro-active');
-      }
 
       var fadeMs = immediate ? (reducedMotion ? 160 : 360) : schedule.timings.overlayFadeOut;
       later(finalizeOverlay, fadeMs);
@@ -261,7 +258,7 @@
     }
     document.addEventListener('keydown', onKeyDown);
 
-    // Beat 1: Fade in (1.2s) -> Hold (3.4s) -> Fade out (1.0s)
+    // Beat 1: Fade in (1.2s) -> Hold (5.4s) -> Slow fade out (2.2s)
     later(function () {
       if (beat1) {
         beat1.classList.add('is-visible');
@@ -275,7 +272,7 @@
       }
     }, schedule.beat1Out);
 
-    // Beat 2: Fade in (1.2s) -> Hold (3.8s) -> Fade out (1.0s)
+    // Beat 2: Fade in (1.2s) -> Hold (8.8s) -> Slow fade out (2.2s)
     later(function () {
       if (beat1) {
         beat1.classList.remove('is-fading-out');
@@ -292,7 +289,7 @@
       }
     }, schedule.beat2Out);
 
-    // Beat 3: Fade in (1.2s) -> Hold (2.4s) -> Pop-up punchline (0.5s) -> Hold both (2.4s)
+    // Beat 3: Fade in (1.2s) -> Hold (2.4s) -> Pop-up punchline (0.5s) -> Hold both (7.4s)
     later(function () {
       if (beat2) {
         beat2.classList.remove('is-fading-out');
@@ -308,7 +305,7 @@
       }
     }, schedule.punchIn);
 
-    // Transition: Fade out pure-black overlay (1.2s) and reveal main portal
+    // Transition: Slow fade out of pure-black overlay (2.5s) revealing main portal
     later(function () {
       exitIntro(false);
     }, schedule.overlayOut);

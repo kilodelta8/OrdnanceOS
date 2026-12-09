@@ -39,7 +39,7 @@ html.intro-skipped #ordnance-intro {
   padding: 2rem 1.5rem 4.5rem;
   opacity: 1;
   visibility: visible;
-  transition: opacity 1.2s ease-out, visibility 1.2s ease-out;
+  transition: opacity 2.5s ease-out, visibility 2.5s ease-out;
   user-select: none;
   -webkit-font-smoothing: antialiased;
 }
@@ -70,7 +70,7 @@ html.intro-skipped #ordnance-intro {
 
 /**
  * @brief Individual story beat container; beats occupy the same centered grid cell and fade cleanly in/out.
- * @note Fade-in uses 1.2s ease-out; fade-out uses 1.0s ease-in to match exact choreography timing.
+ * @note Fade-in uses 1.2s ease-out; slow dissolve fade-out uses 2.2s ease-in to match exact choreography timing.
  */
 .intro-beat {
   grid-area: 1 / 1;
@@ -80,7 +80,7 @@ html.intro-skipped #ordnance-intro {
   visibility: hidden;
   transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 1.0s ease-in, transform 1.0s ease-in, visibility 0s linear 1.0s;
+  transition: opacity 2.2s ease-in, transform 2.2s ease-in, visibility 0s linear 2.2s;
 }
 
 .intro-beat.is-visible {
@@ -96,7 +96,7 @@ html.intro-skipped #ordnance-intro {
   visibility: visible;
   transform: translateY(-4px);
   pointer-events: none;
-  transition: opacity 1.0s ease-in, transform 1.0s ease-in, visibility 0s linear 1.0s;
+  transition: opacity 2.2s ease-in, transform 2.2s ease-in, visibility 0s linear 2.2s;
 }
 
 /**

@@ -1,0 +1,167 @@
+Package: ordnance-cli
+Architecture: all
+Version: 0.1.0-1
+Priority: optional
+Section: admin
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Installed-Size: 102
+Depends: python3:any, python3 (>= 3.11), ordnance-core
+Recommends: ordnance-packs
+Filename: pool/main/ordnance-cli_0.1.0-1_all.deb
+Size: 20090
+MD5sum: ad138f638efa86f2a46b4c32e753aea8
+SHA1: 1fae9f35acf092fa484cbb84d943f9dfbeb4c02f
+SHA256: 6bff8c87fc2d2af2fef31afe2dcefeed265010e73a9be9f7b47e497a9fe45070
+SHA512: ef5929a718305345de2d02b9aba35acb523afc3c28ebe8934b871eac923bb1c990a2a57c960fa263ac7166e25421b4785220ac850c89ff8f2be62ec621387726
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Description: OrdnanceOS declarative field profile CLI (ordnance-apply, ordnance-export)
+ Validates and applies TOML Ordnancefile v1 profiles across system and
+ off-grid communications software (fldigi, Direwolf, gpsd, KiloCW, Hamlib,
+ Meshtastic, MeshCore, Reticulum, OpenTAKServer, Kiwix, and EMCON), and
+ exports live machine state with optional key redaction.
+
+Package: ordnance-comms-meta
+Architecture: all
+Version: 0.1.0-1
+Priority: optional
+Section: metapackages
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Installed-Size: 8
+Depends: ordnance-core, ordnance-cli, ordnance-packs, ordnance-doctrine, ordnance-security, gpsd, gpsd-clients, direwolf, libhamlib-utils, rtl-sdr, multimon-ng, kiwix-tools, alsa-utils, python3-serial, python3-pip, python3-venv
+Recommends: ordnance-control-center, fldigi, wsjtx, js8call, gqrx-sdr, pat, chirp, chrony, dnsmasq, ufw, sox
+Suggests: satdump, sdrpp, kilocw, kiwix-desktop, viking
+Filename: pool/main/ordnance-comms-meta_0.1.0-1_all.deb
+Size: 1878
+MD5sum: bbcd135b95d1edf54b3f8f88836627af
+SHA1: 5881bccba20053c08e03130cddb28abf2e949a77
+SHA256: 71f3b1dfdb41ffdc4f6dcb2f66dd15be74e908aa0c23b223e2f14172759111c5
+SHA512: 07c2c9bfb689accc7ee42e90b5a7c6a32f04db4ceafd37c5ec95a7da412653728a48d96a193573fed54458e2ee44ce44b63f44053c78837ad1daba76c4cae3d6
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Description: OrdnanceOS off-grid RF, mesh, satellite, TAK, and offline knowledge metapackage
+ Pulls in the shared OrdnanceOS communications, navigation, SDR, amateur
+ radio digital-mode, emergency alert monitoring (EAS/SAME), and offline
+ knowledge package set across GNOME, MATE, and Raspberry Pi spins.
+ Packages not in upstream Debian/Ubuntu repositories (KiloCW, SatDump,
+ OpenTAKServer, Meshtastic/MeshCore/Reticulum Python tools, OrdnanceMesh)
+ are staged via the OrdnanceOS APT repository and builder hooks.
+
+Package: ordnance-control-center
+Architecture: all
+Version: 0.1.0-1
+Priority: optional
+Section: utils
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Installed-Size: 174
+Depends: python3:any, python3 (>= 3.11), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, ordnance-cli, ordnance-packs, ordnance-core
+Recommends: policykit-1 | polkitd, alsa-utils, qrencode, chrony, gpsd-clients, python3-zmq, ordnance-doctrine, ordnance-security
+Filename: pool/main/ordnance-control-center_0.1.0-1_all.deb
+Size: 59102
+MD5sum: 24847695168bdf997a1c81b2420af27e
+SHA1: c5981fc9f9e18fd1f91793a470d03ddf5e2b1c03
+SHA256: c309e4d264fe84f44e3fdf79d046724ad1f211ec956e1fc1816b48061fc45acf
+SHA512: f8b3f2602f60bf04d95d42f1e4763db9164b85ee49a79ed4a43032e7fac0e9a3beffcaf15beedf58dc65e0716d6ef6ddaf0cd3bd938254deca0c452783d776ea
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Description: Standalone 7-tab GTK4/Libadwaita settings application for OrdnanceOS
+ Compatible with GNOME, MATE, and Raspberry Pi touchscreens without forking
+ upstream GNOME Settings. Provides Dashboard, Identity (with GPS->Grid sync
+ and DMR ID), Radio & Audio (visual USB serial mapper + CW keyer test),
+ Mesh & TAK (Meshtastic QR generator + OpenTAKServer), GPS & Time (gpsd +
+ offline chrony), Offline Data (ordnance-packs Tier 0/1/2), and Profiles
+ (--dry-run diff preview + --redact-keys export).
+
+Package: ordnance-core
+Architecture: amd64
+Version: 0.2.0-1
+Priority: optional
+Section: admin
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Installed-Size: 20001
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 13.1), libzmq5 (>= 4.0.5+dfsg), dconf-gsettings-backend | gsettings-backend, adduser, bash, python3, rfkill, udev
+Recommends: systemd, network-manager, x11-xserver-utils
+Filename: pool/main/ordnance-core_0.2.0-1_amd64.deb
+Size: 20103336
+MD5sum: cddbdfc778d2fc288dc7099ae78b16e7
+SHA1: 9b5f6779a109c6979b5dc74dd387fe074474d4b7
+SHA256: abd1d0b5bd5e34832838f2b3acf35159015aaca24b046236610e4797330e51ec
+SHA512: 8118920a0af1e452b9395e77cd7fae0b7155a876dcf4fd82d746e2a68cd26e98513bf813e4bff35d98a6bdbc12354617828f7da16bad8518bff75f768c9cb9d8
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Description: OrdnanceOS OrdnanceBus daemon, CLI, udev rules, and EMCON stack
+ Provides the foundational OrdnanceOS runtime layer shared across GNOME,
+ MATE, and Raspberry Pi spins:
+  - ordnanced: ZeroMQ Unix Domain Socket IPC broker, hardware EMCON
+    state machine, and operator.toml inotify watcher
+  - ordnance-ctl: Synchronous & streaming CLI for OrdnanceBus
+  - Deterministic udev hardware symlinks (/dev/ordnance-rig,
+    /dev/ordnance-keyer, /dev/ordnance-mesh, /dev/ordnance-gps)
+  - Emissions control (ordnance-emcon), survival power, and night vision tools
+  - 1776 Patriot system branding and Plymouth bootsplash theme
+
+Package: ordnance-doctrine
+Architecture: all
+Version: 0.1.0-1
+Priority: optional
+Section: doc
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Installed-Size: 48
+Depends: python3, kiwix-tools
+Recommends: zim-tools
+Filename: pool/main/ordnance-doctrine_0.1.0-1_all.deb
+Size: 10864
+MD5sum: f3aa0f2e5ed23bff90baee2d4d2a2a68
+SHA1: bc52f7c9cd4d5da4eac8cafffdf5a85013cbb6a7
+SHA256: 78195edfecc7c3388bf74d852f0b9144a87cb6f6238f9026e7fd821200ad3d44
+SHA512: bfa543e8bf6c257324777ac27bf62466907654f26538d96166e65a642cb283d8726eb832519a928dd263867048caf8a2c13b4f98bbfa21f6fee56049f883bf40
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Description: OrdnanceOS Offline Field Doctrine Kiwix ZIM pipeline and local server
+ Provides the offline FEMA ICS/NIMS, CISA AUXCOMM/NIFOG, public-release U.S.
+ Army FM/TC, and Civil Defense reference source tree, the zimwriterfs ZIM build
+ script (build_doctrine_zim.py), and the hardened local ordnance-kiwix.service
+ serving /var/lib/ordnance/zim/*.zim on http://127.0.0.1:8088.
+
+Package: ordnance-packs
+Architecture: all
+Version: 0.1.0-1
+Priority: optional
+Section: utils
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Installed-Size: 75
+Depends: python3:any, python3 (>= 3.11), ordnance-core
+Recommends: kiwix-tools
+Filename: pool/main/ordnance-packs_0.1.0-1_all.deb
+Size: 14588
+MD5sum: 0bd64a7f599ee1df3466358da2130fc2
+SHA1: cdbaf1e1210b254d5c4646ed867bcec865a4f961
+SHA256: 20d82768b418e426f49706ae32b0194f7ed24f2c86d1e5a70fe157cc55278a94
+SHA512: 1fbb8991f2ab18b93b42b47e492ef8bd7ff00787d5f93f564ffc0098a99e69a4b087b1b3d69b62fa70e7c4e88af3fc417566f8528c687469e018dfc8ff30efe9
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Description: OrdnanceOS Tiered Offline Knowledge & Map Pack Manager
+ Manages three tiers of offline survival, medical, radio, encyclopedia (Kiwix
+ ZIM), and OpenStreetMap vector tile (PMTiles/MBTiles) datasets:
+  - Tier 0: Baked-in text survival/radio references and Field Manual
+  - Tier 1: Downloadable and USB-importable field packs (2-15 GB)
+  - Tier 2: External SSD/NVMe base-station archives (50-200 GB+)
+ Provides SHA-256 verification, air-gapped USB import/export, and kiwix-serve
+ systemd integration.
+
+Package: ordnance-security
+Architecture: all
+Version: 0.1.0-1
+Priority: optional
+Section: admin
+Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
+Installed-Size: 30
+Depends: bash, cryptsetup, rfkill, util-linux
+Recommends: ordnance-core, initramfs-tools
+Filename: pool/main/ordnance-security_0.1.0-1_all.deb
+Size: 6116
+MD5sum: 3fc793f78a942e18f913f43552864746
+SHA1: 231ba2be03d81525fa79725e5c9127ba97185520
+SHA256: 1019d9f654c0ce46ddb4127045a776a0991d1254156fb01b6b65d85321a4c7f3
+SHA512: 7d2ba911cb02f5da0fd0ffc87a17ea3fe6fa86f30dd9bc6e2f87e386a20bd0f5b12c689c15d0e4a0fecccb53e83df0a092bfc039f72ff9539b2242452b3d2b23
+Homepage: https://github.com/kilodelta8/OrdnanceOS
+Description: OrdnanceOS LUKS2 disk hardening and cryptographic erasure suite
+ Provides field-grade LUKS2 encryption hardening (argon2id, AES-XTS-Plain64
+ 512-bit, external header backup), the guarded cryptographic erasure CLI and
+ systemd unit (ordnance-panic), and the initramfs duress-passphrase hook
+ template for instant boot-time keyslot destruction.
+

@@ -83,7 +83,7 @@ done
 echo "==> Building OrdnanceOS-${VERSION}-${SPIN} ISO (SquashFS: ${MKSQUASHFS_OPTIONS})..."
 sudo MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS}" lb build
 
-ISO_OUT="${DIST_DIR}/OrdnanceOS-${VERSION}-${SPIN}-x86_64.iso"
+ISO_OUT="${DIST_DIR}/ordnanceos-${SPIN}-amd64.iso"
 mv -v live-image-amd64.hybrid.iso "${ISO_OUT}"
 (cd "${DIST_DIR}" && sha256sum "$(basename "${ISO_OUT}")" > "$(basename "${ISO_OUT}").sha256")
 ISO_MB=$(( $(stat -c%s "${ISO_OUT}" 2>/dev/null || stat -f%z "${ISO_OUT}") / 1024 / 1024 ))

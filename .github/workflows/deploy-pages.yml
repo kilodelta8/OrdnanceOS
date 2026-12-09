@@ -1,0 +1,51 @@
+name: Deploy OrdnanceOS GitHub Pages Site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "assets/branding/ordnance-logo.svg"
+      - "assets/branding/ordnance-icon.svg"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Deploy Static Portal to GitHub Pages
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync latest official SVGs into site/assets
+        run: |
+          mkdir -p site/assets
+          cp -f assets/branding/ordnance-logo.svg site/assets/ordnance-logo.svg
+          cp -f assets/branding/ordnance-icon.svg site/assets/ordnance-icon.svg
+
+      - name: Verify zero external trackers/CDNs in static site
+        run: |
+          ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' site/index.html site/style.css
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

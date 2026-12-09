@@ -57,6 +57,10 @@ jobs:
             (cd "packages/${pkg}" && dpkg-buildpackage -us -uc -b)
             mv packages/${pkg}_*.deb dist/debs/
           done
+          echo "==> Verifying EmComm wallpaper and GSettings override are bundled in ordnance-core .deb"
+          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png"
+          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/glib-2.0/schemas/99_ordnanceos-wallpaper.gschema.override"
+          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf"
 
       - name: Index APT repository with apt-ftparchive (amd64 & arm64)
         run: |
@@ -83,22 +87,28 @@ jobs:
 
       - name: Sign Release / InRelease with GPG and export ordnance.gpg
         env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY || secrets.gpg_key }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE || secrets.gpg_passphrase }}
         run: |
           if [[ -z "${GPG_PRIVATE_KEY}" ]]; then
-            echo "::warning::GPG_PRIVATE_KEY secret not set; publishing unsigned APT metadata."
+            echo "::notice::No GPG signing key secret (GPG_PRIVATE_KEY or gpg_key) configured; publishing unsigned APT metadata cleanly."
             exit 0
           fi
-          printf '%s' "${GPG_PRIVATE_KEY}" | gpg --batch --import
+          printf '%s\n' "${GPG_PRIVATE_KEY}" | gpg --batch --import
           KEY_ID="$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')"
+          if [[ -z "${KEY_ID}" ]]; then
+            echo "::warning::GPG secret provided but no secret key could be imported; continuing with unsigned APT metadata."
+            exit 0
+          fi
           gpg --batch --yes --export "${KEY_ID}" > apt-repo/ordnance.gpg
           gpg --batch --yes --armor --export "${KEY_ID}" > apt-repo/ordnance.asc
-          gpg --batch --yes --pinentry-mode loopback \
-            --passphrase "${GPG_PASSPHRASE}" \
+          PASSPHRASE_ARGS=()
+          if [[ -n "${GPG_PASSPHRASE}" ]]; then
+            PASSPHRASE_ARGS=(--pinentry-mode loopback --passphrase "${GPG_PASSPHRASE}")
+          fi
+          gpg --batch --yes "${PASSPHRASE_ARGS[@]}" \
             -abs -u "${KEY_ID}" -o apt-repo/dists/stable/Release.gpg apt-repo/dists/stable/Release
-          gpg --batch --yes --pinentry-mode loopback \
-            --passphrase "${GPG_PASSPHRASE}" \
+          gpg --batch --yes "${PASSPHRASE_ARGS[@]}" \
             --clearsign -u "${KEY_ID}" -o apt-repo/dists/stable/InRelease apt-repo/dists/stable/Release
           echo "Signed APT metadata with GPG key ${KEY_ID} and exported apt-repo/ordnance.gpg."
 

@@ -1,9 +1,6 @@
 name: Build Ubuntu ISOs (GNOME & MATE)
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       spin:
@@ -93,7 +90,7 @@ jobs:
       - name: Generate SHA-256 and split any ISO exceeding 1.9 GB for GitHub Releases
         run: |
           mkdir -p dist/release-assets
-          ISO="$(ls dist/OrdnanceOS-*-${{ matrix.spin }}-x86_64.iso | head -n 1)"
+          ISO="dist/ordnanceos-${{ matrix.spin }}-amd64.iso"
           SHA="${ISO}.sha256"
           SIZE_BYTES="$(stat -c%s "${ISO}")"
           MAX_BYTES=$((1900 * 1024 * 1024))
@@ -108,16 +105,9 @@ jobs:
           fi
           ls -lh dist/release-assets/
 
-      - name: Upload 3-day artifact (manual workflow_dispatch runs)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Upload 3-day artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ordnance-iso-${{ matrix.spin }}
+          name: ordnanceos-${{ matrix.spin }}-amd64
           path: dist/release-assets/*
           retention-days: 3
-
-      - name: Attach ISO & SHA-256 to GitHub Release (on v* tags)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/release-assets/*

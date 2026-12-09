@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OrdnanceOS — Offline-First Linux for Preparedness, Survival &amp; Off-Grid Comms</title>
+  <meta name="description" content="OrdnanceOS is an open-source (GPLv3), zero-telemetry, offline-first Linux distribution for emergency preparedness, survival, and all-mode RF/mesh/satellite communications." />
+  <link rel="icon" type="image/svg+xml" href="assets/ordnance-icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-link" href="#top">
+        <img src="assets/ordnance-icon.svg" alt="OrdnanceOS Icon" />
+        <span>OrdnanceOS</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#downloads">Downloads</a>
+        <a href="#flashing">Verify &amp; Flash</a>
+        <a href="#pillars">Three Pillars</a>
+        <a href="#quickstart">Ordnancefile &amp; Packs</a>
+        <a href="https://github.com/kilodelta8/OrdnanceOS">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <section id="top" class="hero">
+    <div class="container">
+      <img class="hero-logo" src="assets/ordnance-logo.svg" alt="OrdnanceOS — Preparedness, Survival, Comms" />
+      <div class="wip-badge">Work in Progress &bull; GPLv3 Open Source &bull; Zero Telemetry</div>
+      <h1>OrdnanceOS</h1>
+      <p class="lead">
+        An offline-first, zero-telemetry Linux distribution engineered for <strong>Emergency Preparedness</strong>,
+        <strong>Survival</strong>, and <strong>All-Mode Off-Grid Communications</strong> across laptops, rugged field
+        workstations, and Raspberry Pi 5 nodes.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#downloads">Download Latest Spins</a>
+        <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest">GitHub Releases</a>
+        <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS">Source Repository</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="downloads" class="block">
+    <div class="container">
+      <div class="section-eyebrow">Official Release Spins</div>
+      <h2 class="section-heading">Download Matrix</h2>
+      <p class="section-sub">
+        All three spins share the exact same Debian core package stack (<code>ordnance-core</code>,
+        <code>ordnance-cli</code>, <code>ordnance-packs</code>, <code>ordnance-doctrine</code>,
+        <code>ordnance-security</code>, <code>ordnance-control-center</code>, and <code>ordnance-comms-meta</code>).
+      </p>
+
+      <div class="grid-3">
+        <article class="card">
+          <span class="meta">x86_64 &bull; Ubuntu 24.04 LTS + GNOME</span>
+          <h3>OrdnanceOS GNOME</h3>
+          <p>Modern touch-friendly field workstation spin for current laptops, ruggedized tablets, and base stations.</p>
+          <ul>
+            <li>Hybrid bootable Live USB / installer ISO (<code>zstd</code> SquashFS)</li>
+            <li>7-tab GTK4/Libadwaita Control Center &amp; EmComm reference desktop</li>
+            <li>Full RF, SDR, Kiwix, OSM maps, TAK &amp; LUKS2 security stack</li>
+          </ul>
+          <div class="card-footer">
+            <a class="btn btn-primary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest/download/ordnanceos-gnome-amd64.iso">Download GNOME ISO</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="meta">x86_64 &bull; Ubuntu 24.04 LTS + MATE</span>
+          <h3>OrdnanceOS MATE</h3>
+          <p>Lightweight, low-RAM, battery-efficient spin tuned for older ThinkPads, Toughbooks, and netbooks.</p>
+          <ul>
+            <li>TLP survival power tuning + minimal memory footprint</li>
+            <li>Classic low-overhead MATE desktop with EmComm reference wallpaper</li>
+            <li>Identical <code>Ordnancefile</code>, <code>ordnanced</code>, and radio/mesh tools</li>
+          </ul>
+          <div class="card-footer">
+            <a class="btn btn-primary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest/download/ordnanceos-mate-amd64.iso">Download MATE ISO</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="meta">ARM64 &bull; Raspberry Pi OS (bookworm)</span>
+          <h3>OrdnanceOS Pi 5</h3>
+          <p>Flashable ARM64 image built via <code>pi-gen</code> for Raspberry Pi 5 portable nodes, vehicle dashboards, and solar relays.</p>
+          <ul>
+            <li>Pre-configured for headless Mesh + OpenTAKServer + Kiwix LAN serving</li>
+            <li>Persistent <code>/dev/ordnance-{rig,keyer,mesh,gps}</code> udev bindings</li>
+            <li>Ready for SD card or NVMe boot with <code>pcmanfm</code> EmComm desktop</li>
+          </ul>
+          <div class="card-footer">
+            <a class="btn btn-primary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest/download/ordnanceos-pi5-arm64.img.xz">Download Pi 5 Image (.img.xz)</a>
+          </div>
+        </article>
+      </div>
+
+      <div class="checksum-bar">
+        <div>
+          <strong>Always verify SHA-256 checksums before flashing field media.</strong><br />
+          <span style="color: var(--muted); font-size: 0.9rem;">Unified checksum manifest covering all three spins in the latest GitHub Release.</span>
+        </div>
+        <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS/releases/latest/download/SHA256SUMS.txt">Download SHA256SUMS.txt</a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Spin</th>
+              <th>Architecture</th>
+              <th>Min RAM</th>
+              <th>Recommended Storage</th>
+              <th>Release Artifact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>OrdnanceOS GNOME</strong></td>
+              <td><code>amd64 / x86_64</code></td>
+              <td>4 GB (8 GB rec.)</td>
+              <td>32 GB+ USB/SSD (64 GB+ w/ Tier 1 packs)</td>
+              <td><code>ordnanceos-gnome-amd64.iso</code></td>
+            </tr>
+            <tr>
+              <td><strong>OrdnanceOS MATE</strong></td>
+              <td><code>amd64 / x86_64</code></td>
+              <td>2 GB (4 GB rec.)</td>
+              <td>16 GB+ USB/SSD (32 GB+ w/ Tier 1 packs)</td>
+              <td><code>ordnanceos-mate-amd64.iso</code></td>
+            </tr>
+            <tr>
+              <td><strong>OrdnanceOS Pi 5</strong></td>
+              <td><code>arm64 / aarch64</code></td>
+              <td>4 GB (Pi 4/5)</td>
+              <td>32 GB+ A2 microSD or NVMe HAT</td>
+              <td><code>ordnanceos-pi5-arm64.img.xz</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="flashing" class="block">
+    <div class="container">
+      <div class="section-eyebrow">Integrity &amp; Media Preparation</div>
+      <h2 class="section-heading">Verify SHA-256 &amp; Flash Media</h2>
+      <p class="section-sub">Validate image integrity against <code>SHA256SUMS.txt</code> and write directly to USB or SD/NVMe media with zero cloud software.</p>
+
+      <div class="grid-2">
+        <div class="code-card">
+          <div class="code-head">
+            <span>1. Verify Checksum (Linux / macOS)</span>
+            <button class="copy-btn" type="button" data-copy="cmd-sha">Copy</button>
+          </div>
+          <pre id="cmd-sha"># Linux
+sha256sum -c SHA256SUMS.txt --ignore-missing
+
+# macOS
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>2. Flash x86_64 ISO to USB via dd (Linux)</span>
+            <button class="copy-btn" type="button" data-copy="cmd-dd">Copy</button>
+          </div>
+          <pre id="cmd-dd"># Identify your USB device first (e.g., /dev/sdX) with: lsblk
+sudo dd if=ordnanceos-gnome-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sync</pre>
+        </div>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head">
+          <span>3. Flash Raspberry Pi 5 ARM64 Image (Raspberry Pi Imager or xzcat + dd)</span>
+          <button class="copy-btn" type="button" data-copy="cmd-pi">Copy</button>
+        </div>
+        <pre id="cmd-pi"># Option A: Raspberry Pi Imager -> Choose OS -> Use custom -> select ordnanceos-pi5-arm64.img.xz
+# Option B: Direct Linux CLI flash to SD / NVMe (/dev/sdX)
+xzcat ordnanceos-pi5-arm64.img.xz | sudo dd of=/dev/sdX bs=4M status=progress oflag=sync
+sync</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="pillars" class="block">
+    <div class="container">
+      <div class="section-eyebrow">Core Architecture</div>
+      <h2 class="section-heading">Three Pillars of OrdnanceOS</h2>
+      <p class="section-sub">
+        Built around a ZeroMQ Unix Domain Socket message bus (<code>ordnanced</code>), tiered offline datasets, and defense-in-depth hardware security.
+      </p>
+
+      <div class="grid-3">
+        <article class="card">
+          <span class="meta">PILLAR I</span>
+          <h3>Preparedness</h3>
+          <p>100% local knowledge, doctrine, and navigation without a single outbound network query.</p>
+          <ul>
+            <li><strong>Kiwix Field Doctrine:</strong> Hardened <code>ordnance-kiwix.service</code> serving <code>OrdnanceDoctrine</code> (FEMA ICS/NIMS, CISA AUXCOMM/NIFOG, U.S. Army FMs, Civil Defense) on <code>127.0.0.1:8088</code>.</li>
+            <li><strong>Tiered <code>ordnance-packs</code>:</strong> Tier 0 baked-in manuals, Tier 1 USB-importable ZIMs (WikiMed, Appropedia, iFixit) &amp; regional OSM PMTiles, Tier 2 external SSD archives.</li>
+            <li><strong>Offline Time &amp; GPS:</strong> Local <code>gpsd</code> + offline <code>chrony</code> GPS/PPS refclock sync.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <span class="meta">PILLAR II</span>
+          <h3>Survival</h3>
+          <p>Zero telemetry, austere power management, night-ops readiness, and field cryptographic security.</p>
+          <ul>
+            <li><strong>Hardware EMCON:</strong> Instant <code>NORMAL</code> / <code>RX_ONLY</code> / <code>SILENT</code> toggle enforcing <code>rfkill</code>, TX lock, audio mute, and red-light night vision.</li>
+            <li><strong>LUKS2 + Cryptographic Erasure:</strong> <code>argon2id</code> + AES-XTS-512 hardening, initramfs duress-passphrase hook, and guarded <code>ordnance-panic</code> keyslot wipe (&lt;2s).</li>
+            <li><strong>Power Endurance:</strong> Survival CPU governor and backlight profiles via <code>ordnance-power</code>.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <span class="meta">PILLAR III</span>
+          <h3>Comms</h3>
+          <p>Unified IPC fabric bridging amateur HF/VHF/UHF, LoRa mesh, tactical awareness, and satellite RX.</p>
+          <ul>
+            <li><strong>OrdnanceBus (<code>ordnanced</code>):</strong> C++20 ZeroMQ UDS broker (<code>ingress.sock</code>, <code>egress.sock</code>, <code>ctl.sock</code>) with versioned 2-frame JSON events.</li>
+            <li><strong>Native Ecosystem Clients:</strong> <code>KiloCW</code> (C++20 CW keyer/decoder), <code>OrdnanceMesh</code> (Meshtastic/MeshCore/RNS + TAK CoT), and <code>OrdnanceComms</code>.</li>
+            <li><strong>All-Mode RF &amp; Sat:</strong> <code>fldigi</code>, WSJT-X, JS8Call, Direwolf, Pat (Winlink), Hamlib <code>rigctld</code>, GQRX/SDR++, SatDump, EAS/SAME.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="quickstart" class="block">
+    <div class="container">
+      <div class="section-eyebrow">Declarative Station Provisioning</div>
+      <h2 class="section-heading">Ordnancefile &amp; Field Packs Quickstart</h2>
+      <p class="section-sub">
+        Configure an entire off-grid radio, mesh, TAK, GPS, and offline knowledge node from one declarative TOML file—and move knowledge packs between air-gapped machines over USB.
+      </p>
+
+      <div class="grid-2">
+        <div class="code-card">
+          <div class="code-head">
+            <span>Declarative Profiles (ordnance-cli)</span>
+            <button class="copy-btn" type="button" data-copy="cmd-cli">Copy</button>
+          </div>
+          <pre id="cmd-cli"># Preview exact configuration diffs without modifying disk
+ordnance-apply --dry-run --diff /etc/ordnance/profiles/field-portable.Ordnancefile
+
+# Apply profile across gpsd, chrony, udev, fldigi, Direwolf, KiloCW, Mesh, TAK &amp; Kiwix
+sudo ordnance-apply /etc/ordnance/profiles/field-portable.Ordnancefile
+
+# Export live station state with all PSKs &amp; passwords safely redacted
+ordnance-export --redact-keys -o my-station.Ordnancefile</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>Tiered Offline Data Packs &amp; OrdnanceBus</span>
+            <button class="copy-btn" type="button" data-copy="cmd-packs">Copy</button>
+          </div>
+          <pre id="cmd-packs"># List Tier 0 / 1 / 2 knowledge &amp; OSM vector tile packs
+ordnance-packs list
+
+# Download while online OR import air-gapped from USB with SHA-256 verification
+ordnance-packs install ordnance-doctrine wikimed-en osm-us-regional-pmtiles
+ordnance-packs import /media/operator/ORDNANCE_USB
+ordnance-packs verify
+
+# Enforce hardware EMCON silence &amp; monitor live OrdnanceBus events
+ordnance-ctl emcon silent --reason "field-watch"
+ordnance-ctl monitor ordnance.rf.decoded</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p>
+        <strong>OrdnanceOS</strong> &bull; Licensed under <a href="https://github.com/kilodelta8/OrdnanceOS/blob/main/LICENSE">GNU GPLv3</a> &bull;
+        Zero Analytics &bull; Zero External Trackers &bull;
+        Ecosystem:
+        <a href="https://github.com/kilodelta8/OrdnanceMesh">OrdnanceMesh</a> &middot;
+        <a href="https://github.com/kilodelta8/OrdnanceComms">OrdnanceComms</a> &middot;
+        <a href="https://github.com/kilodelta8/OrdnanceDoctrine">OrdnanceDoctrine</a> &middot;
+        <a href="https://github.com/kilodelta8/KiloCW">KiloCW</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.getAttribute('data-copy'));
+        if (!el || !navigator.clipboard) return;
+        navigator.clipboard.writeText(el.textContent).then(function () {
+          var orig = btn.textContent;
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = orig; }, 1400);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

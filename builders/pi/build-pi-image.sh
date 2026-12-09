@@ -48,7 +48,7 @@ echo "==> Running pi-gen build via ./build-docker.sh (xz level-9 compression)...
 
 for img in deploy/*.img.xz; do
   [[ -f "$img" ]] || continue
-  OUT="${DIST_DIR}/OrdnanceOS-${VERSION}-pi-arm64.img.xz"
+  OUT="${DIST_DIR}/ordnanceos-pi5-arm64.img.xz"
   cp -v "$img" "$OUT"
   (cd "${DIST_DIR}" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
   echo "==> Built: ${OUT}"

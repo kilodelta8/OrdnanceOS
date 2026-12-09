@@ -1,0 +1,204 @@
+name: Release All OrdnanceOS Spins (GNOME, MATE, Pi 5 ARM64)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional existing or new v* tag to publish to GitHub Releases (leave blank for artifact-only dry build)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-debs:
+    name: Build Shared Debian Packages
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Packaging Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake pkg-config libzmq3-dev nlohmann-json3-dev \
+            debhelper dh-python pybuild-plugin-pyproject \
+            python3-all python3-setuptools python3-wheel python3-zmq \
+            dpkg-dev fakeroot
+
+      - name: Run Verification Suite
+        run: ./tests/verify_all.sh
+
+      - name: Build all OrdnanceOS .deb packages
+        run: make deb-packages
+
+      - name: Verify EmComm wallpaper is bundled in ordnance-core .deb
+        run: |
+          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png"
+          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/glib-2.0/schemas/99_ordnanceos-wallpaper.gschema.override"
+
+      - name: Upload built .deb packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-debs
+          path: dist/debs/*.deb
+          retention-days: 1
+
+  build-ubuntu-spins:
+    name: Build ordnanceos-${{ matrix.spin }}-amd64.iso
+    needs: build-debs
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        spin: [gnome, mate]
+    steps:
+      - name: Free GitHub Actions runner disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - uses: actions/checkout@v4
+
+      - name: Download shared .deb packages
+        uses: actions/download-artifact@v4
+        with:
+          name: release-debs
+          path: dist/debs
+
+      - name: Install live-build & SquashFS toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap squashfs-tools zstd xorriso curl
+
+      - name: Sync pinned sister repositories
+        run: ./scripts/sync-ecosystem.sh || echo "::warning::Sister repo sync partial; continuing with fallback."
+
+      - name: Build ordnanceos-${{ matrix.spin }}-amd64.iso
+        env:
+          ORDNANCE_VERSION: ${{ github.ref_name }}
+          ORDNANCE_APT_REPO: "https://kilodelta8.github.io/OrdnanceOS"
+          MKSQUASHFS_OPTIONS: "-comp zstd -Xcompression-level 19"
+        run: ./builders/ubuntu/build-spin.sh "${{ matrix.spin }}"
+
+      - name: Prepare ISO asset (split if > 1.9 GB)
+        run: |
+          mkdir -p dist/out
+          ISO="dist/ordnanceos-${{ matrix.spin }}-amd64.iso"
+          SIZE_BYTES="$(stat -c%s "${ISO}")"
+          MAX_BYTES=$((1900 * 1024 * 1024))
+          if (( SIZE_BYTES > MAX_BYTES )); then
+            echo "::warning::${ISO} exceeds 1.9 GB; splitting into 1900 MiB parts for GitHub Releases."
+            split -b 1900M "${ISO}" "dist/out/$(basename "${ISO}").part-"
+            cp "${ISO}.sha256" dist/out/
+          else
+            cp "${ISO}" "${ISO}.sha256" dist/out/
+          fi
+          ls -lh dist/out/
+
+      - name: Upload ${{ matrix.spin }} ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spin-ubuntu-${{ matrix.spin }}
+          path: dist/out/*
+          retention-days: 3
+
+  build-pi5-spin:
+    name: Build ordnanceos-pi5-arm64.img.xz
+    needs: build-debs
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Free GitHub Actions runner disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - uses: actions/checkout@v4
+
+      - name: Download shared .deb packages
+        uses: actions/download-artifact@v4
+        with:
+          name: release-debs
+          path: dist/debs
+
+      - name: Install qemu-user-static & binfmt-support
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static binfmt-support xz-utils
+
+      - name: Register ARM64 binfmt handlers via multiarch/qemu-user-static
+        run: docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+
+      - name: Sync pinned sister repositories
+        run: ./scripts/sync-ecosystem.sh || echo "::warning::Sister repo sync partial; continuing with fallback."
+
+      - name: Build ordnanceos-pi5-arm64.img.xz via pi-gen
+        env:
+          ORDNANCE_VERSION: ${{ github.ref_name }}
+        run: ./builders/pi/build-pi-image.sh
+
+      - name: Upload Pi 5 ARM64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spin-pi5-arm64
+          path: |
+            dist/ordnanceos-pi5-arm64.img.xz
+            dist/ordnanceos-pi5-arm64.img.xz.sha256
+          retention-days: 3
+
+  publish-release:
+    name: Generate SHA256SUMS.txt & Publish GitHub Release
+    needs: [build-ubuntu-spins, build-pi5-spin]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all spin artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: spin-*
+          merge-multiple: true
+          path: release-bundle
+
+      - name: Generate unified SHA256SUMS.txt
+        run: |
+          cd release-bundle
+          rm -f SHA256SUMS.txt
+          sha256sum *.iso *.iso.part-* *.img.xz 2>/dev/null | sort -k2 > SHA256SUMS.txt || true
+          cat SHA256SUMS.txt
+          ls -lh
+
+      - name: Upload combined release bundle artifact (manual runs without tag)
+        if: "!startsWith(github.ref, 'refs/tags/v') && inputs.release_tag == ''"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ordnanceos-release-bundle
+          path: release-bundle/*
+          retention-days: 7
+
+      - name: Publish all 3 spins + SHA256SUMS.txt to GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+          generate_release_notes: true
+          files: |
+            release-bundle/ordnanceos-gnome-amd64.iso*
+            release-bundle/ordnanceos-mate-amd64.iso*
+            release-bundle/ordnanceos-pi5-arm64.img.xz*
+            release-bundle/SHA256SUMS.txt

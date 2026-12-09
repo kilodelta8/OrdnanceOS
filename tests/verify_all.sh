@@ -201,6 +201,94 @@ else
   record_fail "Python unit suites failed"
 fi
 
+# ----------------------------------------------------------------------------
+# Check 7: Vector Branding, Lossless PNG Wallpaper, XML & GSettings Override
+# ----------------------------------------------------------------------------
+WP_PNG="${REPO_ROOT}/assets/branding/wallpapers/ordnance-emcomm-default.png"
+if python3 -c "
+from pathlib import Path
+wp = Path('${WP_PNG}')
+assert wp.is_file(), 'missing wallpaper PNG'
+assert wp.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', 'wallpaper is not valid PNG magic bytes'
+for sz in (16, 32, 48, 64, 128, 256):
+    p = Path('${REPO_ROOT}/assets/branding/icons/hicolor') / f'{sz}x{sz}/apps/ordnance-os.png'
+    assert p.is_file() and p.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', f'bad hicolor icon {p}'
+assert Path('${REPO_ROOT}/assets/branding/ordnance-logo-512.png').read_bytes()[:8] == b'\x89PNG\r\n\x1a\n'
+assert not list(Path('${REPO_ROOT}/assets/branding').glob('icon_logo00*')), 'stale icon_logo00* found'
+assert not list(Path('${REPO_ROOT}/assets/branding/wallpapers').glob('*.jpg')), 'leftover .jpg in wallpapers'
+assert not list(Path('${REPO_ROOT}/assets/branding/wallpapers').glob('*.jpeg')), 'leftover .jpeg in wallpapers'
+"; then
+  record_pass "Branding & EmComm wallpaper: true lossless PNG magic bytes & all 6 hicolor icon sizes verified"
+else
+  record_fail "Branding & EmComm wallpaper binary verification failed"
+fi
+
+if command -v xmllint >/dev/null 2>&1; then
+  if xmllint --noout \
+      "${REPO_ROOT}/assets/branding/ordnance-logo.svg" \
+      "${REPO_ROOT}/assets/branding/ordnance-icon.svg" \
+      "${REPO_ROOT}/assets/branding/icons/hicolor/scalable/apps/ordnance-os.svg" \
+      "${REPO_ROOT}/packages/ordnance-core/desktop/ordnanceos-wallpapers.xml"; then
+    record_pass "XML/SVG validation (xmllint --noout): official SVGs & ordnanceos-wallpapers.xml"
+  else
+    record_fail "XML/SVG validation (xmllint --noout)"
+  fi
+else
+  record_skip "XML/SVG validation (xmllint not installed)"
+fi
+
+if command -v glib-compile-schemas >/dev/null 2>&1; then
+  SCHEMA_TMP="${TMP_DIR}/schemas"
+  mkdir -p "$SCHEMA_TMP"
+  cat <<'EOF' > "${SCHEMA_TMP}/org.ordnance.verify.gschema.xml"
+<schemalist>
+  <schema id="org.gnome.desktop.background" path="/org/gnome/desktop/background/">
+    <key name="picture-uri" type="s"><default>''</default></key>
+    <key name="picture-uri-dark" type="s"><default>''</default></key>
+    <key name="picture-options" type="s"><default>'zoom'</default></key>
+    <key name="primary-color" type="s"><default>'#000000'</default></key>
+    <key name="secondary-color" type="s"><default>'#000000'</default></key>
+    <key name="color-shading-type" type="s"><default>'solid'</default></key>
+  </schema>
+  <schema id="org.gnome.desktop.screensaver" path="/org/gnome/desktop/screensaver/">
+    <key name="picture-uri" type="s"><default>''</default></key>
+    <key name="picture-options" type="s"><default>'zoom'</default></key>
+    <key name="primary-color" type="s"><default>'#000000'</default></key>
+  </schema>
+  <schema id="org.mate.background" path="/org/mate/desktop/background/">
+    <key name="picture-filename" type="s"><default>''</default></key>
+    <key name="picture-options" type="s"><default>'zoom'</default></key>
+    <key name="primary-color" type="s"><default>'#000000'</default></key>
+    <key name="secondary-color" type="s"><default>'#000000'</default></key>
+    <key name="color-shading-type" type="s"><default>'solid'</default></key>
+  </schema>
+</schemalist>
+EOF
+  cp "${REPO_ROOT}/packages/ordnance-core/desktop/99_ordnanceos-wallpaper.gschema.override" "$SCHEMA_TMP/"
+  if glib-compile-schemas --strict --dry-run "$SCHEMA_TMP"; then
+    record_pass "GLib GSettings override (glib-compile-schemas --strict --dry-run): GNOME & MATE wallpaper rules"
+  else
+    record_fail "GLib GSettings override validation failed"
+  fi
+else
+  record_skip "GLib GSettings override validation (glib-compile-schemas not installed)"
+fi
+
+# ----------------------------------------------------------------------------
+# Check 8: GitHub Pages Static Site & Zero-Tracker Verification
+# ----------------------------------------------------------------------------
+if [[ -f "${REPO_ROOT}/site/index.html" && -f "${REPO_ROOT}/site/style.css" && \
+      -f "${REPO_ROOT}/site/assets/ordnance-logo.svg" && -f "${REPO_ROOT}/site/assets/ordnance-icon.svg" ]] && \
+   grep -q "ordnanceos-gnome-amd64.iso" "${REPO_ROOT}/site/index.html" && \
+   grep -q "ordnanceos-mate-amd64.iso" "${REPO_ROOT}/site/index.html" && \
+   grep -q "ordnanceos-pi5-arm64.img.xz" "${REPO_ROOT}/site/index.html" && \
+   grep -q "SHA256SUMS.txt" "${REPO_ROOT}/site/index.html" && \
+   ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' "${REPO_ROOT}/site/index.html" "${REPO_ROOT}/site/style.css"; then
+  record_pass "GitHub Pages site/: download links for all 3 spins + SHA256SUMS.txt, embedded SVGs & zero trackers"
+else
+  record_fail "GitHub Pages site/ validation failed"
+fi
+
 echo "========================================================================"
 echo " Verification Summary"
 echo "========================================================================"

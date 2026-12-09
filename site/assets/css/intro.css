@@ -146,6 +146,20 @@ html.intro-skipped #ordnance-intro {
 }
 
 /**
+ * @brief Beat 4 final closing line ("Remember who you are...") styled in high-contrast #E4E6E1 with subtle olive drab (#556B2F) accent and wide tracking.
+ */
+.intro-closing {
+  display: inline-block;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid rgba(85, 107, 47, 0.7);
+  font-size: clamp(1.3rem, 2.7vw, 2rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: #e4e6e1;
+  text-shadow: 0 0 28px rgba(85, 107, 47, 0.45);
+}
+
+/**
  * @brief Subtle bottom-right skip control (`opacity: 0.45`, brightening on hover/focus-visible).
  */
 .intro-skip-btn {

@@ -2,7 +2,7 @@
  * @author: John S. Durham
  * @date: 2026-12-09
  * @file: intro.js
- * @description: Timed choreography controller for the OrdnanceOS GitHub Pages full-screen black intro overlay. Manages the 3-beat narrative sequence, Beat 3 snap-in punchline, skip button and keyboard shortcuts (Escape/Space/Enter), sessionStorage persistence, ?intro=1 forced replay, and prefers-reduced-motion timing adjustments.
+ * @description: Timed choreography controller for the OrdnanceOS GitHub Pages full-screen black intro overlay. Manages the 4-beat narrative sequence (including Beat 3 snap-in punchline and Beat 4 closing line), skip button and keyboard shortcuts (Escape/Space/Enter), sessionStorage persistence, ?intro=1 forced replay, and prefers-reduced-motion timing adjustments.
  * @andMore: Loaded with `defer` by site/index.html alongside releases.js so GitHub Release resolution completes asynchronously during the intro. Zero external dependencies, zero trackers, zero network calls. Exports timing constants and shouldPlayIntro() when imported in Node.js for automated testing. Licensed under GNU GPLv3.
  *==========================================*/
 
@@ -13,9 +13,10 @@
   var STORAGE_KEY = 'ordnanceos_intro_seen';
 
   /**
-   * @brief Standard choreography durations in milliseconds matching the tuned 3-beat sequence.
+   * @brief Standard choreography durations in milliseconds matching the 4-beat sequence.
    * @note Total runtime: Beat 1 (1200+5400+2200=8800ms) + Beat 2 (1200+8800+2200=12200ms) +
-   *       Beat 3 (1200+2400+500+7400=11500ms) + Overlay fade-out (2500ms) = 35000ms.
+   *       Beat 3 (1200+2400+500+4400+2200=10700ms) + Beat 4 (1200+4500=5700ms) +
+   *       Overlay & Beat 4 dissolve (2500ms) = 39900ms.
    */
   var TIMINGS_DEFAULT = {
     beat1FadeIn: 1200,
@@ -27,7 +28,10 @@
     beat3FadeIn: 1200,
     beat3HoldBeforePunch: 2400,
     punchFadeIn: 500,
-    beat3HoldAfterPunch: 7400,
+    beat3HoldAfterPunch: 4400,
+    beat3FadeOut: 2200,
+    beat4FadeIn: 1200,
+    beat4Hold: 4500,
     overlayFadeOut: 2500
   };
 
@@ -45,7 +49,10 @@
     beat3FadeIn: 250,
     beat3HoldBeforePunch: 1800,
     punchFadeIn: 200,
-    beat3HoldAfterPunch: 5200,
+    beat3HoldAfterPunch: 3000,
+    beat3FadeOut: 200,
+    beat4FadeIn: 250,
+    beat4Hold: 3200,
     overlayFadeOut: 250
   };
 
@@ -77,7 +84,7 @@
   /**
    * @brief Compute the ordered timeline schedule (cumulative start timestamps in ms) for all choreography steps.
    * @param {boolean} reducedMotion Whether reduced-motion timings should be used.
-   * @return {Object} Milestone timestamps (`beat1In`, `beat1Out`, `beat2In`, `beat2Out`, `beat3In`, `punchIn`, `overlayOut`, `done`).
+   * @return {Object} Milestone timestamps (`beat1In`, `beat1Out`, `beat2In`, `beat2Out`, `beat3In`, `punchIn`, `beat3Out`, `beat4In`, `overlayOut`, `done`).
    */
   function buildSchedule(reducedMotion) {
     var t = reducedMotion ? TIMINGS_REDUCED : TIMINGS_DEFAULT;
@@ -87,7 +94,9 @@
     var beat2Out = beat2In + t.beat2FadeIn + t.beat2Hold;
     var beat3In = beat2Out + t.beat2FadeOut;
     var punchIn = beat3In + t.beat3FadeIn + t.beat3HoldBeforePunch;
-    var overlayOut = punchIn + t.punchFadeIn + t.beat3HoldAfterPunch;
+    var beat3Out = punchIn + t.punchFadeIn + t.beat3HoldAfterPunch;
+    var beat4In = beat3Out + t.beat3FadeOut;
+    var overlayOut = beat4In + t.beat4FadeIn + t.beat4Hold;
     var done = overlayOut + t.overlayFadeOut;
     return {
       timings: t,
@@ -97,6 +106,8 @@
       beat2Out: beat2Out,
       beat3In: beat3In,
       punchIn: punchIn,
+      beat3Out: beat3Out,
+      beat4In: beat4In,
       overlayOut: overlayOut,
       done: done
     };
@@ -165,6 +176,7 @@
     var beat2 = document.getElementById('intro-beat-2');
     var beat3 = document.getElementById('intro-beat-3');
     var punch = document.getElementById('intro-punchline');
+    var beat4 = document.getElementById('intro-beat-4');
     var skipBtn = document.getElementById('intro-skip-btn');
 
     var reducedMotion =
@@ -289,7 +301,7 @@
       }
     }, schedule.beat2Out);
 
-    // Beat 3: Fade in (1.2s) -> Hold (2.4s) -> Pop-up punchline (0.5s) -> Hold both (7.4s)
+    // Beat 3: Fade in (1.2s) -> Hold (2.4s) -> Pop-up punchline (0.5s) -> Hold both (4.4s) -> Slow fade out (2.2s)
     later(function () {
       if (beat2) {
         beat2.classList.remove('is-fading-out');
@@ -305,7 +317,27 @@
       }
     }, schedule.punchIn);
 
-    // Transition: Slow fade out of pure-black overlay (2.5s) revealing main portal
+    later(function () {
+      if (beat3) {
+        beat3.classList.remove('is-visible');
+        beat3.classList.add('is-fading-out');
+      }
+    }, schedule.beat3Out);
+
+    // Beat 4: Fade in closing line (1.2s) -> Hold (4.5s)
+    later(function () {
+      if (beat3) {
+        beat3.classList.remove('is-fading-out');
+      }
+      if (punch) {
+        punch.classList.remove('is-visible');
+      }
+      if (beat4) {
+        beat4.classList.add('is-visible');
+      }
+    }, schedule.beat4In);
+
+    // Transition: Slow fade out of Beat 4 and pure-black overlay together (2.5s) revealing main portal
     later(function () {
       exitIntro(false);
     }, schedule.overlayOut);

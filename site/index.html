@@ -33,7 +33,7 @@
   <noscript><style>#ordnance-intro{display:none!important}html,body{overflow:auto!important}</style></noscript>
 </head>
 <body>
-  <!-- @brief Full-screen pure-black (#000000) cinematic intro overlay (z-index: 9999) revealing the main portal after 3 timed narrative beats or immediate skip. -->
+  <!-- @brief Full-screen pure-black (#000000) cinematic intro overlay (z-index: 9999) revealing the main portal after 4 timed narrative beats or immediate skip. -->
   <div id="ordnance-intro" role="dialog" aria-modal="true" aria-label="OrdnanceOS Introduction">
     <div class="intro-stage" aria-live="polite">
       <div id="intro-beat-1" class="intro-beat">
@@ -45,6 +45,9 @@
       <div id="intro-beat-3" class="intro-beat">
         <p class="intro-line">The only way we survive this is through unwavering unity, supporting each other and communication.</p>
         <p id="intro-punchline" class="intro-punchline">It&rsquo;s time to get ready.</p>
+      </div>
+      <div id="intro-beat-4" class="intro-beat">
+        <p class="intro-line intro-closing">Remember who you are...</p>
       </div>
     </div>
     <button id="intro-skip-btn" class="intro-skip-btn" type="button" aria-label="Skip intro sequence">[ SKIP INTRO &gt;&gt; ]</button>

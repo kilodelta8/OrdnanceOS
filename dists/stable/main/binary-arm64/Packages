@@ -4,15 +4,15 @@ Version: 0.1.0-1
 Priority: optional
 Section: admin
 Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
-Installed-Size: 102
+Installed-Size: 144
 Depends: python3:any, python3 (>= 3.11), ordnance-core
 Recommends: ordnance-packs
 Filename: pool/main/ordnance-cli_0.1.0-1_all.deb
-Size: 20090
-MD5sum: ad138f638efa86f2a46b4c32e753aea8
-SHA1: 1fae9f35acf092fa484cbb84d943f9dfbeb4c02f
-SHA256: 6bff8c87fc2d2af2fef31afe2dcefeed265010e73a9be9f7b47e497a9fe45070
-SHA512: ef5929a718305345de2d02b9aba35acb523afc3c28ebe8934b871eac923bb1c990a2a57c960fa263ac7166e25421b4785220ac850c89ff8f2be62ec621387726
+Size: 31112
+MD5sum: 7d223199ba1b67406a225b17bf443e25
+SHA1: b115bfb1153903a1ea38199faf2277a9638376e5
+SHA256: 52f3dd0a1658d72516c1a10999a20fc677f5e025c5c20f5fa5523b687e023620
+SHA512: 221262643bda9e2f7b5dbe762f1aad69b2715c62d2154939e298f20f9e55c4a0ef574bb96646121afe5b8b16870346b4fbb1452ff5795b88ed2758b449ce9ea9
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS declarative field profile CLI (ordnance-apply, ordnance-export)
  Validates and applies TOML Ordnancefile v1 profiles across system and
@@ -51,15 +51,15 @@ Version: 0.1.0-1
 Priority: optional
 Section: utils
 Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
-Installed-Size: 174
+Installed-Size: 212
 Depends: python3:any, python3 (>= 3.11), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, ordnance-cli, ordnance-packs, ordnance-core
 Recommends: policykit-1 | polkitd, alsa-utils, qrencode, chrony, gpsd-clients, python3-zmq, ordnance-doctrine, ordnance-security
 Filename: pool/main/ordnance-control-center_0.1.0-1_all.deb
-Size: 59102
-MD5sum: 24847695168bdf997a1c81b2420af27e
-SHA1: c5981fc9f9e18fd1f91793a470d03ddf5e2b1c03
-SHA256: c309e4d264fe84f44e3fdf79d046724ad1f211ec956e1fc1816b48061fc45acf
-SHA512: f8b3f2602f60bf04d95d42f1e4763db9164b85ee49a79ed4a43032e7fac0e9a3beffcaf15beedf58dc65e0716d6ef6ddaf0cd3bd938254deca0c452783d776ea
+Size: 69818
+MD5sum: b7e4ad7e62bff0a52fcf004ebd9658f8
+SHA1: 62f242ba0f5b02dd2d0fc4e693eda121a3168571
+SHA256: 3fada7934d06875bed6001f0cfe31074b5fc48abf1a6ee0891df365514b27d2d
+SHA512: 68b6ccb4294a32ce9eefe952abb63ba6c53d41540f56aa033666ee3c295d27e534ee925bcd388c9a0a6d27073bca63de6e1c908dad987f3fc15250f4a60caad6
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: Standalone 7-tab GTK4/Libadwaita settings application for OrdnanceOS
  Compatible with GNOME, MATE, and Raspberry Pi touchscreens without forking
@@ -75,15 +75,15 @@ Version: 0.1.0-1
 Priority: optional
 Section: doc
 Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
-Installed-Size: 48
+Installed-Size: 53
 Depends: python3, kiwix-tools
 Recommends: zim-tools
 Filename: pool/main/ordnance-doctrine_0.1.0-1_all.deb
-Size: 10864
-MD5sum: f3aa0f2e5ed23bff90baee2d4d2a2a68
-SHA1: bc52f7c9cd4d5da4eac8cafffdf5a85013cbb6a7
-SHA256: 78195edfecc7c3388bf74d852f0b9144a87cb6f6238f9026e7fd821200ad3d44
-SHA512: bfa543e8bf6c257324777ac27bf62466907654f26538d96166e65a642cb283d8726eb832519a928dd263867048caf8a2c13b4f98bbfa21f6fee56049f883bf40
+Size: 12558
+MD5sum: f8ceb7f53b9f3aeb1c1ccb73c092091e
+SHA1: 82d8d4b090074998aeb1b679f2d80716d25a0bb7
+SHA256: 6886da43ffdc8ee714a1bb41e09e540870387490b263be7fef17a96f48a19898
+SHA512: c21f616dd6c0de678f820dad22e26ef40fa0c0d91ebc95fe9deaf817e38974cf6f1df3cdd62f43dedcda71e62856131150dc59da27205eceb395f57f6b016d6a
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS Offline Field Doctrine Kiwix ZIM pipeline and local server
  Provides the offline FEMA ICS/NIMS, CISA AUXCOMM/NIFOG, public-release U.S.
@@ -97,15 +97,15 @@ Version: 0.1.0-1
 Priority: optional
 Section: utils
 Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
-Installed-Size: 75
+Installed-Size: 95
 Depends: python3:any, python3 (>= 3.11), ordnance-core
 Recommends: kiwix-tools
 Filename: pool/main/ordnance-packs_0.1.0-1_all.deb
-Size: 14588
-MD5sum: 0bd64a7f599ee1df3466358da2130fc2
-SHA1: cdbaf1e1210b254d5c4646ed867bcec865a4f961
-SHA256: 20d82768b418e426f49706ae32b0194f7ed24f2c86d1e5a70fe157cc55278a94
-SHA512: 1fbb8991f2ab18b93b42b47e492ef8bd7ff00787d5f93f564ffc0098a99e69a4b087b1b3d69b62fa70e7c4e88af3fc417566f8528c687469e018dfc8ff30efe9
+Size: 19752
+MD5sum: 0f496358df836b7d5404c8a2021db498
+SHA1: acc21dda88b9f98da15a251a72cbcb5cb005715c
+SHA256: f6472fe107010ab00e2dcfaa125316c1a56a52891ec29318b019cfe66eb536f5
+SHA512: e937dd73bc16b78694a0dca5214d43f35e7e2b1e6903995d5152b03ae4c80ccc8c851146c678f291b7e666f7b5d38ec8f317dfb11ee927c4cc02787788834f3d
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS Tiered Offline Knowledge & Map Pack Manager
  Manages three tiers of offline survival, medical, radio, encyclopedia (Kiwix
@@ -122,15 +122,15 @@ Version: 0.1.0-1
 Priority: optional
 Section: admin
 Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
-Installed-Size: 30
+Installed-Size: 36
 Depends: bash, cryptsetup, rfkill, util-linux
 Recommends: ordnance-core, initramfs-tools
 Filename: pool/main/ordnance-security_0.1.0-1_all.deb
-Size: 6116
-MD5sum: 3fc793f78a942e18f913f43552864746
-SHA1: 231ba2be03d81525fa79725e5c9127ba97185520
-SHA256: 1019d9f654c0ce46ddb4127045a776a0991d1254156fb01b6b65d85321a4c7f3
-SHA512: 7d2ba911cb02f5da0fd0ffc87a17ea3fe6fa86f30dd9bc6e2f87e386a20bd0f5b12c689c15d0e4a0fecccb53e83df0a092bfc039f72ff9539b2242452b3d2b23
+Size: 7976
+MD5sum: c304cfcb8dfc4923eaa03a08f2dd668d
+SHA1: d16cb4c231a562f16ca4a63b97c473fdfa469cd4
+SHA256: 5788e772bb200d4e1609bcc52cc0ff10198cd3a55109c2b613b070bf6c5bf463
+SHA512: e5835e832cc2256d180f4eeeefb12fbcd6ae756069126f718a76196049b97eebfda6ab97955b014b8db159bc9a28d88c4ceaade162df519b54af5eee8beddf05
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS LUKS2 disk hardening and cryptographic erasure suite
  Provides field-grade LUKS2 encryption hardening (argon2id, AES-XTS-Plain64

@@ -297,18 +297,20 @@ else
 fi
 
 # ----------------------------------------------------------------------------
-# @brief Gate 8: GitHub Pages static site asset presence, dynamic release resolver, no static 404 latest/download URLs, and zero-tracker/zero-CDN enforcement.
+# @brief Gate 8: GitHub Pages static site asset presence, cinematic intro overlay, dynamic release resolver, no static 404 latest/download URLs, and zero-tracker/zero-CDN enforcement.
 # ----------------------------------------------------------------------------
 if [[ -f "${REPO_ROOT}/site/index.html" && -f "${REPO_ROOT}/site/style.css" && \
       -f "${REPO_ROOT}/site/releases.js" && \
+      -f "${REPO_ROOT}/site/assets/css/intro.css" && -f "${REPO_ROOT}/site/assets/js/intro.js" && \
       -f "${REPO_ROOT}/site/assets/ordnance-logo.svg" && -f "${REPO_ROOT}/site/assets/ordnance-icon.svg" ]] && \
+   grep -q "ordnance-intro" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnanceos-gnome-amd64.iso" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnanceos-mate-amd64.iso" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnanceos-pi5-arm64.img.xz" "${REPO_ROOT}/site/index.html" && \
    grep -q "SHA256SUMS.txt" "${REPO_ROOT}/site/index.html" && \
    ! grep -q "releases/latest/download/" "${REPO_ROOT}/site/index.html" && \
-   ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' "${REPO_ROOT}/site/index.html" "${REPO_ROOT}/site/style.css" "${REPO_ROOT}/site/releases.js"; then
-  record_pass "GitHub Pages site/: dynamic release resolver (no static 404 links), all 3 spins + SHA256SUMS.txt, embedded SVGs & zero trackers"
+   ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' "${REPO_ROOT}/site/index.html" "${REPO_ROOT}/site/style.css" "${REPO_ROOT}/site/releases.js" "${REPO_ROOT}/site/assets/css/intro.css" "${REPO_ROOT}/site/assets/js/intro.js"; then
+  record_pass "GitHub Pages site/: cinematic intro overlay, dynamic release resolver (no static 404 links), all 3 spins + SHA256SUMS.txt, embedded SVGs & zero trackers"
 else
   record_fail "GitHub Pages site/ validation failed"
 fi

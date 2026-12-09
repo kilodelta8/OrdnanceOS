@@ -48,7 +48,7 @@ jobs:
       # @warning Keeps the OrdnanceOS portal strictly zero-telemetry and offline-auditable.
       - name: Verify zero external trackers/CDNs in static site
         run: |
-          ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' site/index.html site/style.css site/releases.js
+          ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' site/index.html site/style.css site/releases.js site/assets/css/intro.css site/assets/js/intro.js
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

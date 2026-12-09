@@ -1,0 +1,214 @@
+/*==========================================
+ * @author: John S. Durham
+ * @date: 2026-12-09
+ * @file: intro.css
+ * @description: Full-viewport pure-black (#000000) cinematic intro overlay styles, timed fade/snap-in transitions, skip control styling, and prefers-reduced-motion safeguards for the OrdnanceOS GitHub Pages portal.
+ * @andMore: Loaded exclusively by site/index.html. Enforces zero-external-CDN and zero-tracker invariants using system typography, muted off-white (#E4E6E1), tactical sage (#D6DEC8), and olive drab (#556B2F). Licensed under GNU GPLv3.
+ *==========================================*/
+
+/**
+ * @brief Lock viewport scrolling while the intro overlay is active and suppress flash on returning visits.
+ * @note `html.intro-skipped` is applied synchronously in <head> when `sessionStorage.ordnanceos_intro_seen === '1'`
+ *       (unless `?intro=1` forces replay), preventing any black flash on refresh within the same session.
+ */
+html.intro-active,
+body.intro-active {
+  overflow: hidden;
+}
+
+html.intro-skipped #ordnance-intro {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/**
+ * @brief Full-screen pure-black intro stage seated above the entire portal (`z-index: 9999`).
+ */
+#ordnance-intro {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 9999;
+  background-color: #000000;
+  color: #e4e6e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem 4.5rem;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1.2s ease-out, visibility 1.2s ease-out;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#ordnance-intro.intro-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#ordnance-intro.intro-done {
+  display: none;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/**
+ * @brief Centered narrative stage constraining line measure to 760px for effortless desktop and mobile reading.
+ */
+.intro-stage {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  min-height: 12rem;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+/**
+ * @brief Individual story beat container; beats occupy the same centered grid cell and fade cleanly in/out.
+ * @note Fade-in uses 1.2s ease-out; fade-out uses 1.0s ease-in to match exact choreography timing.
+ */
+.intro-beat {
+  grid-area: 1 / 1;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 1.0s ease-in, transform 1.0s ease-in, visibility 0s linear 1.0s;
+}
+
+.intro-beat.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+  transition: opacity 1.2s ease-out, transform 1.2s ease-out, visibility 0s linear 0s;
+}
+
+.intro-beat.is-fading-out {
+  opacity: 0;
+  visibility: visible;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 1.0s ease-in, transform 1.0s ease-in, visibility 0s linear 1.0s;
+}
+
+/**
+ * @brief Primary tactical narrative copy styled with responsive clamp scaling and balanced 1.6 line-height.
+ */
+.intro-line {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: clamp(1.15rem, 2.4vw, 1.75rem);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.015em;
+  color: #e4e6e1;
+}
+
+/**
+ * @brief Beat 3 crisp pop/snap-fade punchline positioned directly underneath the Beat 3 narrative line.
+ * @note Enters in 0.5s with bold weight, tactical sage (#D6DEC8) lettering, and olive drab (#556B2F) accent rule.
+ */
+.intro-punchline {
+  margin: 1.75rem auto 0;
+  padding-top: 1.1rem;
+  max-width: 26rem;
+  border-top: 2px solid #556b2f;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: clamp(1.25rem, 2.65vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  color: #d6dec8;
+  text-shadow: 0 0 26px rgba(85, 107, 47, 0.65);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px) scale(0.97);
+  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0.5s;
+}
+
+.intro-punchline.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0s;
+}
+
+/**
+ * @brief Subtle bottom-right skip control (`opacity: 0.45`, brightening on hover/focus-visible).
+ */
+.intro-skip-btn {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.35rem;
+  z-index: 10000;
+  background: rgba(13, 15, 12, 0.72);
+  color: #d6dec8;
+  border: 1px solid rgba(85, 107, 47, 0.65);
+  border-radius: 4px;
+  padding: 0.48rem 0.85rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.intro-skip-btn:hover,
+.intro-skip-btn:focus-visible {
+  opacity: 1;
+  color: #e4e6e1;
+  border-color: #7c9a45;
+  background: rgba(85, 107, 47, 0.28);
+  outline: 2px solid #556b2f;
+  outline-offset: 2px;
+}
+
+/**
+ * @brief Accessibility safeguard: shorten transitions and remove positional motion when reduced motion is requested.
+ */
+@media (prefers-reduced-motion: reduce) {
+  #ordnance-intro {
+    transition: opacity 0.25s linear, visibility 0.25s linear;
+  }
+
+  .intro-beat,
+  .intro-beat.is-visible,
+  .intro-beat.is-fading-out {
+    transform: none;
+    transition: opacity 0.25s linear, visibility 0s linear 0s;
+  }
+
+  .intro-punchline,
+  .intro-punchline.is-visible {
+    transform: none;
+    transition: opacity 0.2s linear, visibility 0s linear 0s;
+  }
+}
+
+@media (max-width: 520px) {
+  #ordnance-intro {
+    padding: 1.5rem 1.15rem 4.25rem;
+  }
+
+  .intro-skip-btn {
+    right: 1rem;
+    bottom: 1rem;
+    font-size: 0.72rem;
+    padding: 0.42rem 0.72rem;
+  }
+}

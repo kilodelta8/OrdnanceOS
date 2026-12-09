@@ -14,8 +14,41 @@
   <meta name="description" content="OrdnanceOS is an open-source (GPLv3), zero-telemetry, offline-first Linux distribution for emergency preparedness, survival, and all-mode RF/mesh/satellite communications." />
   <link rel="icon" type="image/svg+xml" href="assets/ordnance-icon.svg" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="assets/css/intro.css" />
+  <!-- @brief Pre-paint session guard preventing any black flash when intro was already seen in this tab session. -->
+  <script>
+    (function () {
+      try {
+        var force = /(?:^\?|&)intro=1(?:&|$)/.test(window.location.search || '');
+        if (!force && window.sessionStorage.getItem('ordnanceos_intro_seen') === '1') {
+          document.documentElement.classList.add('intro-skipped');
+        } else {
+          document.documentElement.classList.add('intro-active');
+        }
+      } catch (_e) {
+        document.documentElement.classList.add('intro-active');
+      }
+    })();
+  </script>
+  <noscript><style>#ordnance-intro{display:none!important}html,body{overflow:auto!important}</style></noscript>
 </head>
 <body>
+  <!-- @brief Full-screen pure-black (#000000) cinematic intro overlay (z-index: 9999) revealing the main portal after 3 timed narrative beats or immediate skip. -->
+  <div id="ordnance-intro" role="dialog" aria-modal="true" aria-label="OrdnanceOS Introduction">
+    <div class="intro-stage" aria-live="polite">
+      <div id="intro-beat-1" class="intro-beat">
+        <p class="intro-line">Now, more than ever has it been utterly important to be prepared for the worst and hope for the best.</p>
+      </div>
+      <div id="intro-beat-2" class="intro-beat">
+        <p class="intro-line">Now, more than ever has it been paramount to come together, to love thy neighbor, support each other and triumph through the darkness.</p>
+      </div>
+      <div id="intro-beat-3" class="intro-beat">
+        <p class="intro-line">The only way we survive this is through unwavering unity, supporting each other and communication.</p>
+        <p id="intro-punchline" class="intro-punchline">It&rsquo;s time to get ready.</p>
+      </div>
+    </div>
+    <button id="intro-skip-btn" class="intro-skip-btn" type="button" aria-label="Skip intro sequence">[ SKIP INTRO &gt;&gt; ]</button>
+  </div>
   <!-- @brief Sticky primary navigation bar with embedded local SVG brand icon and anchor links. -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -393,12 +426,14 @@ ordnance-ctl monitor ordnance.rf.decoded</pre>
         <a href="https://github.com/kilodelta8/OrdnanceMesh">OrdnanceMesh</a> &middot;
         <a href="https://github.com/kilodelta8/OrdnanceComms">OrdnanceComms</a> &middot;
         <a href="https://github.com/kilodelta8/OrdnanceDoctrine">OrdnanceDoctrine</a> &middot;
-        <a href="https://github.com/kilodelta8/KiloCW">KiloCW</a>
+        <a href="https://github.com/kilodelta8/KiloCW">KiloCW</a> &bull;
+        <a href="?intro=1">Replay Intro</a>
       </p>
     </div>
   </footer>
 
-  <!-- @brief Zero-tracker release resolver & clipboard handler (binds live GitHub Release assets with safe fallback). -->
+  <!-- @brief Cinematic intro overlay controller & zero-tracker release resolver (releases.js resolves asynchronously during intro). -->
+  <script src="assets/js/intro.js" defer></script>
   <script src="releases.js" defer></script>
 </body>
 </html>

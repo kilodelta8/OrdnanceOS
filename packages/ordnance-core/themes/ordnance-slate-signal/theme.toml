@@ -1,0 +1,12 @@
+id = "ordnance-slate-signal"
+name = "Slate Signal"
+description = "Deep slate-graphite base with cool steel-gray and muted teal-olive accents for RF, packet, and mesh station monitoring."
+wallpaper = "/usr/share/backgrounds/ordnanceos/ordnance-theme-slate.png"
+wallpaper_mode = "scaled"
+background_hex = "#0e1216"
+surface_hex = "#161c22"
+accent_hex = "#4b7a6f"
+secondary_hex = "#6c7d8c"
+text_hex = "#dfe5ea"
+night_light_kelvin = 4000
+low_glare = true

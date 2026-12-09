@@ -202,25 +202,37 @@ else
 fi
 
 # ----------------------------------------------------------------------------
-# Check 7: Vector Branding, Lossless PNG Wallpaper, XML & GSettings Override
+# Check 7: Vector Branding, Lossless PNG Wallpapers, Themes, XML & GSettings
 # ----------------------------------------------------------------------------
-WP_PNG="${REPO_ROOT}/assets/branding/wallpapers/ordnance-emcomm-default.png"
 if python3 -c "
+import tomllib
 from pathlib import Path
-wp = Path('${WP_PNG}')
-assert wp.is_file(), 'missing wallpaper PNG'
-assert wp.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', 'wallpaper is not valid PNG magic bytes'
+wp_dir = Path('${REPO_ROOT}/assets/branding/wallpapers')
+for name in ('ordnance-emcomm-default.png', 'ordnance-theme-redshift.png', 'ordnance-theme-woodland.png', 'ordnance-theme-slate.png'):
+    wp = wp_dir / name
+    assert wp.is_file(), f'missing wallpaper {name}'
+    assert wp.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', f'{name} is not valid PNG magic bytes'
 for sz in (16, 32, 48, 64, 128, 256):
     p = Path('${REPO_ROOT}/assets/branding/icons/hicolor') / f'{sz}x{sz}/apps/ordnance-os.png'
     assert p.is_file() and p.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', f'bad hicolor icon {p}'
 assert Path('${REPO_ROOT}/assets/branding/ordnance-logo-512.png').read_bytes()[:8] == b'\x89PNG\r\n\x1a\n'
 assert not list(Path('${REPO_ROOT}/assets/branding').glob('icon_logo00*')), 'stale icon_logo00* found'
-assert not list(Path('${REPO_ROOT}/assets/branding/wallpapers').glob('*.jpg')), 'leftover .jpg in wallpapers'
-assert not list(Path('${REPO_ROOT}/assets/branding/wallpapers').glob('*.jpeg')), 'leftover .jpeg in wallpapers'
+assert not list(wp_dir.glob('*.jpg')) and not list(wp_dir.glob('*.jpeg')), 'leftover JPEG in wallpapers'
+for tid in ('ordnance-redshift-emcomm', 'ordnance-woodland-ranger', 'ordnance-slate-signal'):
+    tdir = Path('${REPO_ROOT}/packages/ordnance-core/themes') / tid
+    meta = tomllib.loads((tdir / 'theme.toml').read_text())
+    assert meta['id'] == tid and (tdir / 'gtk.css').is_file()
 "; then
-  record_pass "Branding & EmComm wallpaper: true lossless PNG magic bytes & all 6 hicolor icon sizes verified"
+  record_pass "Branding, 4 lossless PNG wallpapers & 3 proprietary low-glare theme profiles verified"
 else
-  record_fail "Branding & EmComm wallpaper binary verification failed"
+  record_fail "Branding, wallpapers & theme profiles verification failed"
+fi
+
+if "${REPO_ROOT}/packages/ordnance-core/bin/ordnance-theme" --root "${TMP_DIR}/theme-root" --home "${TMP_DIR}/theme-home" list --json >/dev/null && \
+   "${REPO_ROOT}/packages/ordnance-core/bin/ordnance-theme" --root "${TMP_DIR}/theme-root" --home "${TMP_DIR}/theme-home" apply ordnance-redshift-emcomm --no-desktop --json | grep -q '"ok": true'; then
+  record_pass "ordnance-theme CLI: list & apply (ordnance-redshift-emcomm) verified"
+else
+  record_fail "ordnance-theme CLI check failed"
 fi
 
 if command -v xmllint >/dev/null 2>&1; then

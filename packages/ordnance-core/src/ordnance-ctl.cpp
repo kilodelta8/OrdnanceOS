@@ -6,6 +6,7 @@
 #include <csignal>
 #include <iostream>
 #include <string>
+#include <sys/wait.h>
 #include <thread>
 #include <vector>
 
@@ -28,7 +29,8 @@ void usage(const char* prog) {
         << "  get-emcon                                       Query current EMCON state\n"
         << "  pub <topic> <json> [--src NAME]                 Publish 2-frame event to ingress.sock\n"
         << "  status                                          Query ordnanced daemon status\n"
-        << "  panic-arm <on|off>                              Arm or disarm panic erasure latch\n";
+        << "  panic-arm <on|off>                              Arm or disarm panic erasure latch\n"
+        << "  theme <list|status|apply <theme-id>>            Manage proprietary low-glare desktop themes\n";
 }
 
 int send_ctl_rpc(const std::string& ipc_dir, const json& request, json& out_reply, int timeout_ms = 3000) {
@@ -203,6 +205,68 @@ int cmd_pub(const std::string& ipc_dir, const std::vector<std::string>& args) {
     return 0;
 }
 
+int cmd_theme(const std::string& ipc_dir, const std::vector<std::string>& args) {
+    if (args.empty()) {
+        std::cerr << "error: theme requires <list|status|apply <theme-id>>\n";
+        return 2;
+    }
+    pid_t pid = ::fork();
+    if (pid < 0) {
+        std::cerr << "error: fork failed\n";
+        return 1;
+    }
+    if (pid == 0) {
+        std::vector<std::string> cmd_args;
+        cmd_args.emplace_back("ordnance-theme");
+        for (const auto& a : args) {
+            cmd_args.push_back(a);
+        }
+        std::vector<char*> argv;
+        argv.reserve(cmd_args.size() + 1);
+        for (auto& s : cmd_args) {
+            argv.push_back(s.data());
+        }
+        argv.push_back(nullptr);
+        ::execvp(argv[0], argv.data());
+        ::_exit(127);
+    }
+    int status = 0;
+    if (::waitpid(pid, &status, 0) < 0) {
+        return 1;
+    }
+    int rc = WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+
+    // Broadcast ordnance.sys.theme_changed on OrdnanceBus when a theme is applied cleanly
+    if (rc == 0 && args[0] == "apply" && args.size() >= 2) {
+        bool dry_run = false;
+        for (const auto& a : args) {
+            if (a == "--dry-run") dry_run = true;
+        }
+        if (!dry_run) {
+            std::filesystem::path ingress = std::filesystem::path(ipc_dir) / "ingress.sock";
+            if (std::filesystem::exists(ingress)) {
+                void* ctx = zmq_ctx_new();
+                void* pub = zmq_socket(ctx, ZMQ_PUB);
+                configure_zmq_hwm(pub);
+                if (zmq_connect(pub, ipc_endpoint(ipc_dir, "ingress.sock").c_str()) == 0) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    zmq_publish_event(
+                        pub,
+                        "ordnance-ctl",
+                        "ordnance.sys.theme_changed",
+                        json{{"theme_id", args[1]}},
+                        false
+                    );
+                    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                }
+                zmq_close(pub);
+                zmq_ctx_term(ctx);
+            }
+        }
+    }
+    return rc;
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -284,6 +348,9 @@ int main(int argc, char* argv[]) {
         int rc = send_ctl_rpc(ipc_dir, json{{"cmd", "PANIC_ARM"}, {"armed", rest[0] == "on"}}, reply);
         std::cout << reply.dump(2) << "\n";
         return rc;
+    }
+    if (cmd == "theme") {
+        return cmd_theme(ipc_dir, rest);
     }
 
     usage(argv[0]);

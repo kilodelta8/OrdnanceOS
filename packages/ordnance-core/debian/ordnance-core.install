@@ -2,6 +2,7 @@ udev/99-ordnance-hardware.rules etc/udev/rules.d/
 bin/ordnance-emcon usr/bin/
 bin/ordnance-power usr/bin/
 bin/ordnance-nightvision usr/bin/
+bin/ordnance-theme usr/bin/
 bin/ordnance-udev-helper usr/bin/
 systemd/ordnanced.service lib/systemd/system/
 systemd/ordnance-emcon-restore.service lib/systemd/system/
@@ -13,3 +14,4 @@ desktop/ordnanceos-wallpapers.xml usr/share/gnome-background-properties/
 desktop/99_ordnanceos-wallpaper.gschema.override usr/share/glib-2.0/schemas/
 desktop/desktop-items-0.conf etc/xdg/pcmanfm/LXDE-pi/
 desktop/desktop-items-0.conf etc/skel/.config/pcmanfm/LXDE-pi/
+themes usr/share/ordnance/

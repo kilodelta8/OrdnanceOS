@@ -16,6 +16,41 @@ THEME_OLIVE = {
     "alert_red": "#8B1E24",
 }
 
+PROPRIETARY_THEMES: dict[str, dict[str, str]] = {
+    "ordnance-redshift-emcomm": {
+        "id": "ordnance-redshift-emcomm",
+        "name": "Red-Shift EmComm",
+        "css_class": "theme-redshift",
+        "wallpaper": "/usr/share/backgrounds/ordnanceos/ordnance-theme-redshift.png",
+        "bg": "#0c0809",
+        "accent": "#8e1d24",
+        "secondary": "#b8741e",
+        "description": "Obsidian-charcoal base with muted deep crimson and dark amber accents for night-vision preservation.",
+    },
+    "ordnance-woodland-ranger": {
+        "id": "ordnance-woodland-ranger",
+        "name": "Woodland Ranger",
+        "css_class": "theme-woodland",
+        "wallpaper": "/usr/share/backgrounds/ordnanceos/ordnance-theme-woodland.png",
+        "bg": "#0d110c",
+        "accent": "#556b2f",
+        "secondary": "#7d9458",
+        "description": "Low-glare dark forest charcoal base with olive drab (#556B2F) and mossy sage contour accents.",
+    },
+    "ordnance-slate-signal": {
+        "id": "ordnance-slate-signal",
+        "name": "Slate Signal",
+        "css_class": "theme-slate",
+        "wallpaper": "/usr/share/backgrounds/ordnanceos/ordnance-theme-slate.png",
+        "bg": "#0e1216",
+        "accent": "#4b7a6f",
+        "secondary": "#6c7d8c",
+        "description": "Deep slate-graphite base with cool steel-gray and muted teal-olive accents for RF/packet/mesh monitoring.",
+    },
+}
+
+DEFAULT_THEME_ID = "ordnance-woodland-ranger"
+
 # Backwards-compatible alias
 THEME_1776 = THEME_OLIVE
 
@@ -89,6 +124,40 @@ window.ordnance-tactical button.suggested-action {
 }
 window.ordnance-tactical button.suggested-action:hover {
     background-color: #678238;
+}
+window.theme-redshift {
+    background-color: #0c0809;
+    color: #d8c4be;
+}
+window.theme-redshift headerbar {
+    background-color: #140b0d;
+    border-bottom: 2px solid #8e1d24;
+}
+window.theme-redshift .navigation-sidebar row:selected,
+window.theme-redshift button.suggested-action {
+    background-color: #8e1d24;
+    border-color: #b8741e;
+}
+window.theme-redshift .section-title,
+window.theme-redshift .group-heading {
+    color: #b8741e;
+}
+window.theme-slate {
+    background-color: #0e1216;
+    color: #dfe5ea;
+}
+window.theme-slate headerbar {
+    background-color: #12171c;
+    border-bottom: 2px solid #4b7a6f;
+}
+window.theme-slate .navigation-sidebar row:selected,
+window.theme-slate button.suggested-action {
+    background-color: #4b7a6f;
+    border-color: #6c7d8c;
+}
+window.theme-slate .section-title,
+window.theme-slate .group-heading {
+    color: #7ea89d;
 }
 .status-banner-ok {
     background-color: #1F2E1A;

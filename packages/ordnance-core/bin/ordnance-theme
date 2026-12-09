@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""ordnance-theme — Proprietary low-glare desktop theme switcher for OrdnanceOS.
+
+Manages Red-Shift EmComm, Woodland Ranger, and Slate Signal across GNOME,
+MATE, and Raspberry Pi OS (pcmanfm) with zero telemetry and low-glare defaults.
+License: GPLv3
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+from typing import Any
+
+DEFAULT_THEME_ID = "ordnance-woodland-ranger"
+
+
+def _themes_root(sys_root: Path) -> Path:
+    candidates = [
+        sys_root / "usr/share/ordnance/themes",
+        Path("/usr/share/ordnance/themes"),
+        Path(__file__).resolve().parents[1] / "themes",
+    ]
+    for p in candidates:
+        if p.is_dir():
+            return p
+    return candidates[0]
+
+
+def load_themes(sys_root: Path) -> dict[str, dict[str, Any]]:
+    troot = _themes_root(sys_root)
+    themes: dict[str, dict[str, Any]] = {}
+    if not troot.is_dir():
+        return themes
+    for toml_path in sorted(troot.glob("*/theme.toml")):
+        data = tomllib.loads(toml_path.read_text(encoding="utf-8"))
+        tid = str(data["id"])
+        data["theme_dir"] = str(toml_path.parent)
+        data["gtk_css"] = str(toml_path.parent / "gtk.css")
+        themes[tid] = data
+    return themes
+
+
+def state_file_path(sys_root: Path) -> Path:
+    return sys_root / "var/lib/ordnance/theme.state"
+
+
+def read_active_theme(sys_root: Path) -> str:
+    sf = state_file_path(sys_root)
+    if sf.is_file():
+        val = sf.read_text(encoding="utf-8").strip()
+        if val:
+            return val
+    return DEFAULT_THEME_ID
+
+
+def _try_gsettings(schema: str, key: str, value: str, *, dry_run: bool) -> None:
+    if not shutil.which("gsettings"):
+        return
+    if dry_run:
+        print(f"[ordnance-theme] DRY-RUN: gsettings set {schema} {key} {value}", file=sys.stderr)
+        return
+    subprocess.run(["gsettings", "set", schema, key, value], capture_output=True, check=False)
+
+
+def apply_theme(
+    theme_id: str,
+    *,
+    sys_root: Path,
+    user_home: Path,
+    dry_run: bool = False,
+    no_desktop: bool = False,
+) -> dict[str, Any]:
+    themes = load_themes(sys_root)
+    if theme_id not in themes:
+        valid = ", ".join(sorted(themes.keys()))
+        raise KeyError(f"Unknown theme '{theme_id}'. Available: {valid}")
+    theme = themes[theme_id]
+
+    wp = str(theme["wallpaper"])
+    bg_hex = str(theme["background_hex"])
+    gtk_css_src = Path(theme["gtk_css"])
+
+    # 1. Persist active theme state
+    sf = state_file_path(sys_root)
+    if not dry_run:
+        sf.parent.mkdir(parents=True, exist_ok=True)
+        sf.write_text(f"{theme_id}\n", encoding="utf-8")
+
+    # 2. Install low-glare GTK3/GTK4 user stylesheet overrides
+    for ver in ("gtk-4.0", "gtk-3.0"):
+        dst_dir = user_home / ".config" / ver
+        dst_css = dst_dir / "ordnance-theme.css"
+        if not dry_run and gtk_css_src.is_file():
+            dst_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(gtk_css_src, dst_css)
+
+    # 3. Update Raspberry Pi OS pcmanfm config under user home
+    pcmanfm_conf = user_home / ".config/pcmanfm/LXDE-pi/desktop-items-0.conf"
+    pcmanfm_body = (
+        "[*]\n"
+        "wallpaper_mode=fit\n"
+        "wallpaper_common=1\n"
+        f"wallpaper={wp}\n"
+        f"desktop_bg={bg_hex}\n"
+    )
+    if not dry_run:
+        pcmanfm_conf.parent.mkdir(parents=True, exist_ok=True)
+        pcmanfm_conf.write_text(pcmanfm_body, encoding="utf-8")
+
+    # 4. Live GNOME / MATE desktop updates (skipped when --no-desktop or non-host root)
+    if not no_desktop and str(sys_root) == "/":
+        wp_uri = f"'file://{wp}'"
+        _try_gsettings("org.gnome.desktop.interface", "color-scheme", "'prefer-dark'", dry_run=dry_run)
+        _try_gsettings("org.gnome.desktop.background", "picture-uri", wp_uri, dry_run=dry_run)
+        _try_gsettings("org.gnome.desktop.background", "picture-uri-dark", wp_uri, dry_run=dry_run)
+        _try_gsettings("org.gnome.desktop.background", "picture-options", "'scaled'", dry_run=dry_run)
+        _try_gsettings("org.gnome.desktop.background", "primary-color", f"'{bg_hex}'", dry_run=dry_run)
+        _try_gsettings("org.mate.background", "picture-filename", f"'{wp}'", dry_run=dry_run)
+        _try_gsettings("org.mate.background", "picture-options", "'scaled'", dry_run=dry_run)
+        _try_gsettings("org.mate.background", "primary-color", f"'{bg_hex}'", dry_run=dry_run)
+        if theme_id == "ordnance-redshift-emcomm":
+            _try_gsettings("org.gnome.settings-daemon.plugins.color", "night-light-enabled", "true", dry_run=dry_run)
+            _try_gsettings(
+                "org.gnome.settings-daemon.plugins.color",
+                "night-light-temperature",
+                f"uint32 {int(theme.get('night_light_kelvin', 1900))}",
+                dry_run=dry_run,
+            )
+
+    return {
+        "ok": True,
+        "theme_id": theme_id,
+        "name": theme["name"],
+        "wallpaper": wp,
+        "background_hex": bg_hex,
+        "accent_hex": theme["accent_hex"],
+        "dry_run": dry_run,
+        "state_file": str(sf),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="ordnance-theme",
+        description="Manage OrdnanceOS proprietary low-glare desktop themes.",
+    )
+    parser.add_argument(
+        "--root",
+        default=os.environ.get("ORDNANCE_ROOT", "/"),
+        help="Alternate filesystem root prefix",
+    )
+    parser.add_argument("--home", default=None, help="Alternate user home directory")
+
+    sub = parser.add_subparsers(dest="command", required=True)
+    p_list = sub.add_parser("list", help="List available proprietary themes")
+    p_list.add_argument("--json", action="store_true")
+
+    p_st = sub.add_parser("status", help="Show currently active desktop theme")
+    p_st.add_argument("--json", action="store_true")
+
+    p_app = sub.add_parser("apply", help="Apply a proprietary theme profile")
+    p_app.add_argument("theme_id", help="Theme ID (ordnance-redshift-emcomm | ordnance-woodland-ranger | ordnance-slate-signal)")
+    p_app.add_argument("--dry-run", action="store_true")
+    p_app.add_argument("--no-desktop", action="store_true")
+    p_app.add_argument("--json", action="store_true")
+
+    args = parser.parse_args(argv)
+    sys_root = Path(args.root)
+    user_home = Path(args.home) if args.home else Path.home()
+
+    try:
+        if args.command == "list":
+            themes = load_themes(sys_root)
+            active = read_active_theme(sys_root)
+            rows = []
+            for tid, meta in themes.items():
+                row = dict(meta)
+                row["active"] = (tid == active)
+                rows.append(row)
+            if args.json:
+                print(json.dumps(rows, indent=2))
+            else:
+                for r in rows:
+                    mark = "*" if r["active"] else " "
+                    print(f"{mark} {r['id']:<28} {r['name']:<20} ({r['accent_hex']}) — {r['description']}")
+            return 0
+
+        if args.command == "status":
+            active = read_active_theme(sys_root)
+            themes = load_themes(sys_root)
+            meta = themes.get(active, {"id": active, "name": active})
+            payload = {"active_theme": active, "theme": meta, "state_file": str(state_file_path(sys_root))}
+            if args.json:
+                print(json.dumps(payload, indent=2))
+            else:
+                print(f"Active theme: {active} ({meta.get('name', active)})")
+            return 0
+
+        if args.command == "apply":
+            res = apply_theme(
+                args.theme_id,
+                sys_root=sys_root,
+                user_home=user_home,
+                dry_run=args.dry_run,
+                no_desktop=args.no_desktop,
+            )
+            if args.json:
+                print(json.dumps(res, indent=2))
+            else:
+                tag = "DRY-RUN" if res["dry_run"] else "APPLIED"
+                print(f"[{tag}] Theme '{res['name']}' ({res['theme_id']}) -> {res['wallpaper']}")
+            return 0
+    except (KeyError, ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

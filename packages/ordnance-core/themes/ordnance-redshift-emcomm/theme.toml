@@ -1,0 +1,12 @@
+id = "ordnance-redshift-emcomm"
+name = "Red-Shift EmComm"
+description = "Dark obsidian-charcoal base with muted deep crimson and dark amber accents for night-vision preservation during EmComm watches."
+wallpaper = "/usr/share/backgrounds/ordnanceos/ordnance-theme-redshift.png"
+wallpaper_mode = "scaled"
+background_hex = "#0c0809"
+surface_hex = "#160e10"
+accent_hex = "#8e1d24"
+secondary_hex = "#b8741e"
+text_hex = "#d8c4be"
+night_light_kelvin = 1900
+low_glare = true

@@ -57,8 +57,13 @@ jobs:
             (cd "packages/${pkg}" && dpkg-buildpackage -us -uc -b)
             mv packages/${pkg}_*.deb dist/debs/
           done
-          echo "==> Verifying EmComm wallpaper and GSettings override are bundled in ordnance-core .deb"
-          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png"
+          echo "==> Verifying EmComm wallpaper, theme wallpapers, themes & GSettings override in ordnance-core .deb"
+          for wp in ordnance-emcomm-default.png ordnance-theme-redshift.png ordnance-theme-woodland.png ordnance-theme-slate.png; do
+            dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/backgrounds/ordnanceos/${wp}"
+          done
+          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/ordnance/themes/ordnance-redshift-emcomm/theme.toml"
+          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/ordnance/themes/ordnance-woodland-ranger/theme.toml"
+          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/ordnance/themes/ordnance-slate-signal/theme.toml"
           dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/glib-2.0/schemas/99_ordnanceos-wallpaper.gschema.override"
           dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf"
 

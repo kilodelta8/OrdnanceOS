@@ -15,6 +15,7 @@ from .branding import (
     ASSET_LOGO,
     NIGHT_VISION_CSS,
     ORDNANCE_TACTICAL_CSS,
+    PROPRIETARY_THEMES,
     resolve_branding_asset,
 )
 from .controller import ControlCenterController
@@ -184,6 +185,11 @@ def run_gtk_app(
         def _sync_chrome(self) -> None:
             if not self.window or not self.emcon_pill_btn or not self.night_toggle:
                 return
+            active_theme = self.controller.get_active_theme()
+            for meta in PROPRIETARY_THEMES.values():
+                self.window.remove_css_class(meta["css_class"])
+            if active_theme in PROPRIETARY_THEMES:
+                self.window.add_css_class(PROPRIETARY_THEMES[active_theme]["css_class"])
             nv = bool(self.controller.profile["emcon"]["night_vision"])
             if nv:
                 self.window.add_css_class("night-vision")

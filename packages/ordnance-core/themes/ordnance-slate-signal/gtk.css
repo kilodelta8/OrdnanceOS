@@ -1,0 +1,25 @@
+/* OrdnanceOS Proprietary Theme: Slate Signal (RF / Packet / Mesh Monitoring) */
+@define-color window_bg_color #0e1216;
+@define-color window_fg_color #dfe5ea;
+@define-color view_bg_color #13191e;
+@define-color view_fg_color #dfe5ea;
+@define-color headerbar_bg_color #12171c;
+@define-color headerbar_fg_color #dfe5ea;
+@define-color card_bg_color #182026;
+@define-color accent_bg_color #4b7a6f;
+@define-color accent_fg_color #eef3f6;
+@define-color accent_color #6c7d8c;
+
+window, dialog {
+  background-color: #0e1216;
+  color: #dfe5ea;
+}
+headerbar {
+  background-color: #12171c;
+  border-bottom: 2px solid #4b7a6f;
+}
+button.suggested-action {
+  background-color: #4b7a6f;
+  color: #eef3f6;
+  border: 1px solid #6c7d8c;
+}

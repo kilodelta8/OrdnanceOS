@@ -1,0 +1,25 @@
+/* OrdnanceOS Proprietary Theme: Woodland Ranger (Field Deployment Olive Drab) */
+@define-color window_bg_color #0d110c;
+@define-color window_fg_color #e2e6dc;
+@define-color view_bg_color #111710;
+@define-color view_fg_color #e2e6dc;
+@define-color headerbar_bg_color #10150f;
+@define-color headerbar_fg_color #e2e6dc;
+@define-color card_bg_color #161d15;
+@define-color accent_bg_color #556b2f;
+@define-color accent_fg_color #edf0e8;
+@define-color accent_color #7d9458;
+
+window, dialog {
+  background-color: #0d110c;
+  color: #e2e6dc;
+}
+headerbar {
+  background-color: #10150f;
+  border-bottom: 2px solid #556b2f;
+}
+button.suggested-action {
+  background-color: #556b2f;
+  color: #edf0e8;
+  border: 1px solid #7d9458;
+}

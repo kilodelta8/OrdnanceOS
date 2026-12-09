@@ -10,4 +10,31 @@
     <pcolor>#0d0f0c</pcolor>
     <scolor>#0d0f0c</scolor>
   </wallpaper>
+  <wallpaper deleted="false">
+    <name>OrdnanceOS — Red-Shift EmComm</name>
+    <filename>/usr/share/backgrounds/ordnanceos/ordnance-theme-redshift.png</filename>
+    <filename-dark>/usr/share/backgrounds/ordnanceos/ordnance-theme-redshift.png</filename-dark>
+    <options>scaled</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0c0809</pcolor>
+    <scolor>#0c0809</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>OrdnanceOS — Woodland Ranger</name>
+    <filename>/usr/share/backgrounds/ordnanceos/ordnance-theme-woodland.png</filename>
+    <filename-dark>/usr/share/backgrounds/ordnanceos/ordnance-theme-woodland.png</filename-dark>
+    <options>scaled</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0d110c</pcolor>
+    <scolor>#0d110c</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>OrdnanceOS — Slate Signal</name>
+    <filename>/usr/share/backgrounds/ordnanceos/ordnance-theme-slate.png</filename>
+    <filename-dark>/usr/share/backgrounds/ordnanceos/ordnance-theme-slate.png</filename-dark>
+    <options>scaled</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0e1216</pcolor>
+    <scolor>#0e1216</scolor>
+  </wallpaper>
 </wallpapers>

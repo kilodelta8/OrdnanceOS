@@ -1,0 +1,12 @@
+id = "ordnance-woodland-ranger"
+name = "Woodland Ranger"
+description = "Low-glare dark forest charcoal base with olive drab (#556B2F) and mossy sage contour accents for field deployment and outdoor readiness."
+wallpaper = "/usr/share/backgrounds/ordnanceos/ordnance-theme-woodland.png"
+wallpaper_mode = "scaled"
+background_hex = "#0d110c"
+surface_hex = "#141a13"
+accent_hex = "#556b2f"
+secondary_hex = "#7d9458"
+text_hex = "#e2e6dc"
+night_light_kelvin = 3400
+low_glare = true

@@ -37,9 +37,12 @@ jobs:
       - name: Build all OrdnanceOS .deb packages
         run: make deb-packages
 
-      - name: Verify EmComm wallpaper is bundled in ordnance-core .deb
+      - name: Verify EmComm wallpaper & theme profiles are bundled in ordnance-core .deb
         run: |
-          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/backgrounds/ordnanceos/ordnance-emcomm-default.png"
+          for wp in ordnance-emcomm-default.png ordnance-theme-redshift.png ordnance-theme-woodland.png ordnance-theme-slate.png; do
+            dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/backgrounds/ordnanceos/${wp}"
+          done
+          dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/ordnance/themes/ordnance-redshift-emcomm/theme.toml"
           dpkg-deb -c dist/debs/ordnance-core_*.deb | grep -q "usr/share/glib-2.0/schemas/99_ordnanceos-wallpaper.gschema.override"
 
       - name: Upload built .deb packages

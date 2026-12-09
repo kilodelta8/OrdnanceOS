@@ -1,0 +1,25 @@
+/* OrdnanceOS Proprietary Theme: Red-Shift EmComm (Low-Glare Night Watch) */
+@define-color window_bg_color #0c0809;
+@define-color window_fg_color #d8c4be;
+@define-color view_bg_color #120b0d;
+@define-color view_fg_color #d8c4be;
+@define-color headerbar_bg_color #140b0d;
+@define-color headerbar_fg_color #d8c4be;
+@define-color card_bg_color #180f11;
+@define-color accent_bg_color #8e1d24;
+@define-color accent_fg_color #f0ded8;
+@define-color accent_color #b8741e;
+
+window, dialog {
+  background-color: #0c0809;
+  color: #d8c4be;
+}
+headerbar {
+  background-color: #140b0d;
+  border-bottom: 2px solid #8e1d24;
+}
+button.suggested-action {
+  background-color: #8e1d24;
+  color: #f0ded8;
+  border: 1px solid #b8741e;
+}

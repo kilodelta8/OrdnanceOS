@@ -195,6 +195,25 @@ class TestControlCenterV14(unittest.TestCase):
             self.assertTrue(res["dry_run"])
             self.assertIn("cryptsetup luksErase --batch-mode", res["stderr"])
 
+    def test_proprietary_low_glare_theme_profiles(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "r"
+            home = Path(tmp) / "h"
+            ctrl = ControlCenterController(root=root, user_home=home)
+
+            themes = {t["id"]: t for t in ctrl.list_themes()}
+            self.assertEqual(
+                set(themes.keys()),
+                {"ordnance-redshift-emcomm", "ordnance-woodland-ranger", "ordnance-slate-signal"},
+            )
+
+            for tid in ("ordnance-redshift-emcomm", "ordnance-slate-signal", "ordnance-woodland-ranger"):
+                res = ctrl.apply_theme(tid)
+                self.assertTrue(res["ok"])
+                self.assertEqual(ctrl.get_active_theme(), tid)
+                self.assertTrue((home / ".config/gtk-4.0/ordnance-theme.css").is_file())
+                self.assertTrue((home / ".config/pcmanfm/LXDE-pi/desktop-items-0.conf").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

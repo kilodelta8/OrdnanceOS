@@ -16,7 +16,7 @@ from ordnance_cli.schema import (
     VALID_TAK_ROLES,
 )
 
-from ..branding import ASSET_ICON, resolve_branding_asset
+from ..branding import ASSET_ICON, PROPRIETARY_THEMES, resolve_branding_asset
 from ..controller import ControlCenterController
 
 TAB_SPECS: tuple[tuple[str, str], ...] = (
@@ -254,6 +254,26 @@ def build_all_pages(
         emcon_row.append(b)
     p_dash.box.append(emcon_row)
     p_dash.add_dropdown("Power Profile", "emcon.power_profile", sorted(VALID_POWER_PROFILES))
+
+    p_dash.add_group("Proprietary Low-Glare Desktop Theme")
+    theme_ids = list(PROPRIETARY_THEMES.keys())
+    theme_labels = [PROPRIETARY_THEMES[t]["name"] for t in theme_ids]
+    theme_dd = Gtk.DropDown.new_from_strings(theme_labels)
+    cur_theme = controller.get_active_theme()
+    if cur_theme in theme_ids:
+        theme_dd.set_selected(theme_ids.index(cur_theme))
+
+    def _on_theme_selected(w: Any, _pspec: Any) -> None:
+        idx = w.get_selected()
+        if 0 <= idx < len(theme_ids):
+            tid = theme_ids[idx]
+            res = controller.apply_theme(tid)
+            if on_chrome_changed:
+                on_chrome_changed()
+            _notify(f"Applied desktop theme: {res.get('name', tid)}")
+
+    theme_dd.connect("notify::selected", _on_theme_selected)
+    p_dash._row("Theme Profile", theme_dd)
 
     p_dash.add_group("Offline Field Doctrine & Cryptographic Erasure")
     tools_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)

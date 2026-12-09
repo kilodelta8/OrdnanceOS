@@ -16,6 +16,7 @@ from ordnance_cli.schema import ValidationError, load_ordnancefile, validate_pro
 from ordnance_cli.serializer import dumps_ordnancefile
 from ordnance_packs.manager import PackManager, PackOperationResult, VerificationResult
 
+from .branding import DEFAULT_THEME_ID, PROPRIETARY_THEMES
 from .bus_adapter import OrdnanceBusAdapter
 from .diagnostics import (
     build_meshtastic_qr_payload,
@@ -382,3 +383,59 @@ class ControlCenterController:
 
     def verify_installed_packs(self) -> list[VerificationResult]:
         return self._pack_manager().verify_packs()
+
+    # -----------------------------------------------------------------------
+    # Proprietary Desktop Theme Profiles (Red-Shift / Woodland / Slate)
+    # -----------------------------------------------------------------------
+    def list_themes(self) -> list[dict[str, str]]:
+        active = self.get_active_theme()
+        out: list[dict[str, str]] = []
+        for tid, meta in PROPRIETARY_THEMES.items():
+            item = dict(meta)
+            item["active"] = "true" if tid == active else "false"
+            out.append(item)
+        return out
+
+    def get_active_theme(self) -> str:
+        sf = self.root / "var/lib/ordnance/theme.state"
+        if sf.is_file():
+            val = sf.read_text(encoding="utf-8").strip()
+            if val in PROPRIETARY_THEMES:
+                return val
+        return DEFAULT_THEME_ID
+
+    def apply_theme(self, theme_id: str, *, dry_run: bool = False) -> dict[str, Any]:
+        if theme_id not in PROPRIETARY_THEMES:
+            raise ValueError(f"Unknown theme '{theme_id}'")
+        theme_bin = (
+            Path(__file__).resolve().parents[3] / "packages/ordnance-core/bin/ordnance-theme"
+        )
+        cmd_bin = str(theme_bin) if theme_bin.is_file() else "ordnance-theme"
+        cmd = [
+            cmd_bin,
+            "--root",
+            str(self.root),
+            "--home",
+            str(self.user_home),
+            "apply",
+            theme_id,
+            "--json",
+        ]
+        if dry_run:
+            cmd.append("--dry-run")
+        if str(self.root) != "/":
+            cmd.append("--no-desktop")
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+            if proc.returncode == 0 and proc.stdout.strip():
+                return json.loads(proc.stdout)
+        except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
+            pass
+
+        # Fallback: persist state file directly
+        if not dry_run:
+            sf = self.root / "var/lib/ordnance/theme.state"
+            sf.parent.mkdir(parents=True, exist_ok=True)
+            sf.write_text(f"{theme_id}\n", encoding="utf-8")
+        meta = PROPRIETARY_THEMES[theme_id]
+        return {"ok": True, "theme_id": theme_id, "name": meta["name"], "dry_run": dry_run}

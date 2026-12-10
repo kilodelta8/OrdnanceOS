@@ -8,11 +8,11 @@ Installed-Size: 144
 Depends: python3:any, python3 (>= 3.11), ordnance-core
 Recommends: ordnance-packs
 Filename: pool/main/ordnance-cli_0.1.0-1_all.deb
-Size: 31112
-MD5sum: 7d223199ba1b67406a225b17bf443e25
-SHA1: b115bfb1153903a1ea38199faf2277a9638376e5
-SHA256: 52f3dd0a1658d72516c1a10999a20fc677f5e025c5c20f5fa5523b687e023620
-SHA512: 221262643bda9e2f7b5dbe762f1aad69b2715c62d2154939e298f20f9e55c4a0ef574bb96646121afe5b8b16870346b4fbb1452ff5795b88ed2758b449ce9ea9
+Size: 31106
+MD5sum: ea9c8f39cedc31305501a09b5c59952b
+SHA1: 36cab51cbcc209624e1296960b834088f71f1149
+SHA256: 2515046e418c8c5ec853dc0615052ff12af0cd08ab246cb81954c86519f37434
+SHA512: 240bd087d262b2055fbd3b08de663cd2288461d95d7829153e008a357ccd2fd63469c14e22de968cb95469b7308f2a3afd16638790ed9821e39b7903113983e0
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS declarative field profile CLI (ordnance-apply, ordnance-export)
  Validates and applies TOML Ordnancefile v1 profiles across system and
@@ -55,11 +55,11 @@ Installed-Size: 212
 Depends: python3:any, python3 (>= 3.11), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, ordnance-cli, ordnance-packs, ordnance-core
 Recommends: policykit-1 | polkitd, alsa-utils, qrencode, chrony, gpsd-clients, python3-zmq, ordnance-doctrine, ordnance-security
 Filename: pool/main/ordnance-control-center_0.1.0-1_all.deb
-Size: 69818
-MD5sum: b7e4ad7e62bff0a52fcf004ebd9658f8
-SHA1: 62f242ba0f5b02dd2d0fc4e693eda121a3168571
-SHA256: 3fada7934d06875bed6001f0cfe31074b5fc48abf1a6ee0891df365514b27d2d
-SHA512: 68b6ccb4294a32ce9eefe952abb63ba6c53d41540f56aa033666ee3c295d27e534ee925bcd388c9a0a6d27073bca63de6e1c908dad987f3fc15250f4a60caad6
+Size: 69848
+MD5sum: 2712d809df33dfe9757a3e93777c4b83
+SHA1: be0f14d09f98a1f3bf122f03599295f58db87f12
+SHA256: 5346ceef7b5cb7ab98e69ec96ddcf24075faebbc89f2b86f4ab7c4df36ec5e29
+SHA512: 383521a19a3f850461b0cee3e83e0d12d7fbb08893f9f74fe7d0ed2673807c049332a66e701a97601daa25e256ded9b6f70f9a994dd4e8b27f3222455656025b
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: Standalone 7-tab GTK4/Libadwaita settings application for OrdnanceOS
  Compatible with GNOME, MATE, and Raspberry Pi touchscreens without forking
@@ -79,11 +79,11 @@ Installed-Size: 20028
 Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 13.1), libzmq5 (>= 4.0.5+dfsg), dconf-gsettings-backend | gsettings-backend, adduser, bash, python3, rfkill, udev
 Recommends: systemd, network-manager, x11-xserver-utils
 Filename: pool/main/ordnance-core_0.2.0-1_amd64.deb
-Size: 20110914
-MD5sum: 673162995ee639f6604c81ebc12f8bde
-SHA1: 2f2f7464f213bd5cc84ef70ad39801c5ae219b69
-SHA256: 204a085d969f97e21e4998b8b338ea28ce45b080fc47b1f542f99e803f7cb7a8
-SHA512: 314611e4bad41bebf7c6c5112d684b5feb09c14971f469c2f4fe79c4a1a4680f9215f500a79013370e45cac1c5859dc23c23441557976a59742f3733680086b9
+Size: 20110924
+MD5sum: efca31d58536bae8b04cf7e97f19996c
+SHA1: eae7c08a6f76efa008297489981091d098f6916f
+SHA256: 8f25403ad4a0f78fd0b4de8c1c4f53f5ef26c5d493d88e21f188a73a18598360
+SHA512: e342e61cb9e90a3a6d2bf6a3cbf9e71ab35f668c483ef4538fa68fe0039929e46e7b2ea815cb346589beb89d9ce8d53377e95db0ec43724b2a27e64df6405709
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS OrdnanceBus daemon, CLI, udev rules, and EMCON stack
  Provides the foundational OrdnanceOS runtime layer shared across GNOME,
@@ -106,11 +106,11 @@ Installed-Size: 53
 Depends: python3, kiwix-tools
 Recommends: zim-tools
 Filename: pool/main/ordnance-doctrine_0.1.0-1_all.deb
-Size: 12558
-MD5sum: f8ceb7f53b9f3aeb1c1ccb73c092091e
-SHA1: 82d8d4b090074998aeb1b679f2d80716d25a0bb7
-SHA256: 6886da43ffdc8ee714a1bb41e09e540870387490b263be7fef17a96f48a19898
-SHA512: c21f616dd6c0de678f820dad22e26ef40fa0c0d91ebc95fe9deaf817e38974cf6f1df3cdd62f43dedcda71e62856131150dc59da27205eceb395f57f6b016d6a
+Size: 12570
+MD5sum: 7bc012db31afbd7f9d74e163c4afe475
+SHA1: e0ae8da0f6a1a57facf3faf04cf7e3b41ea97b35
+SHA256: 35f6246e81d9ac0a8c646a786d68e411ca6fea3d4e449a51e6ff4486d3175359
+SHA512: 5ba319504cb18ee75a5618fd89fdab6fb9c771faedd721902a1a2552377bbf2210559bf120c0df1808c4644ecde50dafa3d2a5721613cf428fa352b0405cd938
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS Offline Field Doctrine Kiwix ZIM pipeline and local server
  Provides the offline FEMA ICS/NIMS, CISA AUXCOMM/NIFOG, public-release U.S.
@@ -128,11 +128,11 @@ Installed-Size: 95
 Depends: python3:any, python3 (>= 3.11), ordnance-core
 Recommends: kiwix-tools
 Filename: pool/main/ordnance-packs_0.1.0-1_all.deb
-Size: 19752
-MD5sum: 0f496358df836b7d5404c8a2021db498
-SHA1: acc21dda88b9f98da15a251a72cbcb5cb005715c
-SHA256: f6472fe107010ab00e2dcfaa125316c1a56a52891ec29318b019cfe66eb536f5
-SHA512: e937dd73bc16b78694a0dca5214d43f35e7e2b1e6903995d5152b03ae4c80ccc8c851146c678f291b7e666f7b5d38ec8f317dfb11ee927c4cc02787788834f3d
+Size: 19774
+MD5sum: 23faa80c22dc701d37d6f3430e9564df
+SHA1: 8c3a757eabc08ba990e10fbe8ef8735e42015693
+SHA256: a732f42107f1933f0fa21ceddea1c8035d8d3f57585b2fd65d1fd3fc006592db
+SHA512: a48177498a1588dea01618cf0515f1baebaf9e6a1fb3f21f72c9066804e661da154c8b41559ae10e65e32674066e19df8c05a93b8ac4dd9328475036ba8b2067
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS Tiered Offline Knowledge & Map Pack Manager
  Manages three tiers of offline survival, medical, radio, encyclopedia (Kiwix

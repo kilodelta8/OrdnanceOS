@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: ordnance-theme
-# @description: Proprietary low-glare desktop theme switcher for OrdnanceOS managing Red-Shift EmComm, Woodland Ranger, and Slate Signal across GNOME, MATE, GTK3/GTK4, and Raspberry Pi OS (pcmanfm).
-# @andMore: Part of packages/ordnance-core (OrdnanceOS). Persists active theme ID in ${ORDNANCE_ROOT}/var/lib/ordnance/theme.state, invoked directly or via `ordnance-ctl theme` (which broadcasts ordnance.sys.theme_changed on OrdnanceBus). Zero telemetry, offline-first, GPLv3.
-#==========================================
-"""ordnance-theme — Proprietary low-glare desktop theme switcher for OrdnanceOS.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: ordnance-theme
+@brief Proprietary low-glare desktop theme switcher for OrdnanceOS managing Red-Shift EmComm, Woodland Ranger, and Slate Signal across GNOME, MATE, GTK3/GTK4, and Raspberry Pi OS (pcmanfm).
+@details Part of packages/ordnance-core (OrdnanceOS). Persists active theme ID in ${ORDNANCE_ROOT}/var/lib/ordnance/theme.state, invoked directly or via `ordnance-ctl theme` (which broadcasts ordnance.sys.theme_changed on OrdnanceBus). Zero telemetry, offline-first, GPLv3.
+ordnance-theme — Proprietary low-glare desktop theme switcher for OrdnanceOS.
 
-@brief Manages Red-Shift EmComm, Woodland Ranger, and Slate Signal across GNOME,
+Manages Red-Shift EmComm, Woodland Ranger, and Slate Signal across GNOME,
        MATE, and Raspberry Pi OS (pcmanfm) with zero telemetry and low-glare defaults.
 @note License: GPLv3.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -30,13 +31,13 @@ DEFAULT_THEME_ID = "ordnance-woodland-ranger"
 
 
 def _themes_root(sys_root: Path) -> Path:
-    """Resolve the directory containing installed `*/theme.toml` manifests.
+    '''Resolve the directory containing installed `*/theme.toml` manifests.
 
     @brief Searches alternate root prefix, host `/usr/share/ordnance/themes`, and
            in-repo development `../themes` fallback in priority order.
     @param sys_root Target filesystem root (defaults to `/` or `$ORDNANCE_ROOT`).
     @return First existing theme directory, or the primary candidate path if none exist.
-    """
+    '''
     candidates = [
         sys_root / "usr/share/ordnance/themes",
         Path("/usr/share/ordnance/themes"),
@@ -49,13 +50,13 @@ def _themes_root(sys_root: Path) -> Path:
 
 
 def load_themes(sys_root: Path) -> dict[str, dict[str, Any]]:
-    """Discover and parse all OrdnanceOS theme manifests under the resolved theme root.
+    '''Discover and parse all OrdnanceOS theme manifests under the resolved theme root.
 
     @brief Parses each `<theme-dir>/theme.toml` using stdlib `tomllib` and attaches
            resolved `theme_dir` and `gtk_css` paths.
     @param sys_root Target filesystem root prefix.
     @return Mapping of `theme_id` -> parsed theme metadata dictionary.
-    """
+    '''
     troot = _themes_root(sys_root)
     themes: dict[str, dict[str, Any]] = {}
     if not troot.is_dir():
@@ -70,20 +71,20 @@ def load_themes(sys_root: Path) -> dict[str, dict[str, Any]]:
 
 
 def state_file_path(sys_root: Path) -> Path:
-    """Return the path to the persisted active theme state file.
+    '''Return the path to the persisted active theme state file.
 
     @param sys_root Target filesystem root prefix.
     @return Path `<sys_root>/var/lib/ordnance/theme.state`.
-    """
+    '''
     return sys_root / "var/lib/ordnance/theme.state"
 
 
 def read_active_theme(sys_root: Path) -> str:
-    """Read the active theme identifier from `theme.state`.
+    '''Read the active theme identifier from `theme.state`.
 
     @param sys_root Target filesystem root prefix.
     @return Stored theme ID string, or `DEFAULT_THEME_ID` if missing or empty.
-    """
+    '''
     sf = state_file_path(sys_root)
     if sf.is_file():
         val = sf.read_text(encoding="utf-8").strip()
@@ -93,13 +94,13 @@ def read_active_theme(sys_root: Path) -> str:
 
 
 def _try_gsettings(schema: str, key: str, value: str, *, dry_run: bool) -> None:
-    """Best-effort wrapper around `gsettings set` that tolerates missing desktop schemas.
+    '''Best-effort wrapper around `gsettings set` that tolerates missing desktop schemas.
 
     @param schema GSettings schema identifier (e.g., `org.gnome.desktop.background`).
     @param key Schema key name.
     @param value Serialized GVariant value string.
     @param dry_run When True, logs the intended call to stderr instead of mutating dconf.
-    """
+    '''
     if not shutil.which("gsettings"):
         return
     if dry_run:
@@ -116,7 +117,7 @@ def apply_theme(
     dry_run: bool = False,
     no_desktop: bool = False,
 ) -> dict[str, Any]:
-    """Apply a named proprietary low-glare theme across state, GTK, pcmanfm, and GNOME/MATE.
+    '''Apply a named proprietary low-glare theme across state, GTK, pcmanfm, and GNOME/MATE.
 
     @brief Executes a 4-stage transition:
            1. Persists `theme_id` to `/var/lib/ordnance/theme.state`.
@@ -131,7 +132,7 @@ def apply_theme(
     @param no_desktop If True, skips live GNOME/MATE `gsettings` updates.
     @return Result metadata dictionary suitable for JSON serialization.
     @warning Raises `KeyError` if `theme_id` is not present in installed theme manifests.
-    """
+    '''
     themes = load_themes(sys_root)
     if theme_id not in themes:
         valid = ", ".join(sorted(themes.keys()))
@@ -202,12 +203,12 @@ def apply_theme(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point for `ordnance-theme`.
+    '''CLI entry point for `ordnance-theme`.
 
     @brief Parses global `--root`/`--home` flags and dispatches `list`, `status`, or `apply`.
     @param argv Optional argument vector (defaults to `sys.argv[1:]`).
     @return Exit code `0` on success, `1` on lookup/validation/filesystem error.
-    """
+    '''
     parser = argparse.ArgumentParser(
         prog="ordnance-theme",
         description="Manage OrdnanceOS proprietary low-glare desktop themes.",

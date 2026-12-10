@@ -1,20 +1,19 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: catalog.py
-# @description: Built-in Tier 0/1/2 offline knowledge & map pack catalog plus local TOML override loader.
-# @andMore: OrdnanceOS (packages/ordnance-packs/ordnance_packs/catalog.py); defines immutable PackDefinition metadata across Tier 0 baked-in references, Tier 1 portable ZIM/PMTiles field packs, and Tier 2 base-station SSD/NVMe archives, with air-gapped override support at /etc/ordnance/packs-catalog.toml; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Built-in tiered catalog for OrdnanceOS offline knowledge and map packs (Tiers 0, 1, 2).
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: catalog.py
+@brief Built-in Tier 0/1/2 offline knowledge & map pack catalog plus local TOML override loader.
+@details OrdnanceOS (packages/ordnance-packs/ordnance_packs/catalog.py); defines immutable PackDefinition metadata across Tier 0 baked-in references, Tier 1 portable ZIM/PMTiles field packs, and Tier 2 base-station SSD/NVMe archives, with air-gapped override support at /etc/ordnance/packs-catalog.toml; GPL-3.0-or-later.
+Built-in tiered catalog for OrdnanceOS offline knowledge and map packs (Tiers 0, 1, 2).
 @note Tier hierarchy:
       - Tier 0: Baked-in lightweight survival & radio references (`/usr/share/ordnance/tier0`).
       - Tier 1: Selectable 0.25–7 GB field ZIM & regional PMTiles packs for laptops/Pi SD cards.
       - Tier 2: 38–105+ GB base-station archives staged on external SSD/NVMe (`/mnt/ordnance-archive`).
 @note Local operators and air-gapped teams can override URLs, add SHA-256 digests, or define
       custom mission packs in `/etc/ordnance/packs-catalog.toml` using `[[packs]]` tables.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ from typing import Any
 
 @dataclass(frozen=True)
 class PackDefinition:
-    """
+    '''
     @brief Immutable catalog descriptor for a single OrdnanceOS offline data pack.
     @param id Unique slug identifier (e.g. `tier0-core`, `wikimed-en`, `osm-us-regional-pmtiles`).
     @param name Human-readable display title shown in CLI tables and installers.
@@ -38,7 +37,7 @@ class PackDefinition:
     @param description Concise summary of pack contents and intended field use.
     @param sha256 Optional expected 64-char lowercase hex SHA-256 digest verified on install/import.
     @param tags Search/categorization keywords (e.g. `("medical", "kiwix", "zim")`).
-    """
+    '''
 
     id: str
     name: str
@@ -52,10 +51,10 @@ class PackDefinition:
     tags: tuple[str, ...] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
-        """
+        '''
         @brief Serialize this `PackDefinition` into a JSON-compatible dictionary.
         @return Dictionary containing all pack metadata with `tags` converted to a `list`.
-        """
+        '''
         return {
             "id": self.id,
             "name": self.name,
@@ -198,7 +197,7 @@ DEFAULT_CATALOG: tuple[PackDefinition, ...] = (
 
 
 def load_catalog_overrides(override_path: Path) -> list[PackDefinition]:
-    """
+    '''
     @brief Load optional custom or mirrored pack definitions from a local TOML override file.
     @param override_path Path to `/etc/ordnance/packs-catalog.toml` (under active root).
     @return List of parsed `PackDefinition` instances; returns an empty list if absent.
@@ -207,7 +206,7 @@ def load_catalog_overrides(override_path: Path) -> list[PackDefinition]:
           and `tags`.
     @warning Raises `tomllib.TOMLDecodeError` or `KeyError` if a present override file is
              malformed or omits required keys, preventing silent misconfiguration of mirrors.
-    """
+    '''
     if not override_path.is_file():
         return []
     raw = tomllib.loads(override_path.read_text(encoding="utf-8"))
@@ -231,12 +230,12 @@ def load_catalog_overrides(override_path: Path) -> list[PackDefinition]:
 
 
 def get_catalog(*, root: Path = Path("/")) -> dict[str, PackDefinition]:
-    """
+    '''
     @brief Return the merged pack catalog keyed by pack ID.
     @param root Filesystem root prefix used to locate `/etc/ordnance/packs-catalog.toml`.
     @return Dictionary mapping `pack_id -> PackDefinition`, where entries in the local
             override file replace built-in entries sharing the same ID.
-    """
+    '''
     catalog = {p.id: p for p in DEFAULT_CATALOG}
     override_file = root / "etc/ordnance/packs-catalog.toml"
     for custom in load_catalog_overrides(override_file):
@@ -245,10 +244,10 @@ def get_catalog(*, root: Path = Path("/")) -> dict[str, PackDefinition]:
 
 
 def get_pack_definition(pack_id: str, *, root: Path = Path("/")) -> PackDefinition | None:
-    """
+    '''
     @brief Look up a single `PackDefinition` by ID in the merged catalog.
     @param pack_id Pack identifier to search for.
     @param root Alternate filesystem root prefix for catalog override resolution.
     @return Matching `PackDefinition`, or `None` if `pack_id` is not registered in the catalog.
-    """
+    '''
     return get_catalog(root=root).get(pack_id)

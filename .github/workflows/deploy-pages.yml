@@ -1,9 +1,9 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: deploy-pages.yml
-# @description: GitHub Actions workflow that syncs official OrdnanceOS SVG assets into site/, enforces the zero-tracker/zero-CDN invariant, and deploys the static download portal to GitHub Pages.
-# @andMore: Runs on pushes to main touching site/** or official branding SVGs, plus manual workflow_dispatch. Uses concurrency group "pages" with cancel-in-progress=false to prevent interrupted live deployments. Licensed under GNU GPLv3.
+# @description: GitHub Actions workflow that builds Doxygen HTML API docs, stages the static OrdnanceOS download portal and /api/ reference into _site/, enforces zero-tracker checks, and deploys to GitHub Pages.
+# @andMore: Triggers on pushes to main touching site/**, assets/**, docs/**, packages/**, clients/**, scripts/**, README.md, Doxyfile, or workflow files, plus manual workflow_dispatch. Uses concurrency group "pages" with cancel-in-progress=false. Licensed under GNU GPLv3.
 #==========================================
 
 name: Deploy OrdnanceOS GitHub Pages Site
@@ -13,8 +13,14 @@ on:
     branches: [main]
     paths:
       - "site/**"
-      - "assets/branding/ordnance-logo.svg"
-      - "assets/branding/ordnance-icon.svg"
+      - "assets/**"
+      - "docs/**"
+      - "packages/**"
+      - "clients/**"
+      - "scripts/**"
+      - "README.md"
+      - "Doxyfile"
+      - ".github/workflows/*pages*.yml"
   workflow_dispatch:
 
 permissions:
@@ -27,15 +33,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # @brief Sync official vector branding, verify zero external trackers/CDNs, and publish ./site via GitHub Pages OIDC.
+  # @brief Build Doxygen API docs, assemble _site/ (landing portal + /api/), check zero trackers, and deploy via Pages OIDC.
   build-and-deploy:
-    name: Deploy Static Portal to GitHub Pages
+    name: Build Doxygen API & Deploy GitHub Pages
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
+      # @brief Install Doxygen and Graphviz so HTML API docs and UML class diagrams build cleanly in CI.
+      - name: Install Doxygen & Graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen graphviz
+
+      # @brief Generate static HTML API documentation into docs/doxygen/html/.
+      - name: Build Doxygen API Reference
+        run: |
+          doxygen Doxyfile
+          test -f docs/doxygen/html/index.html
 
       # @brief Mirror canonical branding SVGs from assets/branding/ into site/assets/ so the portal never drifts.
       - name: Sync latest official SVGs into site/assets
@@ -48,15 +66,31 @@ jobs:
       # @warning Keeps the OrdnanceOS portal strictly zero-telemetry and offline-auditable.
       - name: Verify zero external trackers/CDNs in static site
         run: |
-          ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' site/index.html site/style.css site/releases.js site/assets/css/intro.css site/assets/js/intro.js
+          ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' \
+            site/index.html site/style.css site/releases.js site/assets/css/intro.css site/assets/js/intro.js
+
+      # @brief Assemble unified _site/ directory containing the landing portal, assets/, /api/ Doxygen output, and .nojekyll.
+      - name: Stage _site/ bundle (landing portal + /api/ Doxygen docs)
+        run: |
+          rm -rf _site
+          mkdir -p _site/api
+          cp -a site/. _site/
+          if [ -d assets ]; then
+            mkdir -p _site/assets
+            cp -a assets/. _site/assets/
+          fi
+          cp -a docs/doxygen/html/. _site/api/
+          touch _site/.nojekyll
+          test -f _site/index.html
+          test -f _site/api/index.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload static site artifact
+      - name: Upload _site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./site
+          path: ./_site
 
       - name: Deploy to GitHub Pages
         id: deployment

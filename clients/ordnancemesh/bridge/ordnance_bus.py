@@ -1,18 +1,19 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: ordnance_bus.py
-# @description: Python ZeroMQ UDS client bridging OrdnanceBus with Meshtastic, MeshCore, Reticulum, and OpenTAKServer Cursor-on-Target (CoT) feeds while strictly enforcing EMCON TX locks.
-# @andMore: Part of clients/ordnancemesh/bridge (OrdnanceOS). Connects PUB -> ingress.sock (ordnance.mesh.rx/tx), SUB -> egress.sock (ordnance.rf.decoded, ordnance.sys.emcon), and REQ -> ctl.sock (GET_EMCON/STATUS) using 2-frame schema v1 envelopes and HWM=1000. Offline-first, GPLv3.
-#==========================================
-"""OrdnanceMesh Python client for OrdnanceBus (ZeroMQ UDS).
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: ordnance_bus.py
+@brief Python ZeroMQ UDS client bridging OrdnanceBus with Meshtastic, MeshCore, Reticulum, and OpenTAKServer Cursor-on-Target (CoT) feeds while strictly enforcing EMCON TX locks.
+@details Part of clients/ordnancemesh/bridge (OrdnanceOS). Connects PUB -> ingress.sock (ordnance.mesh.rx/tx), SUB -> egress.sock (ordnance.rf.decoded, ordnance.sys.emcon), and REQ -> ctl.sock (GET_EMCON/STATUS) using 2-frame schema v1 envelopes and HWM=1000. Offline-first, GPLv3.
+OrdnanceMesh Python client for OrdnanceBus (ZeroMQ UDS).
 
-@brief Bridges OrdnanceBus IPC topics with LoRa mesh transports and OpenTAKServer CoT XML markers.
+Bridges OrdnanceBus IPC topics with LoRa mesh transports and OpenTAKServer CoT XML markers.
 @note Socket topology:
       - PUB -> `ipc:///run/ordnance/ingress.sock` (publishes `ordnance.mesh.rx` / `ordnance.mesh.tx`)
       - SUB -> `ipc:///run/ordnance/egress.sock`  (subscribes to `ordnance.rf.decoded` & `ordnance.sys.emcon`)
       - REQ -> `ipc:///run/ordnance/ctl.sock`     (queries `GET_EMCON` / `STATUS`)
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -38,7 +39,7 @@ DEFAULT_IPC_DIR = "/run/ordnance"
 
 @dataclass(frozen=True)
 class MeshPacket:
-    """Immutable mesh frame payload exchanged on `ordnance.mesh.rx` and `ordnance.mesh.tx`.
+    '''Immutable mesh frame payload exchanged on `ordnance.mesh.rx` and `ordnance.mesh.tx`.
 
     @brief Normalizes Meshtastic, MeshCore, and Reticulum messages into a single OrdnanceBus schema.
     @param transport Mesh protocol identifier (`"meshtastic"`, `"meshcore"`, or `"reticulum"`).
@@ -49,7 +50,7 @@ class MeshPacket:
     @param lat Optional WGS-84 latitude in decimal degrees.
     @param lon Optional WGS-84 longitude in decimal degrees.
     @param text Decoded UTF-8 message payload.
-    """
+    '''
 
     transport: str  # "meshtastic" | "meshcore" | "reticulum"
     channel: int
@@ -61,10 +62,10 @@ class MeshPacket:
     text: str
 
     def to_data(self) -> dict[str, Any]:
-        """Serialize this packet into the JSON-compatible `"data"` object of a bus envelope.
+        '''Serialize this packet into the JSON-compatible `"data"` object of a bus envelope.
 
         @return Dictionary containing all `MeshPacket` fields.
-        """
+        '''
         return {
             "transport": self.transport,
             "channel": self.channel,
@@ -78,13 +79,13 @@ class MeshPacket:
 
 
 def make_envelope(src: str, topic: str, data: dict[str, Any]) -> dict[str, Any]:
-    """Construct a schema-v1 OrdnanceBus JSON event envelope.
+    '''Construct a schema-v1 OrdnanceBus JSON event envelope.
 
     @param src Originating component name (e.g., `"ordnancemesh"`, `"kilocw"`).
     @param topic Dot-delimited topic string matching ZeroMQ Frame 0.
     @param data Event-specific payload dictionary.
     @return Schema-v1 envelope dict with `v`, `ts`, `src`, `topic`, and `data`.
-    """
+    '''
     return {
         "v": SCHEMA_VERSION,
         "ts": int(time.time()),
@@ -95,11 +96,11 @@ def make_envelope(src: str, topic: str, data: dict[str, Any]) -> dict[str, Any]:
 
 
 def maidenhead_to_latlon(grid: str) -> tuple[float, float] | None:
-    """Convert a 4- or 6-character Maidenhead grid square to approximate center `(lat, lon)`.
+    '''Convert a 4- or 6-character Maidenhead grid square to approximate center `(lat, lon)`.
 
     @param grid Maidenhead locator string (e.g., `"EM79"` or `"FN31pr"`).
     @return `(latitude, longitude)` tuple rounded to 5 decimal places, or `None` if invalid.
-    """
+    '''
     g = grid.strip()
     if len(g) < 4:
         return None
@@ -122,7 +123,7 @@ def maidenhead_to_latlon(grid: str) -> tuple[float, float] | None:
 
 
 def build_cw_spot_cot(rf_data: dict[str, Any], *, stale_minutes: int = 15) -> str:
-    """Convert an `ordnance.rf.decoded` payload into an OpenTAKServer CoT XML marker.
+    '''Convert an `ordnance.rf.decoded` payload into an OpenTAKServer CoT XML marker.
 
     @brief Maps callsign, Maidenhead grid, frequency, mode, and decoded text into a valid
            CoT 2.0 `<event>` XML document with XML-escaped attributes and remarks.
@@ -130,7 +131,7 @@ def build_cw_spot_cot(rf_data: dict[str, Any], *, stale_minutes: int = 15) -> st
     @param stale_minutes Validity window in minutes before the CoT marker expires (default `15`).
     @return Serialized CoT 2.0 XML event string.
     @note Falls back to `(0.0, 0.0)` when the Maidenhead grid is missing or unparseable.
-    """
+    '''
     now = datetime.now(timezone.utc)
     stale = now + timedelta(minutes=stale_minutes)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
@@ -155,13 +156,13 @@ def build_cw_spot_cot(rf_data: dict[str, Any], *, stale_minutes: int = 15) -> st
 
 
 class OrdnanceMeshBusClient:
-    """ZeroMQ UDS client bridging OrdnanceBus <-> Meshtastic/MeshCore/OpenTAKServer.
+    '''ZeroMQ UDS client bridging OrdnanceBus <-> Meshtastic/MeshCore/OpenTAKServer.
 
     @brief Manages thread-safe EMCON state synchronization, non-blocking mesh event publishing,
            and background subscription to `ordnance.rf.decoded` and `ordnance.sys.emcon`.
     @warning When `tx_locked` is True (`RX_ONLY` / `RECEIVE_ONLY` / `SILENT` / `BLACKOUT`),
              both `publish_mesh_tx()` and RF->mesh/CoT forwarding callbacks are strictly suppressed.
-    """
+    '''
 
     def __init__(
         self,
@@ -174,7 +175,7 @@ class OrdnanceMeshBusClient:
         on_forward_cot: Callable[[str], None] | None = None,
         on_emcon_change: Callable[[str, bool], None] | None = None,
     ) -> None:
-        """Initialize the OrdnanceMesh bus client without opening sockets yet.
+        '''Initialize the OrdnanceMesh bus client without opening sockets yet.
 
         @param ipc_dir Runtime UDS directory containing `ingress.sock`, `egress.sock`, `ctl.sock`, and `emcon.state`.
         @param src_name Source identifier stamped into published schema-v1 envelopes.
@@ -183,7 +184,7 @@ class OrdnanceMeshBusClient:
         @param on_forward_mesh Optional callback receiving formatted RF summary strings for LoRa relay.
         @param on_forward_cot Optional callback receiving CoT XML strings for OpenTAKServer injection.
         @param on_emcon_change Optional callback invoked as `(normalized_level, tx_locked)` on EMCON transitions.
-        """
+        '''
         self.ipc_dir = Path(ipc_dir)
         self.src_name = src_name
         self.forward_rf_to_mesh = forward_rf_to_mesh
@@ -202,29 +203,29 @@ class OrdnanceMeshBusClient:
 
     @property
     def tx_locked(self) -> bool:
-        """Return whether RF/mesh transmission is currently locked by EMCON."""
+        '''Return whether RF/mesh transmission is currently locked by EMCON.'''
         with self._lock:
             return self._tx_locked
 
     @property
     def emcon_level(self) -> str:
-        """Return the current normalized uppercase EMCON level string."""
+        '''Return the current normalized uppercase EMCON level string.'''
         with self._lock:
             return self._emcon_level
 
     def _endpoint(self, sock_name: str) -> str:
-        """Build a ZeroMQ `ipc://` UDS endpoint string under `self.ipc_dir`.
+        '''Build a ZeroMQ `ipc://` UDS endpoint string under `self.ipc_dir`.
 
         @param sock_name Socket filename (e.g., `"ingress.sock"`).
         @return Full `ipc://` URI string.
-        """
+        '''
         return f"ipc://{self.ipc_dir / sock_name}"
 
     def _apply_emcon(self, level: str) -> None:
-        """Normalize an EMCON level, update locked state atomically, and notify `on_emcon_change`.
+        '''Normalize an EMCON level, update locked state atomically, and notify `on_emcon_change`.
 
         @param level Raw EMCON level string (hyphens normalized to underscores, uppercased).
-        """
+        '''
         norm = level.strip().upper().replace("-", "_")
         locked = norm in ("RX_ONLY", "RECEIVE_ONLY", "SILENT", "BLACKOUT")
         with self._lock:
@@ -234,12 +235,12 @@ class OrdnanceMeshBusClient:
             self.on_emcon_change(norm, locked)
 
     def sync_initial_emcon(self) -> str:
-        """Synchronize startup EMCON posture from `emcon.state`, falling back to `GET_EMCON` RPC.
+        '''Synchronize startup EMCON posture from `emcon.state`, falling back to `GET_EMCON` RPC.
 
         @return Active normalized EMCON level string after synchronization.
         @note Reading the atomically written `<ipc_dir>/emcon.state` avoids IPC startup races
               before opening any LoRa serial radio.
-        """
+        '''
         state_file = self.ipc_dir / "emcon.state"
         if state_file.is_file():
             try:
@@ -254,12 +255,12 @@ class OrdnanceMeshBusClient:
         return self.emcon_level
 
     def ctl_rpc(self, request: dict[str, Any], *, timeout_ms: int = 2000) -> dict[str, Any] | None:
-        """Execute a bounded synchronous JSON-RPC call against `ordnanced` via `ctl.sock`.
+        '''Execute a bounded synchronous JSON-RPC call against `ordnanced` via `ctl.sock`.
 
         @param request JSON-serializable RPC command object (e.g., `{"cmd": "STATUS"}`).
         @param timeout_ms Send/receive timeout in milliseconds (default `2000`).
         @return Parsed JSON reply dictionary, or `None` if pyzmq is unavailable or the call fails/times out.
-        """
+        '''
         if zmq is None:
             return None
         ctx = self._ctx or zmq.Context.instance()
@@ -279,11 +280,11 @@ class OrdnanceMeshBusClient:
             sock.close()
 
     def start(self) -> None:
-        """Initialize ZeroMQ context, sync EMCON state, connect `ZMQ_PUB`, and start subscriber thread.
+        '''Initialize ZeroMQ context, sync EMCON state, connect `ZMQ_PUB`, and start subscriber thread.
 
         @warning Raises `RuntimeError` if `pyzmq` is not installed.
         @note Configures `HWM=1000` and `LINGER=100ms` on the ingress publisher socket.
-        """
+        '''
         if zmq is None:
             raise RuntimeError("pyzmq is required to connect to OrdnanceBus")
         if self._running:
@@ -302,7 +303,7 @@ class OrdnanceMeshBusClient:
         self._sub_thread.start()
 
     def stop(self) -> None:
-        """Signal the subscriber thread to exit and close ZeroMQ sockets and context cleanly."""
+        '''Signal the subscriber thread to exit and close ZeroMQ sockets and context cleanly.'''
         self._running = False
         if self._sub_thread and self._sub_thread.is_alive():
             self._sub_thread.join(timeout=1.5)
@@ -314,31 +315,31 @@ class OrdnanceMeshBusClient:
             self._ctx = None
 
     def publish_mesh_rx(self, packet: MeshPacket) -> bool:
-        """Publish an inbound mesh packet on `ordnance.mesh.rx` (permitted even under EMCON).
+        '''Publish an inbound mesh packet on `ordnance.mesh.rx` (permitted even under EMCON).
 
         @param packet Decoded inbound `MeshPacket`.
         @return `True` if queued non-blockingly; `False` otherwise.
-        """
+        '''
         return self._publish("ordnance.mesh.rx", packet.to_data())
 
     def publish_mesh_tx(self, packet: MeshPacket) -> bool:
-        """Publish an outbound mesh packet on `ordnance.mesh.tx` unless EMCON TX lock is active.
+        '''Publish an outbound mesh packet on `ordnance.mesh.tx` unless EMCON TX lock is active.
 
         @param packet Outbound `MeshPacket` scheduled for LoRa/mesh transmission.
         @return `True` if queued; `False` immediately if `self.tx_locked` is True or send fails.
         @warning Strict EMCON gate: never emits TX events while `tx_locked` is active.
-        """
+        '''
         if self.tx_locked:
             return False
         return self._publish("ordnance.mesh.tx", packet.to_data())
 
     def _publish(self, topic: str, data: dict[str, Any]) -> bool:
-        """Send a 2-frame multipart `[topic, envelope_json]` event non-blockingly (`zmq.NOBLOCK`).
+        '''Send a 2-frame multipart `[topic, envelope_json]` event non-blockingly (`zmq.NOBLOCK`).
 
         @param topic Frame 0 UTF-8 topic prefix.
         @param data Payload dictionary wrapped in a schema-v1 envelope.
         @return `True` on successful enqueue, `False` on disconnected/full socket or exception.
-        """
+        '''
         if self._pub is None or zmq is None:
             return False
         env = json.dumps(make_envelope(self.src_name, topic, data))
@@ -349,13 +350,13 @@ class OrdnanceMeshBusClient:
             return False
 
     def handle_bus_event(self, topic: str, envelope: dict[str, Any]) -> None:
-        """Process a single decoded OrdnanceBus event (directly testable without live sockets).
+        '''Process a single decoded OrdnanceBus event (directly testable without live sockets).
 
         @brief Handles `ordnance.sys.emcon` posture updates and forwards `ordnance.rf.decoded`
                spots to mesh and CoT callbacks strictly when `tx_locked` is False.
         @param topic Frame 0 topic string.
         @param envelope Parsed Frame 1 schema-v1 JSON dictionary.
-        """
+        '''
         data = envelope.get("data")
         if not isinstance(data, dict):
             return
@@ -381,10 +382,10 @@ class OrdnanceMeshBusClient:
                 self.on_forward_cot(build_cw_spot_cot(data))
 
     def _sub_loop(self) -> None:
-        """Background `ZMQ_SUB` loop consuming `ordnance.rf.decoded` and `ordnance.sys.emcon` from `egress.sock`.
+        '''Background `ZMQ_SUB` loop consuming `ordnance.rf.decoded` and `ordnance.sys.emcon` from `egress.sock`.
 
         @note Uses a 150ms `zmq.Poller` interval and `HWM=1000` for responsive shutdown and bounded memory.
-        """
+        '''
         assert zmq is not None and self._ctx is not None
         sub = self._ctx.socket(zmq.SUB)
         sub.setsockopt(zmq.SNDHWM, DEFAULT_HWM)

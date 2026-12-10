@@ -1,20 +1,19 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: test_ordnance_cli.py
-# @description: Unit and integration test suite for ordnance-cli (schema validation, propagation, EMCON, dry-run, and export).
-# @andMore: OrdnanceOS (packages/ordnance-cli/tests/test_ordnance_cli.py); runs fully offline inside isolated TemporaryDirectory roots using stdlib unittest with zero host mutation; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Unit and integration tests for `ordnance-cli` (`ordnance-apply` & `ordnance-export`).
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: test_ordnance_cli.py
+@brief Unit and integration test suite for ordnance-cli (schema validation, propagation, EMCON, dry-run, and export).
+@details OrdnanceOS (packages/ordnance-cli/tests/test_ordnance_cli.py); runs fully offline inside isolated TemporaryDirectory roots using stdlib unittest with zero host mutation; GPL-3.0-or-later.
+Unit and integration tests for `ordnance-cli` (`ordnance-apply` & `ordnance-export`).
 @note Exercises schema validation, identity normalization, strict unknown-key rejection,
       secret redaction, `--dry-run` zero-mutation guarantees, full subsystem propagation
       idempotency, EMCON `silent` TX-inhibition + localhost Kiwix clamping, and
       live-state export round-tripping.
 @warning All tests isolate filesystem side effects inside `tempfile.TemporaryDirectory()`
          using `--root`, `--home`, and `--no-restart` so they are safe on any host.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -154,15 +153,15 @@ hf_schedules_path = "/var/lib/ordnance/offline/hf-schedules.json"
 
 
 class TestSchemaValidation(unittest.TestCase):
-    """
+    '''
     @brief Unit tests covering Ordnancefile v1 schema parsing, normalization, and redaction.
-    """
+    '''
 
     def test_valid_full_profile_normalizes_identity(self) -> None:
-        """
+        '''
         @brief Verify full profile parsing normalizes callsign case and Maidenhead grid casing.
         @return `None`.
-        """
+        '''
         profile = load_ordnancefile_text(SAMPLE_TOML)
         self.assertEqual(profile["identity"]["callsign"], "KD8ABC")
         self.assertEqual(profile["identity"]["grid_square"], "EM79vw")
@@ -170,10 +169,10 @@ class TestSchemaValidation(unittest.TestCase):
         self.assertEqual(profile["mesh"]["meshtastic"]["hop_limit"], 4)
 
     def test_invalid_schema_version_and_grid_and_callsign(self) -> None:
-        """
+        '''
         @brief Verify invalid schema version, spin, callsign, grid, and SSID all report structured errors.
         @return `None`.
-        """
+        '''
         bad = """
 [meta]
 schema_version = 2
@@ -196,10 +195,10 @@ ssid = 99
         self.assertIn("identity.ssid", paths)
 
     def test_unknown_key_rejected(self) -> None:
-        """
+        '''
         @brief Verify strict unknown-key checking rejects unrecognized TOML fields.
         @return `None`.
-        """
+        '''
         bad = """
 [meta]
 schema_version = 1
@@ -215,10 +214,10 @@ grid_square = "FN31pr"
         self.assertTrue(any(i.path == "meta.bogus_key" for i in ctx.exception.issues))
 
     def test_redact_keys_masks_all_secrets(self) -> None:
-        """
+        '''
         @brief Verify `redact_profile` replaces every `SECRET_PATHS` credential while preserving non-secrets.
         @return `None`.
-        """
+        '''
         profile = load_ordnancefile_text(SAMPLE_TOML)
         redacted = redact_profile(profile)
         self.assertEqual(redacted["identity"]["winlink_password"], "REDACTED")
@@ -234,15 +233,15 @@ grid_square = "FN31pr"
 
 
 class TestApplyAndExport(unittest.TestCase):
-    """
+    '''
     @brief Integration tests for `ordnance-apply` propagation, EMCON enforcement, and `ordnance-export`.
-    """
+    '''
 
     def test_dry_run_makes_no_changes_to_disk(self) -> None:
-        """
+        '''
         @brief Verify `--dry-run --json` returns a valid plan without creating `--root` or `--home`.
         @return `None`.
-        """
+        '''
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             home = Path(tmp) / "home"
@@ -271,10 +270,10 @@ class TestApplyAndExport(unittest.TestCase):
             self.assertFalse(home.exists())
 
     def test_apply_propagates_all_subsystems_and_is_idempotent(self) -> None:
-        """
+        '''
         @brief Verify full apply writes every subsystem config and a second apply reports all `unchanged`.
         @return `None`.
-        """
+        '''
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             home = Path(tmp) / "home"
@@ -308,10 +307,10 @@ class TestApplyAndExport(unittest.TestCase):
             self.assertTrue(all(c.action == "unchanged" for c in res2.changes))
 
     def test_emcon_silent_inhibits_tx_configs(self) -> None:
-        """
+        '''
         @brief Verify `emcon.mode == "silent"` inhibits Meshtastic TX, APRS beaconing, OTS, and Kiwix LAN bind.
         @return `None`.
-        """
+        '''
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             home = Path(tmp) / "home"
@@ -327,10 +326,10 @@ class TestApplyAndExport(unittest.TestCase):
             self.assertIn('KIWIX_BIND_ADDRESS="127.0.0.1"', (root / "etc/ordnance/kiwix-serve.env").read_text())
 
     def test_export_round_trip_and_redact_keys(self) -> None:
-        """
+        '''
         @brief Verify `ordnance-export --redact-keys` overlays live EMCON toggles, masks secrets, and round-trips cleanly.
         @return `None`.
-        """
+        '''
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             home = Path(tmp) / "home"

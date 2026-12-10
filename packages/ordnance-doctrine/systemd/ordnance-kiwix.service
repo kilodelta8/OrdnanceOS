@@ -1,12 +1,12 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: ordnance-kiwix.service
 # @description: Sandboxed systemd service running local kiwix-serve on 127.0.0.1:8088 for offline OrdnanceOS Field Doctrine ZIM archives.
 # @andMore: Package ordnance-doctrine (repo kilodelta8/OrdnanceOS); enforces DynamicUser, ProtectSystem=strict, ReadOnlyPaths=/var/lib/ordnance/zim, and loopback-only binding for zero-CDN air-gapped operation; GPLv3.
 #==========================================
 
-# @brief Unit ordering ensuring local ZIM storage is mounted before starting kiwix-serve.
+# @brief Wait until local ZIM storage is mounted before starting kiwix-serve.
 [Unit]
 Description=OrdnanceOS Local Offline Kiwix Doctrine Server
 Documentation=https://github.com/kilodelta8/OrdnanceOS

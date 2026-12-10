@@ -1,20 +1,19 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: cli.py
-# @description: Argparse command-line frontends for `ordnance-apply` and `ordnance-export`.
-# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/cli.py); supports --dry-run (zero disk/service mutation), --no-restart, --root/--home staging, --only subsystem filtering, --diff, --json, and --redact-keys for secret-safe exports; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Command-line interfaces for `ordnance-apply` and `ordnance-export`.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: cli.py
+@brief Argparse command-line frontends for `ordnance-apply` and `ordnance-export`.
+@details OrdnanceOS (packages/ordnance-cli/ordnance_cli/cli.py); supports --dry-run (zero disk/service mutation), --no-restart, --root/--home staging, --only subsystem filtering, --diff, --json, and --redact-keys for secret-safe exports; GPL-3.0-or-later.
+Command-line interfaces for `ordnance-apply` and `ordnance-export`.
 @note Provides deterministic human-readable and machine-readable (`--json`) output
       streams for validating, applying, diffing, and exporting Ordnancefile v1 TOML
       field profiles.
 @warning All diagnostic errors and warnings are routed to `stderr` unless `--json`
-         is active, ensuring stdout remains clean for shell pipelines and profile
+         is active, so stdout stays clean for shell pipelines and profile
          redirection (`ordnance-export --redact-keys > team.Ordnancefile`).
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -31,7 +30,7 @@ from .serializer import dumps_ordnancefile
 
 
 def main_apply(argv: list[str] | None = None) -> int:
-    """
+    '''
     @brief CLI entrypoint for `ordnance-apply` to validate and propagate an Ordnancefile.
     @param argv Optional list of CLI argument strings; defaults to `sys.argv[1:]` when `None`.
     @return Process exit code: `0` on successful validation/propagation, `1` on schema
@@ -43,7 +42,7 @@ def main_apply(argv: list[str] | None = None) -> int:
     @warning Running without `--dry-run` against `--root /` writes mode-0600 secret-bearing
              configs and may trigger `systemctl try-reload-or-restart` unless `--no-restart`
              is specified.
-    """
+    '''
     parser = argparse.ArgumentParser(
         prog="ordnance-apply",
         description="Validate an Ordnancefile (TOML) and apply it to system & radio configs.",
@@ -144,7 +143,7 @@ def main_apply(argv: list[str] | None = None) -> int:
 
 
 def main_export(argv: list[str] | None = None) -> int:
-    """
+    '''
     @brief CLI entrypoint for `ordnance-export` to serialize live host state to TOML.
     @param argv Optional list of CLI argument strings; defaults to `sys.argv[1:]` when `None`.
     @return Process exit code: `0` on successful export, or `1` if the reconstructed
@@ -154,7 +153,7 @@ def main_export(argv: list[str] | None = None) -> int:
     @warning Always pass `--redact-keys` when exporting profiles intended for version
              control, field handouts, or untrusted media so PSKs, tokens, and passwords
              are replaced with `REDACTED`.
-    """
+    '''
     parser = argparse.ArgumentParser(
         prog="ordnance-export",
         description="Export the live OrdnanceOS machine state to a declarative Ordnancefile (TOML).",

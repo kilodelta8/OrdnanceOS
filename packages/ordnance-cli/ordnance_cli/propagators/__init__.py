@@ -1,19 +1,18 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: __init__.py
-# @description: Registry and public exports for OrdnanceOS subsystem configuration propagators.
-# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/__init__.py); defines canonical PROPAGATORS dispatch order (udev -> gpsd -> radio -> mesh -> tak -> offline -> emcon) so device symlinks exist before daemons and EMCON is enforced last; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief OrdnanceOS configuration propagators registry and shared context exports.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: __init__.py
+@brief Registry and public exports for OrdnanceOS subsystem configuration propagators.
+@details OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/__init__.py); defines canonical PROPAGATORS dispatch order (udev -> gpsd -> radio -> mesh -> tak -> offline -> emcon) so device symlinks exist before daemons and EMCON is enforced last; GPL-3.0-or-later.
+OrdnanceOS configuration propagators registry and shared context exports.
 @note Exposes `PROPAGATORS` in deterministic execution order so hardware udev rules
       and GPS/radio/mesh/TAK/offline configs are written before EMCON state scripts
       are invoked.
 @warning Adding a new subsystem propagator requires registering it in `PROPAGATORS`
          and exporting it in `__all__` so `ordnance-apply --only` discovers it.
-"""
+==========================================
+'''
 
 from .base import ApplyContext, ChangeRecord
 from .emcon import propagate_emcon

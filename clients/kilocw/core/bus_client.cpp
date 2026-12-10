@@ -1,6 +1,6 @@
 //==========================================
 // @author: John S. Durham
-// @date: 2026-12-09
+// @date: 2026-12-10
 // @file: bus_client.cpp
 // @description: Implementation of kilocw::OrdnanceBusClient providing operator.toml loading, atomic emcon.state / ctl.sock startup synchronization, non-blocking ordnance.rf.decoded publishing, and background ordnance.sys.emcon subscription.
 // @andMore: Part of clients/kilocw (OrdnanceOS). Compiled with -std=c++20 -Wall -Wextra -Werror; supports both ENABLE_ORDNANCE_BUS=1 (ZeroMQ UDS HWM=1000, LINGER=50ms, 2-frame schema v1) and zero-dependency stub compilation when ENABLE_ORDNANCE_BUS is undefined. Offline-first, GPLv3.
@@ -75,7 +75,7 @@ OrdnanceBusClient::OrdnanceBusClient(std::string operator_toml_path, std::string
       ipc_dir_override_(std::move(ipc_dir_override)) {}
 
 /**
- * @brief Destroy the client, ensuring `stop()` joins the subscriber thread and closes ZeroMQ handles.
+ * @brief Destroy the client; calls `stop()` so the subscriber thread joins and ZeroMQ handles close cleanly.
  */
 OrdnanceBusClient::~OrdnanceBusClient() {
     stop();

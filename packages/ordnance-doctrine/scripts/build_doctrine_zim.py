@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: build_doctrine_zim.py
-# @description: Pure-stdlib offline HTML site generator and Kiwix ZIM archive compiler (`ordnance-doctrine.zim`) for OrdnanceOS Field Doctrine.
-# @andMore: Package ordnance-doctrine (repo kilodelta8/OrdnanceOS); enforces strict zero-CDN offline invariant, renders Markdown/TXT/HTML/PDF sources into dark tactical HTML with inline JS search, emits SHA-256 manifests, and invokes zimwriterfs; GPLv3.
-#==========================================
-"""Build OrdnanceOS Field Doctrine offline HTML tree and Kiwix ZIM archive (`ordnance-doctrine.zim`).
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: build_doctrine_zim.py
+@brief Pure-stdlib offline HTML site generator and Kiwix ZIM archive compiler (`ordnance-doctrine.zim`) for OrdnanceOS Field Doctrine.
+@details Package ordnance-doctrine (repo kilodelta8/OrdnanceOS); enforces strict zero-CDN offline invariant, renders Markdown/TXT/HTML/PDF sources into dark tactical HTML with inline JS search, emits SHA-256 manifests, and invokes zimwriterfs; GPLv3.
+Build OrdnanceOS Field Doctrine offline HTML tree and Kiwix ZIM archive (`ordnance-doctrine.zim`).
 
-@brief Compiles curated public-release emergency communications, FEMA ICS/NIMS,
+Compiles curated public-release emergency communications, FEMA ICS/NIMS,
        AUXCOMM/NIFOG, U.S. Army FMs/TCs, and Civil Defense reference documents into
        a self-contained dark-mode HTML tree and optional Kiwix `.zim` archive.
 @note Zero external CDN dependencies: CSS, inline search JavaScript, and the 48x48
       PNG favicon are generated purely with Python 3 stdlib so pages render identically
       in air-gapped field environments via `ordnance-kiwix.service` (`127.0.0.1:8088`).
 @note License: GPLv3
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -152,13 +153,13 @@ footer {
 
 
 def write_minimal_png_favicon(path: Path) -> None:
-    """Write a valid 48x48 RGBA 1776 crimson/navy/gold `favicon.png` with zero external deps.
+    '''Write a valid 48x48 RGBA 1776 crimson/navy/gold `favicon.png` with zero external deps.
 
     @brief Encodes raw PNG `IHDR`, zlib-compressed `IDAT`, and `IEND` chunks directly
            via `struct` and `zlib` so `zimwriterfs --illustration=favicon.png` never
            depends on Pillow or ImageMagick during offline builds.
     @param path Destination path for the generated `favicon.png`.
-    """
+    '''
     w, h = 48, 48
     raw = bytearray()
     for y in range(h):
@@ -187,11 +188,11 @@ def write_minimal_png_favicon(path: Path) -> None:
 
 
 def inline_md(text: str) -> str:
-    """Escape HTML entities and format inline Markdown (`code`, **bold**, *italic*).
+    '''Escape HTML entities and format inline Markdown (`code`, **bold**, *italic*).
 
     @param text Raw single-line Markdown text.
     @return Escaped HTML fragment with inline markup rendered.
-    """
+    '''
     escaped = html.escape(text)
     escaped = re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
     escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escaped)
@@ -200,14 +201,14 @@ def inline_md(text: str) -> str:
 
 
 def markdown_to_html(md: str) -> tuple[str, str]:
-    """Convert subset Markdown (headings, paragraphs, lists, code fences) to offline HTML.
+    '''Convert subset Markdown (headings, paragraphs, lists, code fences) to offline HTML.
 
     @brief Pure-stdlib Markdown parser supporting `#`/`##`/`###` headings, unordered and
            ordered lists, fenced code blocks, and inline formatting without third-party libs.
     @param md Raw UTF-8 Markdown document text.
     @return Tuple `(document_title, body_html)` where `document_title` comes from the
             document's `# ` heading (defaulting to `'Field Reference'`).
-    """
+    '''
     lines = md.splitlines()
     title = "Field Reference"
     out: list[str] = []
@@ -282,13 +283,13 @@ def markdown_to_html(md: str) -> tuple[str, str]:
 
 
 def render_page(title: str, body: str, *, rel_root: str = "") -> str:
-    """Wrap an HTML body fragment in the full zero-CDN OrdnanceOS Field Doctrine page chrome.
+    '''Wrap an HTML body fragment in the full zero-CDN OrdnanceOS Field Doctrine page chrome.
 
     @param title Page title inserted into `<title>`.
     @param body Inner HTML inserted inside `<main>`.
     @param rel_root Relative path prefix (`""` for root index, `"../"` for category subdirs).
     @return Complete HTML5 document string with relative local stylesheet and favicon links.
-    """
+    '''
     nav_links = [f'<a href="{rel_root}index.html">Home</a>']
     for slug, label, _ in CATEGORIES:
         nav_links.append(f'<a href="{rel_root}{slug}/index.html">{html.escape(label)}</a>')
@@ -316,11 +317,11 @@ def render_page(title: str, body: str, *, rel_root: str = "") -> str:
 
 
 def compute_sha256(path: Path) -> str:
-    """Stream a file in 1 MiB chunks and return its lowercase hexadecimal SHA-256 digest.
+    '''Stream a file in 1 MiB chunks and return its lowercase hexadecimal SHA-256 digest.
 
     @param path File to hash.
     @return 64-character hex SHA-256 digest string.
-    """
+    '''
     h = hashlib.sha256()
     with path.open("rb") as fh:
         while chunk := fh.read(1024 * 1024):
@@ -329,7 +330,7 @@ def compute_sha256(path: Path) -> str:
 
 
 def build_html_tree(sources_dir: Path, build_dir: Path) -> list[dict[str, str]]:
-    """Generate the complete offline HTML tree from categorized source documents.
+    '''Generate the complete offline HTML tree from categorized source documents.
 
     @brief Recreates `build_dir`, writes local `style.css` and `favicon.png`, converts
            `.md`, `.txt`, `.html`/`.htm`, and `.pdf` files under each `CATEGORIES` folder,
@@ -339,7 +340,7 @@ def build_html_tree(sources_dir: Path, build_dir: Path) -> list[dict[str, str]]:
     @param build_dir Clean output staging directory for the static HTML tree.
     @return List of document index entries (`category`, `title`, `href`).
     @note Enforces the zero-CDN invariant: every asset link is strictly relative and local.
-    """
+    '''
     if build_dir.exists():
         shutil.rmtree(build_dir)
     build_dir.mkdir(parents=True, exist_ok=True)
@@ -424,14 +425,14 @@ def build_html_tree(sources_dir: Path, build_dir: Path) -> list[dict[str, str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entrypoint building the offline HTML tree and optionally compiling the `.zim` archive.
+    '''CLI entrypoint building the offline HTML tree and optionally compiling the `.zim` archive.
 
     @brief Parses `--sources`, `--build-dir`, `--output`, and `--dry-run`; generates the
            HTML tree; writes `html-tree.sha256` when `--dry-run` is active or `zimwriterfs`
            is absent; otherwise compiles `<output>.zim` and its `.sha256` sidecar.
     @param argv Optional argument list (defaults to `sys.argv[1:]`).
     @return Exit code `0` on success.
-    """
+    '''
     pkg_root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description="Build OrdnanceOS Field Doctrine ZIM archive")
     parser.add_argument("--sources", default=str(pkg_root / "sources"), help="Input doctrine sources directory")

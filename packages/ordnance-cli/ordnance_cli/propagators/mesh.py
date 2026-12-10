@@ -1,13 +1,11 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: mesh.py
-# @description: Propagator for Meshtastic, MeshCore / OrdnanceMesh dual-radio bridge, and Reticulum (RNS).
-# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/mesh.py); enforces EMCON RF TX-inhibition across meshtastic.yaml, mesh-bridge.toml, and ~/.reticulum/config; writes all credential-bearing mesh files with mode 0600; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Propagators for Meshtastic, MeshCore / OrdnanceMesh bridge, and Reticulum (RNS).
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: mesh.py
+@brief Propagator for Meshtastic, MeshCore / OrdnanceMesh dual-radio bridge, and Reticulum (RNS).
+@details OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/mesh.py); enforces EMCON RF TX-inhibition across meshtastic.yaml, mesh-bridge.toml, and ~/.reticulum/config; writes all credential-bearing mesh files with mode 0600; GPL-3.0-or-later.
+Propagators for Meshtastic, MeshCore / OrdnanceMesh bridge, and Reticulum (RNS).
 @note Writes `/etc/ordnance/meshtastic.yaml`, `/etc/ordnance/mesh-bridge.toml`, and
       `~/.reticulum/config` using mode `0600` to protect channel PSKs, MeshCore keys,
       and network peering topology.
@@ -15,7 +13,8 @@
          `emcon.inhibit_rf_tx` is `True`, Meshtastic `tx_enabled` is forced `false`,
          the dual-radio bridge is forced disabled, all Reticulum interfaces are set
          `enabled = No`, and no mesh systemd daemon restarts are queued.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ from .base import ApplyContext
 
 
 def _build_meshtastic_yaml(ident: dict[str, Any], mt: dict[str, Any], emcon: dict[str, Any]) -> str:
-    """
+    '''
     @brief Render `/etc/ordnance/meshtastic.yaml` from identity, Meshtastic, and EMCON sections.
     @param ident Normalized `[identity]` table providing operator name and 4-char short callsign.
     @param mt Validated `[mesh.meshtastic]` table with LoRa PHY, role, and primary channel settings.
@@ -34,7 +33,7 @@ def _build_meshtastic_yaml(ident: dict[str, Any], mt: dict[str, Any], emcon: dic
     @return YAML configuration text for `meshtasticd`.
     @warning Sets `lora.tx_enabled: false` unless `mt["enabled"]`, `emcon["mode"] == "normal"`,
              and `not emcon["inhibit_rf_tx"]` are all simultaneously satisfied.
-    """
+    '''
     tx_enabled = (
         mt["enabled"]
         and emcon["mode"] == "normal"
@@ -65,14 +64,14 @@ def _build_meshtastic_yaml(ident: dict[str, Any], mt: dict[str, Any], emcon: dic
 
 
 def _build_mesh_bridge_toml(mt: dict[str, Any], emcon: dict[str, Any]) -> str:
-    """
+    '''
     @brief Render `/etc/ordnance/mesh-bridge.toml` for the Meshtastic <-> MeshCore bridge.
     @param mt Validated `[mesh.meshtastic]` table including MeshCore device and channel key.
     @param emcon Validated `[emcon]` table controlling whether bridging may transmit.
     @return TOML configuration string for `ordnance-mesh-bridge.service`.
     @warning Forces `[bridge] enabled = false` whenever EMCON mode is not `"normal"` or
              `emcon.inhibit_rf_tx` is enabled.
-    """
+    '''
     active = mt["bridge_enabled"] and emcon["mode"] == "normal" and not emcon["inhibit_rf_tx"]
     return "\n".join(
         [
@@ -95,7 +94,7 @@ def _build_mesh_bridge_toml(mt: dict[str, Any], emcon: dict[str, Any]) -> str:
 
 
 def _build_reticulum_config(rns: dict[str, Any], emcon: dict[str, Any]) -> str:
-    """
+    '''
     @brief Render `~/.reticulum/config` (ConfigObj INI syntax) for Reticulum (`rnsd`).
     @param rns Validated `[mesh.reticulum]` table with transport, RNode LoRa PHY, and TCP peers.
     @param emcon Validated `[emcon]` table controlling interface transmit/announce activity.
@@ -103,7 +102,7 @@ def _build_reticulum_config(rns: dict[str, Any], emcon: dict[str, Any]) -> str:
     @note Configures `AutoInterface`, optional `RNodeInterface` (when `rnode_device` is non-empty),
           and one `TCPClientInterface` per entry in `rns["tcp_interfaces"]` (default port `4242`).
     @warning All interfaces emit `enabled = No` during EMCON silence or `inhibit_rf_tx`.
-    """
+    '''
     tx_allowed = rns["enabled"] and emcon["mode"] == "normal" and not emcon["inhibit_rf_tx"]
     lines = [
         "# Managed by OrdnanceOS (ordnance-apply)",
@@ -155,7 +154,7 @@ def _build_reticulum_config(rns: dict[str, Any], emcon: dict[str, Any]) -> str:
 
 
 def propagate_mesh(profile: dict[str, Any], ctx: ApplyContext) -> None:
-    """
+    '''
     @brief Atomically write Meshtastic, MeshCore bridge, and Reticulum configurations.
     @param profile Validated Ordnancefile v1 dictionary.
     @param ctx Shared `ApplyContext` handling atomic mode-0600 writes and service restarts.
@@ -163,7 +162,7 @@ def propagate_mesh(profile: dict[str, Any], ctx: ApplyContext) -> None:
     @note Queues restarts for `meshtasticd.service`, `ordnance-mesh-bridge.service`, and
           `rnsd.service` only when enabled, under `emcon.mode == "normal"`, and when the
           target configuration file was newly created or updated.
-    """
+    '''
     ident = profile["identity"]
     mt = profile["mesh"]["meshtastic"]
     rns = profile["mesh"]["reticulum"]

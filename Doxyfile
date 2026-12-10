@@ -1,0 +1,60 @@
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-10
+# @file: Doxyfile
+# @description: Doxygen configuration generating the OrdnanceOS HTML API reference across C++20 daemons/clients, Python packages, shell scripts, and Markdown documentation.
+# @andMore: Outputs static HTML to docs/doxygen/html/ (gitignored) and published under /api/ by .github/workflows/deploy-pages.yml. Sets PYTHON_DOCSTRING = NO so Doxygen parses @file/@brief/@param/@return inside Python ''' docstrings. Licensed under GNU GPLv3.
+#==========================================
+
+# @brief Project identification and main page configuration.
+PROJECT_NAME           = "OrdnanceOS"
+PROJECT_BRIEF          = "Offline-First Tactical Preparedness, Survival, and Communications Operating System"
+PROJECT_LOGO           =
+OUTPUT_DIRECTORY       = docs/doxygen
+CREATE_SUBDIRS         = NO
+OPTIMIZE_OUTPUT_FOR_C  = NO
+MARKDOWN_SUPPORT       = YES
+USE_MDFILE_AS_MAINPAGE = README.md
+
+# @brief Source extraction and Python Doxygen parsing behavior.
+# @note PYTHON_DOCSTRING = NO is required so Doxygen interprets @brief/@param/@return tags in ''' docstrings.
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = YES
+PYTHON_DOCSTRING       = NO
+CASE_SENSE_NAMES       = YES
+SORT_MEMBER_DOCS       = YES
+QUIET                  = NO
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_DOC_ERROR      = YES
+
+# @brief Input trees, exclusion paths, and scanned file patterns.
+INPUT                  = README.md docs packages clients scripts tests
+INPUT_ENCODING         = UTF-8
+FILE_PATTERNS          = *.c *.cpp *.h *.hpp *.py *.sh *.md
+RECURSIVE              = YES
+EXCLUDE                = build dist .git docs/doxygen _site
+EXCLUDE_PATTERNS       = */__pycache__/* */.pybuild/* */debian/* */vendor/*
+
+# @brief HTML output configuration (LaTeX disabled for fast CI builds).
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+HTML_FILE_EXTENSION    = .html
+HTML_COLORSTYLE        = DARK
+GENERATE_TREEVIEW      = YES
+SEARCHENGINE           = YES
+GENERATE_LATEX         = NO
+GENERATE_MAN           = NO
+GENERATE_XML           = NO
+
+# @brief Graphviz diagram generation (falls back cleanly when dot is absent).
+HAVE_DOT               = YES
+UML_LOOK               = YES
+CLASS_GRAPH            = YES
+COLLABORATION_GRAPH    = YES
+CALL_GRAPH             = NO
+CALLER_GRAPH           = NO
+DOT_IMAGE_FORMAT       = svg
+DOT_TRANSPARENT        = YES

@@ -1,20 +1,19 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: tak.py
-# @description: Propagator for OpenTAKServer and Cursor-on-Target (CoT) bridging configurations.
-# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/tak.py); writes mode-0600 opentakserver.yml and cot-bridge.toml containing API tokens/passphrases and disables both services under non-normal EMCON modes; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Propagator for OpenTAKServer and Cursor-on-Target (CoT) bridging.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: tak.py
+@brief Propagator for OpenTAKServer and Cursor-on-Target (CoT) bridging configurations.
+@details OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/tak.py); writes mode-0600 opentakserver.yml and cot-bridge.toml containing API tokens/passphrases and disables both services under non-normal EMCON modes; GPL-3.0-or-later.
+Propagator for OpenTAKServer and Cursor-on-Target (CoT) bridging.
 @note Generates `/etc/ordnance/opentakserver.yml` and `/etc/ordnance/cot-bridge.toml`
       with mode `0600` because OpenTAKServer credentials (`api_token`,
       `enrollment_password`, `ca_passphrase`) are persisted in the YAML file.
 @warning EMCON invariant: whenever `emcon.mode != "normal"`, both `OTS_ENABLED` and
          `[cot_bridge] enabled` are forced `false` and neither `opentakserver.service`
          nor `ordnance-cot-bridge.service` is restarted.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -25,13 +24,13 @@ from .base import ApplyContext
 
 
 def _build_ots_yaml(ident: dict[str, Any], tak: dict[str, Any], emcon: dict[str, Any]) -> str:
-    """
+    '''
     @brief Render `/etc/ordnance/opentakserver.yml` from identity, TAK, and EMCON sections.
     @param ident Normalized `[identity]` table providing the operator's callsign.
     @param tak Validated `[tak]` table containing mode, host, ports, styling, and credentials.
     @param emcon Validated `[emcon]` table; disables `OTS_ENABLED` whenever `mode != "normal"`.
     @return YAML configuration string for `opentakserver.service`.
-    """
+    '''
     active = tak["enabled"] and emcon["mode"] == "normal"
     return "\n".join(
         [
@@ -55,13 +54,13 @@ def _build_ots_yaml(ident: dict[str, Any], tak: dict[str, Any], emcon: dict[str,
 
 
 def _build_cot_bridge_toml(ident: dict[str, Any], tak: dict[str, Any], emcon: dict[str, Any]) -> str:
-    """
+    '''
     @brief Render `/etc/ordnance/cot-bridge.toml` for the OrdnanceOS RF/Mesh -> CoT bridge.
     @param ident Normalized `[identity]` table providing callsign and Maidenhead grid square.
     @param tak Validated `[tak]` table providing host, ports, callsign prefix, team color, and role.
     @param emcon Validated `[emcon]` table; forces bridging disabled unless `mode == "normal"`.
     @return TOML configuration text for `ordnance-cot-bridge.service`.
-    """
+    '''
     active = tak["enabled"] and tak["cot_bridge_enabled"] and emcon["mode"] == "normal"
     cot_callsign = f"{tak['callsign_prefix']}-{ident['callsign']}"
     return "\n".join(
@@ -82,14 +81,14 @@ def _build_cot_bridge_toml(ident: dict[str, Any], tak: dict[str, Any], emcon: di
 
 
 def propagate_tak(profile: dict[str, Any], ctx: ApplyContext) -> None:
-    """
+    '''
     @brief Atomically write OpenTAKServer and CoT bridge configs with mode `0600`.
     @param profile Validated Ordnancefile v1 dictionary.
     @param ctx Shared `ApplyContext` handling atomic writes and service restart queuing.
     @return `None`.
     @note Only queues `opentakserver.service` when `tak.server_mode` is `"local"` or
           `"federated"` (never in `"client"` mode) and `emcon.mode == "normal"`.
-    """
+    '''
     ident = profile["identity"]
     tak = profile["tak"]
     emcon = profile["emcon"]

@@ -1,6 +1,6 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: release-spins.yml
 # @description: End-to-end release orchestration workflow that builds shared Debian packages, compiles all three OrdnanceOS spins (GNOME, MATE, Pi 5 ARM64), generates unified SHA256SUMS.txt, and publishes GitHub Release assets.
 # @andMore: Triggered on v* Git tags or manual workflow_dispatch (with optional release_tag for dry-run vs publish). Enforces 1.9 GB ISO splitting for GitHub Releases 2 GB per-asset cap and verifies bundled branding/GSettings in ordnance-core. Licensed under GNU GPLv3.
@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   # @brief Stage 1: Verify native ecosystem (verify_all.sh), build shared .deb packages, and audit ordnance-core assets.
-  # @note Shared release-debs artifact ensures all three spins ship bit-identical OrdnanceOS Debian packages.
+  # @note Shared release-debs artifact keeps OrdnanceOS Debian packages bit-identical across all three spins.
   build-debs:
     name: Build Shared Debian Packages
     runs-on: ubuntu-24.04

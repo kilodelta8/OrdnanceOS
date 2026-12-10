@@ -1,6 +1,6 @@
 /*==========================================
  * @author: John S. Durham
- * @date: 2026-12-09
+ * @date: 2026-12-10
  * @file: releases.js
  * @description: Zero-tracker vanilla JavaScript release asset resolver and clipboard helper for the OrdnanceOS GitHub Pages portal. Queries the GitHub Releases API (including pre-releases) to bind live browser_download_url links, version tags, and file sizes, with graceful fallback to Releases, source archives, and local build instructions when binary spins are pending.
  * @andMore: Loaded exclusively by site/index.html. Performs at most one anonymous, credential-free GET request to https://api.github.com/repos/kilodelta8/OrdnanceOS/releases with zero cookies, analytics, or third-party CDNs. Exports resolveOrdnanceReleases and formatBytes when imported in Node.js for automated verification. Licensed under GNU GPLv3.

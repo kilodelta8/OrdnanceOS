@@ -1,6 +1,6 @@
 /*==========================================
  * @author: John S. Durham
- * @date: 2026-12-09
+ * @date: 2026-12-10
  * @file: style.css
  * @description: Self-contained dark-mode EmComm stylesheet for the OrdnanceOS GitHub Pages static download portal.
  * @andMore: Enforces the zero-tracker / zero-CDN invariant by relying exclusively on native OS system font stacks (--sans, --mono) and CSS custom properties with no remote @import or font URLs. Licensed under GNU GPLv3.

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: verify_all.sh
-# @description: Comprehensive end-to-end verification suite validating OrdnanceOS native C++20 builds, live ZeroMQ UDS pub/sub and atomic EMCON persistence, offline Kiwix ZIM generation, cryptographic panic dry-run, Python test suites, lossless branding/themes/GSettings, and zero-tracker GitHub Pages portal invariants.
+# @description: End-to-end verification suite checking OrdnanceOS native C++20 builds, live ZeroMQ UDS pub/sub and atomic EMCON persistence, offline Kiwix ZIM generation, cryptographic panic dry-run, Python test suites, lossless branding/themes/GSettings, and zero-tracker GitHub Pages portal checks.
 # @andMore: Invoked by `make verify` and CI workflows (build-packages.yml, release-spins.yml). Cleans up ephemeral ordnanced processes and temporary directories via EXIT trap; exits non-zero if any verification gate fails. Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
@@ -304,6 +304,13 @@ if [[ -f "${REPO_ROOT}/site/index.html" && -f "${REPO_ROOT}/site/style.css" && \
       -f "${REPO_ROOT}/site/assets/css/intro.css" && -f "${REPO_ROOT}/site/assets/js/intro.js" && \
       -f "${REPO_ROOT}/site/assets/ordnance-logo.svg" && -f "${REPO_ROOT}/site/assets/ordnance-icon.svg" ]] && \
    grep -q "ordnance-intro" "${REPO_ROOT}/site/index.html" && \
+   grep -q "Remember who you are..." "${REPO_ROOT}/site/index.html" && \
+   grep -q "https://kilodelta8.github.io/StarTrack/" "${REPO_ROOT}/site/index.html" && \
+   grep -q "https://kilodelta8.github.io/KiloCW/" "${REPO_ROOT}/site/index.html" && \
+   grep -q "https://kilodelta8.github.io/OrdnanceComms/" "${REPO_ROOT}/site/index.html" && \
+   grep -q "https://kilodelta8.github.io/OrdnanceDoctrine/" "${REPO_ROOT}/site/index.html" && \
+   grep -q "https://kilodelta8.github.io/OrdnanceMesh/" "${REPO_ROOT}/site/index.html" && \
+   grep -q "./api/index.html" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnanceos-gnome-amd64.iso" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnanceos-mate-amd64.iso" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnanceos-pi5-arm64.img.xz" "${REPO_ROOT}/site/index.html" && \

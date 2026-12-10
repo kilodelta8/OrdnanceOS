@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <!--==========================================
  @author: John S. Durham
- @date: 2026-12-09
+ @date: 2026-12-10
  @file: index.html
- @description: Static zero-telemetry GitHub Pages portal for OrdnanceOS providing download links for all three release spins (GNOME, MATE, Pi 5 ARM64), SHA-256 verification and flashing instructions, Three Pillars overview, and Ordnancefile quickstart.
- @andMore: Enforces strict zero-tracker and zero-external-CDN invariants verified by tests/verify_all.sh and .github/workflows/deploy-pages.yml. Uses only local SVG branding assets and system fonts. Licensed under GNU GPLv3.
+ @description: Static zero-telemetry GitHub Pages portal for OrdnanceOS featuring the 4-beat intro overlay, dynamic release download matrix (GNOME, MATE, Pi 5 ARM64), direct .deb install path, Three Pillars overview, OrdnanceOS Ecosystem links, and Doxygen API Reference link.
+ @andMore: Keeps zero external trackers and zero third-party CDNs (checked by tests/verify_all.sh and deploy-pages.yml). Uses only local SVG assets and system fonts. Licensed under GNU GPLv3.
 ==========================================-->
 <html lang="en">
 <head>
@@ -64,7 +64,9 @@
         <a href="#install-deb">Install .deb</a>
         <a href="#flashing">Verify &amp; Flash</a>
         <a href="#pillars">Three Pillars</a>
-        <a href="#quickstart">Ordnancefile &amp; Packs</a>
+        <a href="#ecosystem">Ecosystem</a>
+        <a href="#quickstart">Ordnancefile</a>
+        <a href="./api/index.html">API Reference</a>
         <a href="https://github.com/kilodelta8/OrdnanceOS">GitHub</a>
       </nav>
     </div>
@@ -373,6 +375,70 @@ sync</pre>
     </div>
   </section>
 
+  <!-- @brief OrdnanceOS Ecosystem card grid linking all five sister repositories and their GitHub Pages portals. -->
+  <section id="ecosystem" class="block">
+    <div class="container">
+      <div class="section-eyebrow">Connected Sister Projects</div>
+      <h2 class="section-heading">OrdnanceOS Ecosystem</h2>
+      <p class="section-sub">
+        OrdnanceOS integrates five independent open-source repositories built around the same offline-first architecture,
+        ZeroMQ bus contract, and EMCON discipline.
+      </p>
+
+      <div class="grid-3">
+        <article class="card">
+          <span class="meta">ANTENNA TRACKING &bull; VHF/UHF &amp; SAT</span>
+          <h3>StarTrack</h3>
+          <p>Dual-NEMA stepper azimuth/elevation VHF/UHF Yagi antenna rotator with satellite, ISS, lunar, and celestial tracking plus Doppler shift compensation.</p>
+          <div class="card-footer">
+            <a class="btn btn-primary" href="https://kilodelta8.github.io/StarTrack/">Project Site</a>
+            <a class="btn btn-secondary" href="https://github.com/kilodelta8/StarTrack">Source Repo</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="meta">QRP CW &bull; DSP DECODER &amp; KEYER</span>
+          <h3>KiloCW</h3>
+          <p>Cross-platform QRP CW Morse code DSP decoder, keyer, and transceiver utility integrated into OrdnanceOS.</p>
+          <div class="card-footer">
+            <a class="btn btn-primary" href="https://kilodelta8.github.io/KiloCW/">Project Site</a>
+            <a class="btn btn-secondary" href="https://github.com/kilodelta8/KiloCW">Source Repo</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="meta">C++20 PACE ROUTER &bull; EMCON ENGINE</span>
+          <h3>OrdnanceComms</h3>
+          <p>Multi-transport C++20 PACE router, brevity codec, and EMCON lockout engine across IP MANET, LoRa mesh, and HF CW.</p>
+          <div class="card-footer">
+            <a class="btn btn-primary" href="https://kilodelta8.github.io/OrdnanceComms/">Project Site</a>
+            <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceComms">Source Repo</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="meta">OFFLINE KIWIX ZIM &bull; REFERENCE LIBRARY</span>
+          <h3>OrdnanceDoctrine</h3>
+          <p>Offline Kiwix ZIM emergency preparedness, FEMA ICS/NIMS, field survival, and State Defense Force reference library.</p>
+          <div class="card-footer">
+            <a class="btn btn-primary" href="https://kilodelta8.github.io/OrdnanceDoctrine/">Project Site</a>
+            <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceDoctrine">Source Repo</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="meta">LORA MESH &bull; TAK CoT GATEWAY</span>
+          <h3>OrdnanceMesh</h3>
+          <p>Dual-radio Meshtastic/MeshCore off-grid telemetry bridge, OpenTAKServer CoT gateway, and field mesh platform.</p>
+          <div class="card-footer">
+            <a class="btn btn-primary" href="https://kilodelta8.github.io/OrdnanceMesh/">Project Site</a>
+            <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceMesh">Source Repo</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <!-- @brief Declarative Ordnancefile provisioning, tiered offline pack import, and OrdnanceBus CLI quickstart. -->
   <section id="quickstart" class="block">
     <div class="container">
@@ -426,10 +492,12 @@ ordnance-ctl monitor ordnance.rf.decoded</pre>
         <strong>OrdnanceOS</strong> &bull; Licensed under <a href="https://github.com/kilodelta8/OrdnanceOS/blob/main/LICENSE">GNU GPLv3</a> &bull;
         Zero Analytics &bull; Zero External Trackers &bull;
         Ecosystem:
-        <a href="https://github.com/kilodelta8/OrdnanceMesh">OrdnanceMesh</a> &middot;
-        <a href="https://github.com/kilodelta8/OrdnanceComms">OrdnanceComms</a> &middot;
-        <a href="https://github.com/kilodelta8/OrdnanceDoctrine">OrdnanceDoctrine</a> &middot;
-        <a href="https://github.com/kilodelta8/KiloCW">KiloCW</a> &bull;
+        <a href="https://kilodelta8.github.io/StarTrack/">StarTrack</a> &middot;
+        <a href="https://kilodelta8.github.io/KiloCW/">KiloCW</a> &middot;
+        <a href="https://kilodelta8.github.io/OrdnanceComms/">OrdnanceComms</a> &middot;
+        <a href="https://kilodelta8.github.io/OrdnanceDoctrine/">OrdnanceDoctrine</a> &middot;
+        <a href="https://kilodelta8.github.io/OrdnanceMesh/">OrdnanceMesh</a> &bull;
+        <a href="./api/index.html">API Reference</a> &bull;
         <a href="?intro=1">Replay Intro</a>
       </p>
     </div>

@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: ordnance-packs
-# @description: Executable CLI entrypoint wrapper for managing OrdnanceOS Tier 0/1/2 offline packs.
-# @andMore: OrdnanceOS (packages/ordnance-packs/bin/ordnance-packs); delegates to ordnance_packs.cli.main; supports offline USB import/export, SHA-256 verification, and Tier 0/1/2 catalog management; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Executable wrapper for the `ordnance-packs` command-line utility.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: ordnance-packs
+@brief Executable CLI entrypoint wrapper for managing OrdnanceOS Tier 0/1/2 offline packs.
+@details OrdnanceOS (packages/ordnance-packs/bin/ordnance-packs); delegates to ordnance_packs.cli.main; supports offline USB import/export, SHA-256 verification, and Tier 0/1/2 catalog management; GPL-3.0-or-later.
+Executable wrapper for the `ordnance-packs` command-line utility.
 @note Invokes `ordnance_packs.cli.main` and forwards its exit code to the host shell
       (`0` on success, `1` on checksum/IO/verification failure, `2` when an unknown
       pack ID is queried via `info`).
 @warning Installing or importing packs into `--root /` writes ZIM/PMTiles/MBTiles
          archives under `/var/lib/ordnance/offline` or `/mnt/ordnance-archive` and
          updates `/var/lib/ordnance/packs/installed.json` unless `--dry-run` is passed.
-"""
+==========================================
+'''
 
 import sys
 from ordnance_packs.cli import main

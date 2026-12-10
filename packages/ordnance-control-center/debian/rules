@@ -1,7 +1,7 @@
 #!/usr/bin/make -f
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: rules
 # @description: Debian debhelper/pybuild packaging rules for ordnance-control-center, desktop entry, and hicolor icons.
 # @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); preserves PYBUILD_DISABLE=test and override_dh_auto_test for isolated dpkg-buildpackage builds; offline-first, GPLv3.
@@ -21,7 +21,7 @@ export PYBUILD_DISABLE=test
 	dh $@ --with python3 --buildsystem=pybuild
 
 # @brief No-op dh_auto_test override matching PYBUILD_DISABLE=test for offline Debian builds.
-# @warning Do not remove this override or PYBUILD_DISABLE=test without ensuring sibling
+# @warning Keep this override and PYBUILD_DISABLE=test unless sibling
 #          ordnance-cli and ordnance-packs build-dependencies are available in the chroot.
 override_dh_auto_test:
 

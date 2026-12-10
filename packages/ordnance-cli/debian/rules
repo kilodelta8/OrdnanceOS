@@ -1,14 +1,14 @@
 #!/usr/bin/make -f
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: rules
 # @description: Debian debhelper build rules for packaging ordnance-cli via pybuild.
 # @andMore: OrdnanceOS (packages/ordnance-cli/debian/rules); builds stdlib-only Python 3 package and installs ordnance-apply/ordnance-export entrypoints offline without network access; GPL-3.0-or-later.
 #==========================================
 
 # @brief Set the Debian pybuild package name for `ordnance-cli`.
-# @note Ensures pybuild stages Python modules and console scripts into `debian/ordnance-cli`.
+# @note Stages Python modules and console scripts into `debian/ordnance-cli` via pybuild.
 export PYBUILD_NAME=ordnance-cli
 
 # @brief Catch-all debhelper target delegating build, test, and install phases to dh + pybuild.

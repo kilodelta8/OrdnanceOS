@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: build-spin.sh
 # @description: Live-build orchestration script that builds OrdnanceOS Ubuntu 24.04 LTS (noble) x86_64 iso-hybrid live images for GNOME or MATE spins.
-# @andMore: Injects the signed OrdnanceOS GitHub Pages APT repo + ordnance.gpg with seamless fallback to locally compiled dist/debs/*.deb, stages starter profiles and vendored sister repos, and compresses SquashFS using zstd level 19. Licensed under GNU GPLv3.
+# @andMore: Injects the signed OrdnanceOS GitHub Pages APT repo + ordnance.gpg with fallback to locally compiled dist/debs/*.deb, stages starter profiles and vendored sister repos, and compresses SquashFS using zstd level 19. Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
 
@@ -61,7 +61,7 @@ cp -a "${BUILDER_DIR}/common/." config/
 cp -a "${BUILDER_DIR}/spin-${SPIN}/." config/
 
 # @brief Stage 4: Inject OrdnanceOS GitHub Pages APT repository + ordnance.gpg into live-build.
-# @note GPG fallback: if remote ordnance.gpg is unreachable or unsigned, build seamlessly relies on locally compiled dist/debs/*.deb.
+# @note GPG fallback: if remote ordnance.gpg is unreachable or unsigned, the build falls back to locally compiled dist/debs/*.deb.
 mkdir -p config/archives
 if command -v curl >/dev/null 2>&1 && curl -fsSL "${ORDNANCE_APT_REPO}/ordnance.gpg" -o config/archives/ordnance.key.chroot 2>/dev/null; then
   cp config/archives/ordnance.key.chroot config/archives/ordnance.key.binary

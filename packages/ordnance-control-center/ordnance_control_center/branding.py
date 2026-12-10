@@ -1,18 +1,19 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: branding.py
-# @description: Tactical olive-drab palette, 3 proprietary low-glare desktop theme profiles, GTK4/Libadwaita CSS (including Red-Light Night Vision), and offline branding asset resolver.
-# @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); supports Red-Shift EmComm, Woodland Ranger, and Slate Signal themes plus EMCON pill and night-vision CSS overlays; offline-first, GPLv3.
-#==========================================
-"""Official OrdnanceOS olive drab (#556B2F) tactical palette and SVG/PNG branding resolver.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: branding.py
+@brief Tactical olive-drab palette, 3 proprietary low-glare desktop theme profiles, GTK4/Libadwaita CSS (including Red-Light Night Vision), and offline branding asset resolver.
+@details Package ordnance-control-center (repo kilodelta8/OrdnanceOS); supports Red-Shift EmComm, Woodland Ranger, and Slate Signal themes plus EMCON pill and night-vision CSS overlays; offline-first, GPLv3.
+Official OrdnanceOS olive drab (#556B2F) tactical palette and SVG/PNG branding resolver.
 
-@brief Centralizes color palettes, proprietary low-glare desktop theme definitions,
+Centralizes color palettes, proprietary low-glare desktop theme definitions,
        GTK4 CSS stylesheets (base tactical, 3 theme overrides, EMCON status pills,
        and Red-Light Night Vision mode), and offline SVG/PNG branding lookup.
 @note All visual assets resolve strictly from local installed paths or the local
       monorepo checkout with zero external network dependencies.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -89,7 +90,7 @@ ASSET_HEADER_MARK = ASSET_ICON
 
 
 def resolve_branding_asset(filename: str, *, root: Path = Path("/")) -> Path | None:
-    """Locate an OrdnanceOS branding image in installed system paths or the local repo.
+    '''Locate an OrdnanceOS branding image in installed system paths or the local repo.
 
     @brief Searches alternate rootfs, standard system `/usr/share/ordnance/branding`,
            and local monorepo `assets/branding` directories in priority order.
@@ -97,7 +98,7 @@ def resolve_branding_asset(filename: str, *, root: Path = Path("/")) -> Path | N
     @param root Alternate filesystem root prefix for chroot/test execution.
     @return Absolute `Path` to the first existing asset file, or `None` if not found.
     @note Offline-only lookup; never fetches remote images or icons.
-    """
+    '''
     candidates = [
         root / "usr/share/ordnance/branding" / filename,
         Path("/usr/share/ordnance/branding") / filename,

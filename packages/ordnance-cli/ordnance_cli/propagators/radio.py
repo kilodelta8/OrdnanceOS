@@ -1,13 +1,11 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: radio.py
-# @description: Propagator for amateur/tactical RF applications (fldigi, Direwolf, KiloCW, and Hamlib rigctld).
-# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/radio.py); enforces EMCON TX-inhibition by commenting Direwolf PTT/TBEACON lines and suppressing direwolf/rigctld service restarts when emcon.mode != "normal" or inhibit_rf_tx=true; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Propagator for RF / Radio apps: `fldigi`, `Direwolf`, `KiloCW`, and Hamlib `rigctld`.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: radio.py
+@brief Propagator for amateur/tactical RF applications (fldigi, Direwolf, KiloCW, and Hamlib rigctld).
+@details OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/radio.py); enforces EMCON TX-inhibition by commenting Direwolf PTT/TBEACON lines and suppressing direwolf/rigctld service restarts when emcon.mode != "normal" or inhibit_rf_tx=true; GPL-3.0-or-later.
+Propagator for RF / Radio apps: `fldigi`, `Direwolf`, `KiloCW`, and Hamlib `rigctld`.
 @note Materializes both per-user operator profiles (`~/.fldigi/ordnance-profile.xml`,
       `~/.config/kilocw/config.toml`) and system daemon configurations
       (`/etc/ordnance/direwolf.conf`, `/etc/default/ordnance-rigctld`).
@@ -15,7 +13,8 @@
          `emcon.mode != "normal"`, Direwolf PTT lines are commented out, `TBEACON`
          APRS transmissions are suppressed, and neither `direwolf.service` nor
          `rigctld.service` is queued for restart.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -26,14 +25,14 @@ from .base import ApplyContext, shell_quote
 
 
 def _build_fldigi_xml(ident: dict[str, Any], radio: dict[str, Any]) -> str:
-    """
+    '''
     @brief Render XML-escaped `~/.fldigi/ordnance-profile.xml` station & Hamlib defaults.
     @param ident Normalized `[identity]` table providing callsign, operator name, locator, and QTH.
     @param radio Validated `[hardware.radio]` table providing PortAudio devices and CAT settings.
     @return UTF-8 XML document string for `fldigi`.
     @note Uses `xml.sax.saxutils.escape` on all free-form strings so punctuation in operator
           names, QTHs, or ALSA/PortAudio device names never corrupts XML structure.
-    """
+    '''
     callsign = xml_escape(ident["callsign"])
     op_name = xml_escape(ident["operator_name"])
     locator = xml_escape(ident["grid_square"])
@@ -66,7 +65,7 @@ def _build_fldigi_xml(ident: dict[str, Any], radio: dict[str, Any]) -> str:
 
 
 def _build_direwolf_conf(ident: dict[str, Any], radio: dict[str, Any], emcon: dict[str, Any]) -> str:
-    """
+    '''
     @brief Render `/etc/ordnance/direwolf.conf` for APRS/AX.25 packet soundmodem operation.
     @param ident Normalized `[identity]` table providing callsign, SSID (`0..15`), and grid.
     @param radio Validated `[hardware.radio]` table providing audio devices, PTT, and APRS config.
@@ -75,7 +74,7 @@ def _build_direwolf_conf(ident: dict[str, Any], radio: dict[str, Any], emcon: di
     @warning When `tx_inhibited` is `True` (`emcon.inhibit_rf_tx` or `emcon.mode != "normal"`),
              the `PTT` directive is commented out and `TBEACON` is omitted in favor of an
              explicit `# APRS beaconing disabled (EMCON active)` marker.
-    """
+    '''
     call_with_ssid = (
         f"{ident['callsign']}-{ident['ssid']}" if ident["ssid"] > 0 else ident["callsign"]
     )
@@ -116,12 +115,12 @@ def _build_direwolf_conf(ident: dict[str, Any], radio: dict[str, Any], emcon: di
 
 
 def _build_kilocw_toml(ident: dict[str, Any], radio: dict[str, Any]) -> str:
-    """
+    '''
     @brief Render `~/.config/kilocw/config.toml` for the KiloCW Morse keyer application.
     @param ident Normalized `[identity]` table providing callsign, operator name, and grid.
     @param radio Validated `[hardware.radio]` table providing keyer device, WPM, and CAT rig config.
     @return TOML configuration text for KiloCW.
-    """
+    '''
     return "\n".join(
         [
             "# Managed by OrdnanceOS (ordnance-apply)",
@@ -145,11 +144,11 @@ def _build_kilocw_toml(ident: dict[str, Any], radio: dict[str, Any]) -> str:
 
 
 def _build_rigctld_env(radio: dict[str, Any]) -> str:
-    """
+    '''
     @brief Render `/etc/default/ordnance-rigctld` shell environment variables for Hamlib `rigctld`.
     @param radio Validated `[hardware.radio]` table providing rig model, serial device, baud, and TCP port.
     @return Environment file text sourced by `rigctld.service`.
-    """
+    '''
     return "\n".join(
         [
             "# Managed by OrdnanceOS (ordnance-apply)",
@@ -164,7 +163,7 @@ def _build_rigctld_env(radio: dict[str, Any]) -> str:
 
 
 def propagate_radio(profile: dict[str, Any], ctx: ApplyContext) -> None:
-    """
+    '''
     @brief Propagate RF/radio configuration files and queue transmit-safe daemon restarts.
     @param profile Validated Ordnancefile v1 dictionary.
     @param ctx Shared `ApplyContext` handling atomic writes and service restart queuing.
@@ -172,7 +171,7 @@ def propagate_radio(profile: dict[str, Any], ctx: ApplyContext) -> None:
     @note Queues `direwolf.service` and `rigctld.service` restarts only when enabled,
           when `emcon.mode == "normal"` and `not emcon.inhibit_rf_tx`, and when the
           corresponding config file was created or updated.
-    """
+    '''
     ident = profile["identity"]
     radio = profile["hardware"]["radio"]
     emcon = profile["emcon"]

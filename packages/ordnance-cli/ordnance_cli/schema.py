@@ -1,19 +1,18 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: schema.py
-# @description: Schema v1 validator, canonical defaults, identity normalizer, and secret redactor for Ordnancefile (TOML).
-# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/schema.py); enforces strict unknown-key rejection, RF/LoRa/NOAA/port/baud bounds, Maidenhead grid & callsign canonicalization, and SECRET_PATHS masking via stdlib tomllib; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Schema validation, canonical defaults, and secret redaction for Ordnancefile v1 (TOML).
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: schema.py
+@brief Schema v1 validator, canonical defaults, identity normalizer, and secret redactor for Ordnancefile (TOML).
+@details OrdnanceOS (packages/ordnance-cli/ordnance_cli/schema.py); enforces strict unknown-key rejection, RF/LoRa/NOAA/port/baud bounds, Maidenhead grid & callsign canonicalization, and SECRET_PATHS masking via stdlib tomllib; GPL-3.0-or-later.
+Schema validation, canonical defaults, and secret redaction for Ordnancefile v1 (TOML).
 @note Validates all 9 declarative configuration sections (`meta`, `identity`, `emcon`,
       `hardware.gps`, `hardware.radio`, `mesh.meshtastic`, `mesh.reticulum`, `tak`,
       `offline`) using only Python stdlib (`tomllib`, `re`, `copy`, `dataclasses`).
 @warning Rejects unknown keys by default (`strict_unknown=True`) to prevent silent typos
          in EMCON or RF settings from passing unnoticed during field deployment.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -243,47 +242,47 @@ DEFAULT_PROFILE: dict[str, Any] = {
 
 @dataclass(frozen=True)
 class ValidationIssue:
-    """
+    '''
     @brief Immutable representation of a single Ordnancefile schema violation.
     @param path Dotted TOML path where validation failed (e.g. `identity.grid_square` or `<toml>`).
     @param message Human-readable diagnostic describing the violated invariant.
-    """
+    '''
 
     path: str
     message: str
 
     def __str__(self) -> str:
-        """
+        '''
         @brief Format this validation issue as `<path>: <message>`.
         @return Formatted error line string.
-        """
+        '''
         return f"{self.path}: {self.message}"
 
 
 class ValidationError(ValueError):
-    """
+    '''
     @brief Exception raised when an Ordnancefile fails TOML parsing or v1 schema validation.
     @note Aggregates all detected `ValidationIssue` entries in `self.issues` so operators
           can fix multiple profile errors in a single edit cycle.
-    """
+    '''
 
     def __init__(self, issues: list[ValidationIssue]):
-        """
+        '''
         @brief Construct a `ValidationError` from one or more `ValidationIssue` records.
         @param issues Ordered list of all schema violations found during validation.
-        """
+        '''
         self.issues = issues
         summary = "\n".join(f"  - {issue}" for issue in issues)
         super().__init__(f"Ordnancefile validation failed ({len(issues)} error(s)):\n{summary}")
 
 
 def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
-    """
+    '''
     @brief Recursively merge `override` onto a deep copy of `base`.
     @param base Baseline dictionary supplying default values.
     @param override Partial or complete dictionary overriding nested keys in `base`.
     @return New deeply-copied dictionary containing merged values without mutating inputs.
-    """
+    '''
     result = copy.deepcopy(base)
     for key, val in override.items():
         if isinstance(val, dict) and isinstance(result.get(key), dict):
@@ -294,25 +293,25 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
 
 
 def deep_merge_defaults(raw: dict[str, Any]) -> dict[str, Any]:
-    """
+    '''
     @brief Return a full profile dictionary with `DEFAULT_PROFILE` values filled in.
     @param raw Partial Ordnancefile dictionary (typically parsed from TOML).
     @return Complete deep-copied profile dictionary containing every v1 section and key.
-    """
+    '''
     return _deep_merge(DEFAULT_PROFILE, raw)
 
 
 def _check_unknown_keys(
     data: dict[str, Any], allowed: set[str], prefix: str, issues: list[ValidationIssue]
 ) -> None:
-    """
+    '''
     @brief Record a `ValidationIssue` for any key in `data` absent from `allowed`.
     @param data Parsed TOML table dictionary to inspect.
     @param allowed Set of permitted key names for this table.
     @param prefix Dotted section path prefix (empty string for TOML root).
     @param issues Accumulator list appended with any unknown-key errors.
     @return `None`.
-    """
+    '''
     for key in data:
         if key not in allowed:
             path = f"{prefix}.{key}" if prefix else key
@@ -322,7 +321,7 @@ def _check_unknown_keys(
 def _expect_type(
     val: Any, expected: type | tuple[type, ...], path: str, issues: list[ValidationIssue]
 ) -> bool:
-    """
+    '''
     @brief Verify runtime type of a parsed TOML value with strict `bool` vs `int` separation.
     @param val Value to type-check.
     @param expected Single Python type or tuple of acceptable types.
@@ -331,7 +330,7 @@ def _expect_type(
     @return `True` if `val` satisfies `expected`, else `False`.
     @warning Because Python's `bool` inherits from `int`, booleans are explicitly rejected
              whenever `int` is expected without `bool` (preventing `port = true`, etc.).
-    """
+    '''
     # @note In Python, bool is a subclass of int; handle explicitly.
     if expected is int or (isinstance(expected, tuple) and int in expected and bool not in expected):
         if isinstance(val, bool):
@@ -349,27 +348,27 @@ def _expect_type(
 
 
 def _check_port(val: Any, path: str, issues: list[ValidationIssue]) -> None:
-    """
+    '''
     @brief Validate that `val` is a valid TCP/UDP port integer in the range `1..65535`.
     @param val Candidate port number.
     @param path Dotted schema path for diagnostics.
     @param issues Accumulator list appended on type or range violation.
     @return `None`.
-    """
+    '''
     if _expect_type(val, int, path, issues):
         if not (1 <= val <= 65535):
             issues.append(ValidationIssue(path, f"port must be between 1 and 65535 (got {val})"))
 
 
 def _check_enum(val: Any, allowed: set[str], path: str, issues: list[ValidationIssue]) -> None:
-    """
+    '''
     @brief Validate that `val` is a string belonging to `allowed`.
     @param val Candidate string value.
     @param allowed Permitted enum string values.
     @param path Dotted schema path for diagnostics.
     @param issues Accumulator list appended on mismatch.
     @return `None`.
-    """
+    '''
     if _expect_type(val, str, path, issues):
         if val not in allowed:
             choices = ", ".join(sorted(allowed))
@@ -377,7 +376,7 @@ def _check_enum(val: Any, allowed: set[str], path: str, issues: list[ValidationI
 
 
 def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dict[str, Any]:
-    """
+    '''
     @brief Validate a raw parsed Ordnancefile dictionary against the Ordnancefile v1 schema.
     @param raw Raw dictionary parsed from TOML (must contain `[meta]` and `[identity]`).
     @param strict_unknown When `True`, reject unrecognized sections/keys anywhere in `raw`.
@@ -389,7 +388,7 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
           `ValidationError` so operators see every error at once.
     @warning Raises `ValidationError` if any required section is missing, any unknown key
              is present (under `strict_unknown=True`), or any type/range/regex invariant fails.
-    """
+    '''
     issues: list[ValidationIssue] = []
 
     if not isinstance(raw, dict):
@@ -651,14 +650,14 @@ def validate_profile(raw: dict[str, Any], *, strict_unknown: bool = True) -> dic
 
 
 def load_ordnancefile_text(text: str, *, strict_unknown: bool = True) -> dict[str, Any]:
-    """
+    '''
     @brief Parse TOML text with stdlib `tomllib` and validate against Ordnancefile v1 schema.
     @param text UTF-8 TOML source text.
     @param strict_unknown When `True`, reject unknown keys not present in `DEFAULT_PROFILE`.
     @return Normalized, schema-validated profile dictionary.
     @warning Wraps `tomllib.TOMLDecodeError` into `ValidationError` under path `<toml>`
              for uniform CLI error handling.
-    """
+    '''
     try:
         raw = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
@@ -667,26 +666,26 @@ def load_ordnancefile_text(text: str, *, strict_unknown: bool = True) -> dict[st
 
 
 def load_ordnancefile(path: str | Path, *, strict_unknown: bool = True) -> dict[str, Any]:
-    """
+    '''
     @brief Read an Ordnancefile from disk and validate against the v1 schema.
     @param path Filesystem path to the TOML Ordnancefile.
     @param strict_unknown When `True`, reject unrecognized keys.
     @return Normalized, schema-validated profile dictionary.
     @warning Raises `OSError` if the file cannot be read or `ValidationError` on invalid content.
-    """
+    '''
     content = Path(path).read_text(encoding="utf-8")
     return load_ordnancefile_text(content, strict_unknown=strict_unknown)
 
 
 def redact_profile(profile: dict[str, Any], placeholder: str = "REDACTED") -> dict[str, Any]:
-    """
+    '''
     @brief Return a deep copy of `profile` with all non-empty sensitive fields redacted.
     @param profile Ordnancefile dictionary (not modified in place).
     @param placeholder Replacement token written into non-empty secret strings (default `REDACTED`).
     @return Deep-copied dictionary with all non-empty paths listed in `SECRET_PATHS` masked.
     @note Empty strings remain empty (`""`) so unset optional secrets are distinguishable
           from configured secrets that were redacted during `ordnance-export --redact-keys`.
-    """
+    '''
     out = copy.deepcopy(profile)
     for key_path in SECRET_PATHS:
         node: Any = out

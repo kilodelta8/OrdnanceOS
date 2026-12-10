@@ -11,9 +11,10 @@
 **An open-source (GPLv3), offline-first Linux distribution engineered specifically for Emergency Preparedness, Survival, and Off-Grid Communications.**
 
 - **Official Website:** [https://kilodelta8.github.io/OrdnanceOS/](https://kilodelta8.github.io/OrdnanceOS/)
+- **API Reference (Doxygen):** [https://kilodelta8.github.io/OrdnanceOS/api/](https://kilodelta8.github.io/OrdnanceOS/api/)
 - **Repository:** `kilodelta8/OrdnanceOS`
 - **License:** GNU General Public License v3.0 ([LICENSE](LICENSE))
-- **Core Philosophy:** Intuitive, zero-telemetry, 100% functional without internet, capable of all-mode RF/mesh/satellite communications and local data exchange.
+- **Design Goals:** Straightforward setup, zero telemetry, full operation without internet access, and support for RF, mesh, satellite, and local data exchange.
 
 ---
 
@@ -46,16 +47,18 @@ OrdnanceOS maintains a single shared Debian package stack (`ordnance-core`, `ord
 
 ```text
 OrdnanceOS/
+├── Doxyfile                            # Doxygen configuration for HTML API reference (docs/doxygen/html)
 ├── LICENSE                             # GPLv3
 ├── Makefile                            # Local test, verify, ecosystem sync, package & spin build targets
 ├── ecosystem.env                       # Pinned URLs & refs for sister repos (OrdnanceMesh/Comms/Doctrine/KiloCW)
+├── site/                               # Static zero-tracker GitHub Pages download portal & intro overlay
 ├── scripts/
 │   └── sync-ecosystem.sh               # Clones/updates pinned sister repos into .gitignored vendor/
 ├── assets/
-│   └── branding/                       # Olive drab (#556B2F) SVG logos, 512px PNG & hicolor icon theme
+│   └── branding/                       # Olive drab (#556B2F) SVG logos, 512px PNG, wallpapers & hicolor icons
 ├── clients/                            # Canonical OrdnanceBus client contracts for KiloCW & OrdnanceMesh
 ├── packages/                           # Custom .deb source packages
-│   ├── ordnance-core/                  # ordnanced (OrdnanceBus), ordnance-ctl, udev, EMCON, Plymouth
+│   ├── ordnance-core/                  # ordnanced (OrdnanceBus), ordnance-ctl, udev, EMCON, themes, Plymouth
 │   ├── ordnance-cli/                   # ordnance-apply, ordnance-export, TOML v1 schema & propagators
 │   ├── ordnance-packs/                 # Tier 0/1/2 offline ZIM/OSM pack downloader, verifier & USB importer
 │   ├── ordnance-doctrine/              # Kiwix doctrine ZIM builder + hardened ordnance-kiwix.service
@@ -69,12 +72,15 @@ OrdnanceOS/
 │   └── pi/                             # pi-gen custom stage-ordnance/ for ARM64 .img.xz images
 ├── profiles/                           # Starter & scenario Ordnancefile TOML templates
 ├── docs/
-│   ├── BUILDING.md                     # Building .deb packages, Ubuntu ISOs, and Pi images
+│   ├── BUILDING.md                     # Building .deb packages, Ubuntu ISOs, Pi images, and Doxygen API docs
+│   ├── RELEASE.md                      # Release workflows, optional GPG secrets, and GitHub Pages setup
 │   └── ORDNANCEFILE_SPEC.md            # Complete v1 Ordnancefile TOML schema specification
 └── .github/workflows/
     ├── build-packages.yml              # Build .deb packages, GPG-signed APT metadata (ordnance.gpg) -> gh-pages
-    ├── build-ubuntu-iso.yml            # Matrix GNOME & MATE zstd ISOs (1.9 GB split guard) -> Releases / 3d artifacts
-    └── build-pi-image.yml              # ARM64 pi-gen xz-9 .img.xz (multiarch/qemu) -> Releases / 3d artifacts
+    ├── release-spins.yml               # Build all 3 spins + .debs + SHA256SUMS.txt -> GitHub Releases
+    ├── build-ubuntu-iso.yml            # Matrix GNOME & MATE zstd ISOs (1.9 GB split guard)
+    ├── build-pi-image.yml              # ARM64 pi-gen xz-9 .img.xz (multiarch/qemu)
+    └── deploy-pages.yml                # Build Doxygen API docs + deploy static portal & /api/ to GitHub Pages
 ```
 
 ---
@@ -101,13 +107,14 @@ See [docs/ORDNANCEFILE_SPEC.md](docs/ORDNANCEFILE_SPEC.md) for the full TOML spe
 
 ---
 
-## Sister Repositories (`kilodelta8` Ecosystem)
+## OrdnanceOS Ecosystem (`kilodelta8`)
 
-OrdnanceOS acts as the OS distribution and integration layer for four standalone upstream repositories pinned in [`ecosystem.env`](ecosystem.env) and synced via `make sync-ecosystem` (`scripts/sync-ecosystem.sh` -> `.gitignored` `vendor/`):
+OrdnanceOS acts as the OS distribution and integration layer for the `kilodelta8` ecosystem. Core runtime sister projects are pinned in [`ecosystem.env`](ecosystem.env) and synced via `make sync-ecosystem` (`scripts/sync-ecosystem.sh` -> `.gitignored` `vendor/`):
 
-| Repository | Integration into OrdnanceOS |
-| :--- | :--- |
-| [kilodelta8/OrdnanceMesh](https://github.com/kilodelta8/OrdnanceMesh) | Installed into `/opt/ordnance/venv`; connects to OrdnanceBus (`ordnance.mesh.rx`/`tx`, `ordnance.rf.decoded`, `ordnance.sys.emcon`) |
-| [kilodelta8/OrdnanceComms](https://github.com/kilodelta8/OrdnanceComms) | Installed into `/opt/ordnance/venv` as part of the off-grid communications stack |
-| [kilodelta8/OrdnanceDoctrine](https://github.com/kilodelta8/OrdnanceDoctrine) | Release `ordnance-doctrine.zim` fetched into `/var/lib/ordnance/zim/` (or compiled from source) and served by `ordnance-kiwix.service` on `127.0.0.1:8088` |
-| [kilodelta8/KiloCW](https://github.com/kilodelta8/KiloCW) | Compiled with `-DENABLE_ORDNANCE_BUS=ON` to read `/etc/ordnance/operator.toml`, obey EMCON locks, and publish `ordnance.rf.decoded` |
+| Project | Portal & Repository | Role in the OrdnanceOS Ecosystem |
+| :--- | :--- | :--- |
+| **StarTrack** | [Site](https://kilodelta8.github.io/StarTrack/) · [Repo](https://github.com/kilodelta8/StarTrack) | Dual-NEMA stepper azimuth/elevation VHF/UHF Yagi antenna rotator with satellite, ISS, lunar, and celestial tracking plus Doppler shift compensation |
+| **KiloCW** | [Site](https://kilodelta8.github.io/KiloCW/) · [Repo](https://github.com/kilodelta8/KiloCW) | Cross-platform QRP CW Morse code DSP decoder, keyer, and transceiver utility compiled with `-DENABLE_ORDNANCE_BUS=ON` to read `/etc/ordnance/operator.toml`, obey EMCON locks, and publish `ordnance.rf.decoded` |
+| **OrdnanceComms** | [Site](https://kilodelta8.github.io/OrdnanceComms/) · [Repo](https://github.com/kilodelta8/OrdnanceComms) | Multi-transport C++20 PACE router, brevity codec, and EMCON lockout engine across IP MANET, LoRa mesh, and HF CW |
+| **OrdnanceDoctrine** | [Site](https://kilodelta8.github.io/OrdnanceDoctrine/) · [Repo](https://github.com/kilodelta8/OrdnanceDoctrine) | Offline Kiwix ZIM emergency preparedness, FEMA ICS/NIMS, field survival, and State Defense Force reference library served by `ordnance-kiwix.service` on `127.0.0.1:8088` |
+| **OrdnanceMesh** | [Site](https://kilodelta8.github.io/OrdnanceMesh/) · [Repo](https://github.com/kilodelta8/OrdnanceMesh) | Dual-radio Meshtastic/MeshCore off-grid telemetry bridge, OpenTAKServer CoT gateway, and OrdnanceBus client (`ordnance.mesh.rx`/`tx`, `ordnance.rf.decoded`, `ordnance.sys.emcon`) |

@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: ordnance-apply
-# @description: Executable CLI entrypoint wrapper for applying declarative Ordnancefile v1 profiles.
-# @andMore: OrdnanceOS (packages/ordnance-cli/bin/ordnance-apply); delegates to ordnance_cli.cli.main_apply; supports --dry-run, --no-restart, --root, and EMCON-safe atomic propagation; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Executable wrapper for the `ordnance-apply` command-line utility.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: ordnance-apply
+@brief Executable CLI entrypoint wrapper for applying declarative Ordnancefile v1 profiles.
+@details OrdnanceOS (packages/ordnance-cli/bin/ordnance-apply); delegates to ordnance_cli.cli.main_apply; supports --dry-run, --no-restart, --root, and EMCON-safe atomic propagation; GPL-3.0-or-later.
+Executable wrapper for the `ordnance-apply` command-line utility.
 @note Invokes `ordnance_cli.cli.main_apply` and propagates its integer exit code
       directly to the host shell (`0` on success, `1` on schema validation failure,
       `2` when the target Ordnancefile path does not exist).
 @warning Live runs against `--root /` write system configuration files under `/etc`
          and `/var/lib/ordnance` and may reload systemd units unless `--dry-run`
          or `--no-restart` is supplied.
-"""
+==========================================
+'''
 
 import sys
 from ordnance_cli.cli import main_apply

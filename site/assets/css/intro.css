@@ -1,9 +1,9 @@
 /*==========================================
  * @author: John S. Durham
- * @date: 2026-12-09
+ * @date: 2026-12-10
  * @file: intro.css
- * @description: Full-viewport pure-black (#000000) cinematic intro overlay styles, timed fade/snap-in transitions, skip control styling, and prefers-reduced-motion safeguards for the OrdnanceOS GitHub Pages portal.
- * @andMore: Loaded exclusively by site/index.html. Enforces zero-external-CDN and zero-tracker invariants using system typography, muted off-white (#E4E6E1), tactical sage (#D6DEC8), and olive drab (#556B2F). Licensed under GNU GPLv3.
+ * @description: Full-viewport pure-black (#000000) intro overlay styles, timed fade/snap-in transitions, skip control styling, and prefers-reduced-motion safeguards for the OrdnanceOS GitHub Pages portal.
+ * @andMore: Loaded by site/index.html. Keeps zero external CDNs and zero trackers using system typography, muted off-white (#E4E6E1), tactical sage (#D6DEC8), and olive drab (#556B2F). Licensed under GNU GPLv3.
  *==========================================*/
 
 /**

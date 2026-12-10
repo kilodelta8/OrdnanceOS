@@ -1,13 +1,13 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: __init__.py
-# @description: Seven-tab GTK4/Libadwaita page builders for OrdnanceOS Control Center (Dashboard, Identity, Radio & Audio, Mesh & TAK, GPS & Time, Offline Data, Profiles).
-# @andMore: Package ordnance-control-center (repo kilodelta8/OrdnanceOS); wires EMCON posture controls, 3 proprietary themes, offline Kiwix launcher (127.0.0.1:8088), two-step guarded panic modal (--dry-run default), Live OrdnanceBus Ticker (egress.sock), USB serial mapper, Meshtastic QR, Tier 0/1/2 packs, and Ordnancefile dry-run diff preview; offline-first, GPLv3.
-#==========================================
-"""Seven-tab GTK4/Libadwaita settings page builders for OrdnanceOS Control Center (v1.4).
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: __init__.py
+@brief Seven-tab GTK4/Libadwaita page builders for OrdnanceOS Control Center (Dashboard, Identity, Radio & Audio, Mesh & TAK, GPS & Time, Offline Data, Profiles).
+@details Package ordnance-control-center (repo kilodelta8/OrdnanceOS); wires EMCON posture controls, 3 proprietary themes, offline Kiwix launcher (127.0.0.1:8088), two-step guarded panic modal (--dry-run default), Live OrdnanceBus Ticker (egress.sock), USB serial mapper, Meshtastic QR, Tier 0/1/2 packs, and Ordnancefile dry-run diff preview; offline-first, GPLv3.
+Seven-tab GTK4/Libadwaita settings page builders for OrdnanceOS Control Center (v1.4).
 
-@brief Constructs all seven touchscreen-friendly Control Center pages attached to the
+Constructs all seven touchscreen-friendly Control Center pages attached to the
        main `Gtk.Stack` in exact order:
        1. `Dashboard` — Live telemetry, EMCON quick controls, 3 proprietary themes,
           Offline Doctrine launcher, two-step guarded Panic Erasure modal (`--dry-run`
@@ -25,7 +25,8 @@
           and non-destructive `--dry-run` unified diff preview.
 @note All GTK widgets are passed in via the `Gtk` module parameter so `TAB_SPECS` and
       controller imports stay completely headless-safe in unit tests.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -59,12 +60,12 @@ TAB_SPECS: tuple[tuple[str, str], ...] = (
 
 
 class _PageBuilder:
-    """Builds consistent, touchscreen-friendly GTK4 form rows bound to `ControlCenterController`.
+    '''Builds consistent, touchscreen-friendly GTK4 form rows bound to `ControlCenterController`.
 
     @brief Wraps a `Gtk.ScrolledWindow` + vertical `Gtk.Box` and records per-widget
            refresh closures so reloading a profile or toggling EMCON cleanly updates
            every control without triggering feedback loops (`_suppress` guard).
-    """
+    '''
 
     def __init__(
         self,
@@ -72,12 +73,12 @@ class _PageBuilder:
         controller: ControlCenterController,
         on_change: Callable[[], None] | None = None,
     ) -> None:
-        """Initialize a scrollable page container bound to the controller.
+        '''Initialize a scrollable page container bound to the controller.
 
         @param Gtk Imported `gi.repository.Gtk` module reference.
         @param controller Shared `ControlCenterController` instance.
         @param on_change Optional callback invoked whenever a bound field changes.
-        """
+        '''
         self.Gtk = Gtk
         self.controller = controller
         self.on_change = on_change
@@ -96,11 +97,11 @@ class _PageBuilder:
         self.scroller.set_child(self.box)
 
     def add_title(self, title: str, subtitle: str = "") -> None:
-        """Append a styled top-level section title and optional dimmed subtitle.
+        '''Append a styled top-level section title and optional dimmed subtitle.
 
         @param title Primary heading text rendered with `.section-title`.
         @param subtitle Optional explanatory line below the heading.
-        """
+        '''
         lbl = self.Gtk.Label(label=title, xalign=0.0)
         lbl.add_css_class("section-title")
         self.box.append(lbl)
@@ -111,21 +112,21 @@ class _PageBuilder:
             self.box.append(sub)
 
     def add_group(self, heading: str) -> None:
-        """Append a subsection group heading styled with `.group-heading`.
+        '''Append a subsection group heading styled with `.group-heading`.
 
         @param heading Group heading label text.
-        """
+        '''
         lbl = self.Gtk.Label(label=heading, xalign=0.0)
         lbl.add_css_class("group-heading")
         self.box.append(lbl)
 
     def _row(self, label_text: str, widget: Any) -> Any:
-        """Append a two-column horizontal form row with fixed-width label and expanding widget.
+        '''Append a two-column horizontal form row with fixed-width label and expanding widget.
 
         @param label_text Left-aligned field label text.
         @param widget Interactive GTK4 input widget.
         @return Created horizontal `Gtk.Box` row.
-        """
+        '''
         row = self.Gtk.Box(orientation=self.Gtk.Orientation.HORIZONTAL, spacing=12)
         lbl = self.Gtk.Label(label=label_text, xalign=0.0)
         lbl.set_size_request(210, -1)
@@ -137,13 +138,13 @@ class _PageBuilder:
         return row
 
     def add_entry(self, label: str, key_path: str, *, secret: bool = False) -> Any:
-        """Add a text or password entry two-way bound to a dotted Ordnancefile key path.
+        '''Add a text or password entry two-way bound to a dotted Ordnancefile key path.
 
         @param label Human-readable row label.
         @param key_path Dotted profile key path (e.g., `'identity.callsign'`).
         @param secret When `True`, uses `Gtk.PasswordEntry` to mask sensitive tokens/PSKs.
         @return Created `Gtk.Entry` or `Gtk.PasswordEntry` widget.
-        """
+        '''
         entry = self.Gtk.PasswordEntry() if secret else self.Gtk.Entry()
         entry.set_text(str(self.controller.get_value(key_path)))
 
@@ -165,12 +166,12 @@ class _PageBuilder:
         return entry
 
     def add_switch(self, label: str, key_path: str) -> Any:
-        """Add a boolean `Gtk.Switch` two-way bound to a dotted Ordnancefile key path.
+        '''Add a boolean `Gtk.Switch` two-way bound to a dotted Ordnancefile key path.
 
         @param label Human-readable row label.
         @param key_path Dotted boolean key path.
         @return Created `Gtk.Switch` widget.
-        """
+        '''
         sw = self.Gtk.Switch()
         sw.set_halign(self.Gtk.Align.START)
         sw.set_active(bool(self.controller.get_value(key_path)))
@@ -193,7 +194,7 @@ class _PageBuilder:
         return sw
 
     def add_spin_int(self, label: str, key_path: str, low: int, high: int, step: int = 1) -> Any:
-        """Add an integer `Gtk.SpinButton` two-way bound to a dotted Ordnancefile key path.
+        '''Add an integer `Gtk.SpinButton` two-way bound to a dotted Ordnancefile key path.
 
         @param label Human-readable row label.
         @param key_path Dotted integer key path.
@@ -201,7 +202,7 @@ class _PageBuilder:
         @param high Maximum allowed integer value.
         @param step Increment step size.
         @return Created `Gtk.SpinButton` widget.
-        """
+        '''
         spin = self.Gtk.SpinButton.new_with_range(low, high, step)
         spin.set_digits(0)
         spin.set_value(int(self.controller.get_value(key_path)))
@@ -226,7 +227,7 @@ class _PageBuilder:
     def add_spin_float(
         self, label: str, key_path: str, low: float, high: float, step: float = 0.05, digits: int = 3
     ) -> Any:
-        """Add a floating-point `Gtk.SpinButton` two-way bound to a dotted Ordnancefile key path.
+        '''Add a floating-point `Gtk.SpinButton` two-way bound to a dotted Ordnancefile key path.
 
         @param label Human-readable row label.
         @param key_path Dotted numeric key path (e.g., APRS/EAS frequencies in MHz).
@@ -235,7 +236,7 @@ class _PageBuilder:
         @param step Increment step size.
         @param digits Decimal precision displayed and rounded on commit.
         @return Created `Gtk.SpinButton` widget.
-        """
+        '''
         spin = self.Gtk.SpinButton.new_with_range(low, high, step)
         spin.set_digits(digits)
         spin.set_value(float(self.controller.get_value(key_path)))
@@ -258,13 +259,13 @@ class _PageBuilder:
         return spin
 
     def add_dropdown(self, label: str, key_path: str, options: list[str]) -> Any:
-        """Add a `Gtk.DropDown` selector two-way bound to an enum Ordnancefile key path.
+        '''Add a `Gtk.DropDown` selector two-way bound to an enum Ordnancefile key path.
 
         @param label Human-readable row label.
         @param key_path Dotted string enum key path.
         @param options Ordered list of valid schema option strings.
         @return Created `Gtk.DropDown` widget.
-        """
+        '''
         dd = self.Gtk.DropDown.new_from_strings(options)
         current = str(self.controller.get_value(key_path))
         if current in options:
@@ -301,7 +302,7 @@ def build_all_pages(
     on_status: Callable[..., None] | None = None,
     on_reload_all: Callable[[], None] | None = None,
 ) -> list[Callable[[], None]]:
-    """Build all 7 v1.4 Control Center pages and attach them to the `Gtk.Stack`.
+    '''Build all 7 v1.4 Control Center pages and attach them to the `Gtk.Stack`.
 
     @brief Instantiates Dashboard, Identity, Radio & Audio, Mesh & TAK, GPS & Time,
            Offline Data, and Profiles pages, wires their signal handlers to
@@ -316,7 +317,7 @@ def build_all_pages(
     @warning The Dashboard Panic Erasure modal defaults its `--dry-run` checkbox to `True`
              and enforces Step 1 arming (`PANIC_ARM`) + exact `'ERASE'` phrase entry before
              invoking `ordnance-panic`.
-    """
+    '''
     refreshers: list[Callable[[], None]] = []
 
     def _notify(msg: str, *, error: bool = False) -> None:
@@ -391,12 +392,12 @@ def build_all_pages(
     btn_panic.add_css_class("destructive-action")
 
     def _open_panic_modal(_b: Any) -> None:
-        """Present the two-step guarded cryptographic erasure modal dialog.
+        '''Present the two-step guarded cryptographic erasure modal dialog.
 
         @brief Enforces Step 1 (`PANIC_ARM` via `ordnanced` `ctl.sock`) before enabling
                the Step 2 confirmation phrase input (`'ERASE'`) and Execute button, with
                `--dry-run` pre-selected by default to prevent accidental disk erasure.
-        """
+        '''
         dlg = Gtk.Window(title="OrdnanceOS Panic Cryptographic Erasure", modal=True)
         dlg.set_default_size(460, 280)
         dlg.add_css_class("ordnance-tactical")
@@ -470,7 +471,7 @@ def build_all_pages(
     ticker_view.set_size_request(-1, 110)
 
     def _refresh_ticker() -> None:
-        """Render the latest `ordnance.rf.decoded` and `ordnance.mesh.rx` events from the bus buffer."""
+        '''Render the latest `ordnance.rf.decoded` and `ordnance.mesh.rx` events from the bus buffer.'''
         lines = controller.bus.recent_ticker_lines()
         ticker_view.get_buffer().set_text(
             "\n".join(lines) if lines else "(awaiting ordnance.rf.decoded / ordnance.mesh.rx events)"
@@ -486,7 +487,7 @@ def build_all_pages(
     dash_view.set_size_request(-1, 240)
 
     def _refresh_dashboard(_btn: Any = None) -> None:
-        """Poll GPS, chrony, power, EMCON, and systemd daemon health into the Dashboard text view."""
+        '''Poll GPS, chrony, power, EMCON, and systemd daemon health into the Dashboard text view.'''
         snap = controller.get_dashboard_status()
         gps = snap["gps"]
         chrony = snap["chrony"]
@@ -561,7 +562,7 @@ def build_all_pages(
     usb_list_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
 
     def _scan_usb_mapper(_btn: Any = None) -> None:
-        """Scan connected USB serial ports and render one-click Rig/Keyer/Mesh udev bind buttons."""
+        '''Scan connected USB serial ports and render one-click Rig/Keyer/Mesh udev bind buttons.'''
         while True:
             ch = usb_list_box.get_first_child()
             if ch is None:
@@ -774,7 +775,7 @@ def build_all_pages(
     p_off.box.append(packs_box)
 
     def _rebuild_packs() -> None:
-        """Rebuild the Tier 0/1/2 offline pack checklist reflecting install and required states."""
+        '''Rebuild the Tier 0/1/2 offline pack checklist reflecting install and required states.'''
         while True:
             ch = packs_box.get_first_child()
             if ch is None:
@@ -844,7 +845,7 @@ def build_all_pages(
     saved_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
 
     def _rebuild_saved_profiles() -> None:
-        """Populate the saved `.Ordnancefile` template switcher rows from `profiles_dir`."""
+        '''Populate the saved `.Ordnancefile` template switcher rows from `profiles_dir`.'''
         while True:
             ch = saved_box.get_first_child()
             if ch is None:

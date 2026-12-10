@@ -1,19 +1,18 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: cli.py
-# @description: Argparse command-line interface for the `ordnance-packs` Tier 0/1/2 offline pack manager.
-# @andMore: OrdnanceOS (packages/ordnance-packs/ordnance_packs/cli.py); exposes list, info, install, import, export-usb, verify, and remove subcommands with --dry-run, --json, and --root/--zim-dir/--maps-dir/--tier2-dir overrides; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Command-line interface for `ordnance-packs`.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: cli.py
+@brief Argparse command-line interface for the `ordnance-packs` Tier 0/1/2 offline pack manager.
+@details OrdnanceOS (packages/ordnance-packs/ordnance_packs/cli.py); exposes list, info, install, import, export-usb, verify, and remove subcommands with --dry-run, --json, and --root/--zim-dir/--maps-dir/--tier2-dir overrides; GPL-3.0-or-later.
+Command-line interface for `ordnance-packs`.
 @note Provides both human-readable tables/status lines and structured `--json` output
       for managing Tier 0 core references, Tier 1 portable ZIM/PMTiles packs, and
       Tier 2 base-station archives across online mirrors and air-gapped USB transfers.
 @warning Errors (unknown pack IDs, SHA-256 mismatches, missing USB paths, I/O errors)
          are emitted to `stderr` and return non-zero exit codes (`1` or `2`).
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ from .manager import PackManager
 
 
 def main(argv: list[str] | None = None) -> int:
-    """
+    '''
     @brief CLI entrypoint dispatching all `ordnance-packs` subcommands.
     @param argv Optional argument list; defaults to `sys.argv[1:]` when `None`.
     @return Process exit code:
@@ -43,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
           - `remove`: Delete an installed Tier 1/2 pack file and prune its registry entry.
     @warning Passing `--no-verify` to `import` bypasses sidecar/manifest SHA-256 validation and
              should only be used for operator-trusted local files without checksums.
-    """
+    '''
     parser = argparse.ArgumentParser(
         prog="ordnance-packs",
         description="Manage OrdnanceOS Tier 0/1/2 offline knowledge (ZIM) and map (PMTiles/MBTiles) packs.",

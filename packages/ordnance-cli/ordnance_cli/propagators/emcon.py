@@ -1,13 +1,11 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: emcon.py
-# @description: Propagator for EMCON radio silence, power profiles, and red-shift night vision state.
-# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/emcon.py); atomically persists /etc/ordnance/emcon.conf and /var/lib/ordnance/*.state files, and invokes live ordnance-core helpers (ordnance-emcon, ordnance-power, ordnance-nightvision) only when applying against root '/'; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Propagator for EMCON radio silence, power profiles, and night vision mode.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: emcon.py
+@brief Propagator for EMCON radio silence, power profiles, and red-shift night vision state.
+@details OrdnanceOS (packages/ordnance-cli/ordnance_cli/propagators/emcon.py); atomically persists /etc/ordnance/emcon.conf and /var/lib/ordnance/*.state files, and invokes live ordnance-core helpers (ordnance-emcon, ordnance-power, ordnance-nightvision) only when applying against root '/'; GPL-3.0-or-later.
+Propagator for EMCON radio silence, power profiles, and night vision mode.
 @note Persists both declarative configuration (`/etc/ordnance/emcon.conf`) and live
       runtime state markers (`/var/lib/ordnance/{emcon,power,nightvision}.state`)
       so desktop HUDs, CLI status tools, and `ordnance-export` stay synchronized
@@ -15,7 +13,8 @@
 @warning Live hardware helper binaries (`ordnance-emcon`, `ordnance-power`,
          `ordnance-nightvision`) are strictly skipped when `ctx.no_restart` is set,
          `ctx.dry_run` is set, or `ctx.root != "/"`.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -25,7 +24,7 @@ from .base import ApplyContext, shell_quote
 
 
 def propagate_emcon(profile: dict[str, Any], ctx: ApplyContext) -> None:
-    """
+    '''
     @brief Write EMCON/power/night-vision configs and optionally invoke live ordnance-core helpers.
     @param profile Validated Ordnancefile v1 dictionary containing the `[emcon]` section.
     @param ctx Shared `ApplyContext` providing atomic writes, dry-run gating, and helper execution.
@@ -33,7 +32,7 @@ def propagate_emcon(profile: dict[str, Any], ctx: ApplyContext) -> None:
     @note Under `emcon.mode == "normal"`, invokes `ordnance-emcon disable`; under
           `"receive-only"` or `"silent"`, invokes `ordnance-emcon enable --level <mode>`
           to apply rfkill/tx-inhibit policy on the live host.
-    """
+    '''
     emcon = profile["emcon"]
 
     # @brief Materialize declarative shell-sourceable EMCON configuration.

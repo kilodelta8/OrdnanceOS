@@ -46,6 +46,10 @@ builders/pi/deploy/
 *.iso
 *.sha256
 
+# Generated documentation & GitHub Pages staging
+docs/doxygen/
+_site/
+
 # Sensitive local profiles
 *.local.Ordnancefile
 .env

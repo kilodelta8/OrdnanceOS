@@ -53,8 +53,8 @@ Build packages first, then build your target spin:
 
 ```bash
 make deb-packages
-make build-gnome   # Output: dist/OrdnanceOS-<ver>-gnome-x86_64.iso (+ .sha256)
-make build-mate    # Output: dist/OrdnanceOS-<ver>-mate-x86_64.iso (+ .sha256)
+make iso-gnome     # Output: dist/ordnanceos-gnome-amd64.iso (+ .sha256)
+make iso-mate      # Output: dist/ordnanceos-mate-amd64.iso (+ .sha256)
 ```
 
 ---
@@ -66,7 +66,18 @@ Requires Docker and `qemu-user-static` (`binfmt_misc`) on a Linux build host:
 ```bash
 sudo apt-get install -y docker.io qemu-user-static binfmt-support xz-utils
 make deb-packages
-make build-pi      # Output: dist/OrdnanceOS-<ver>-pi-arm64.img.xz (+ .sha256)
+make img-pi5       # Output: dist/ordnanceos-pi5-arm64.img.xz (+ .sha256)
+```
+
+---
+
+## 4.5 Building Local Doxygen API Documentation
+
+Install `doxygen` and `graphviz` to generate the HTML API reference into `docs/doxygen/html/` (gitignored):
+
+```bash
+sudo apt-get install -y doxygen graphviz
+doxygen Doxyfile
 ```
 
 ---
@@ -119,7 +130,7 @@ shred -u ordnance-release-private.asc || rm -P ordnance-release-private.asc
    `https://kilodelta8.github.io/OrdnanceOS/ordnance.gpg`
 
 ### Step 4: Release Order (Packages First, Then `v*` Tag)
-1. Ensure **`build-packages.yml`** has completed cleanly on `main` and published the latest `.deb` packages and `ordnance.gpg` to `gh-pages`.
+1. Check that **`build-packages.yml`** has completed cleanly on `main` and published the latest `.deb` packages and `ordnance.gpg` to `gh-pages`.
 2. Create and push a semantic version tag to trigger full ISO (`gnome` & `mate`) and Raspberry Pi (`arm64`) builds and attach artifacts to GitHub Releases:
    ```bash
    git tag -a v0.1.0 -m "OrdnanceOS v0.1.0"

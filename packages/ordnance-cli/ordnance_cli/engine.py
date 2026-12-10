@@ -1,13 +1,11 @@
-#==========================================
-# @author: John S. Durham
-# @date: 2026-12-09
-# @file: engine.py
-# @description: Core orchestration engine for applying Ordnancefile profiles and exporting live machine state.
-# @andMore: OrdnanceOS (packages/ordnance-cli/ordnance_cli/engine.py); persists canonical mode-0600 /etc/ordnance/Ordnancefile, dispatches idempotent atomic propagators, executes service restarts, and overlays live EMCON/gpsd/radio/offline state on export; GPL-3.0-or-later.
-#==========================================
-
-"""
-@brief Core apply and live-state export orchestration engine for OrdnanceOS.
+'''
+==========================================
+@author: John S. Durham
+@date: 2026-12-10
+@file: engine.py
+@brief Core orchestration engine for applying Ordnancefile profiles and exporting live machine state.
+@details OrdnanceOS (packages/ordnance-cli/ordnance_cli/engine.py); persists canonical mode-0600 /etc/ordnance/Ordnancefile, dispatches idempotent atomic propagators, executes service restarts, and overlays live EMCON/gpsd/radio/offline state on export; GPL-3.0-or-later.
+Core apply and live-state export orchestration engine for OrdnanceOS.
 @note Coordinates schema validation (`validate_profile`), canonical state persistence
       at `/etc/ordnance/Ordnancefile` (mode `0600`), subsystem propagator dispatch,
       deferred systemd service restarts, and reverse live-state inspection.
@@ -15,7 +13,8 @@
          `root` and `user_home`; EMCON mode transitions (`silent` / `receive-only`)
          automatically imply `kill_wifi`, `kill_bluetooth`, and `inhibit_rf_tx` when
          overlaid during `export_live_profile`.
-"""
+==========================================
+'''
 
 from __future__ import annotations
 
@@ -36,14 +35,14 @@ ACTIVE_PROFILE_SYS_PATH = "/etc/ordnance/Ordnancefile"
 
 @dataclass
 class ApplyResult:
-    """
+    '''
     @brief Structured outcome returned by `apply_profile` and `apply_ordnancefile`.
     @param profile Normalized, schema-validated Ordnancefile v1 dictionary.
     @param dry_run Whether propagation ran in read-only dry-run mode (no disk writes).
     @param changes Ordered list of `ChangeRecord` entries recorded across all subsystems.
     @param restarted_services Systemd unit names reloaded/restarted (or planned in dry-run).
     @param warnings Non-fatal warnings (e.g. missing offline packs or unavailable helpers).
-    """
+    '''
 
     profile: dict[str, Any]
     dry_run: bool
@@ -52,13 +51,13 @@ class ApplyResult:
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
-        """
+        '''
         @brief Serialize this apply result into a JSON-compatible dictionary.
         @return Dictionary containing `profile_name`, `dry_run`, `changes`,
                 `restarted_services`, and `warnings`.
         @note Deliberately omits raw secret fields from `self.profile` so `--json`
               output does not leak credentials or PSKs.
-        """
+        '''
         return {
             "profile_name": self.profile["meta"]["profile_name"],
             "dry_run": self.dry_run,
@@ -86,7 +85,7 @@ def apply_profile(
     no_restart: bool = False,
     only: list[str] | None = None,
 ) -> ApplyResult:
-    """
+    '''
     @brief Validate and atomically propagate an in-memory Ordnancefile dictionary.
     @param profile Raw or partially populated Ordnancefile v1 dictionary.
     @param root Filesystem root prefix for system files (defaults to `/`).
@@ -100,7 +99,7 @@ def apply_profile(
           retains an authoritative baseline.
     @warning Raises `ValidationError` on schema violations or `ValueError` if `only`
              contains an unrecognized subsystem name.
-    """
+    '''
     validated = validate_profile(profile)
     ctx = ApplyContext(
         root=Path(root),
@@ -145,7 +144,7 @@ def apply_ordnancefile(
     no_restart: bool = False,
     only: list[str] | None = None,
 ) -> ApplyResult:
-    """
+    '''
     @brief Load, validate, and apply an Ordnancefile from disk.
     @param path Path to the TOML Ordnancefile on disk.
     @param root Alternate filesystem root prefix for staged/chroot application.
@@ -156,7 +155,7 @@ def apply_ordnancefile(
     @return `ApplyResult` describing all planned or executed propagation changes.
     @warning Raises `ValidationError` on invalid TOML syntax or schema errors, or
              `OSError` if the file cannot be read.
-    """
+    '''
     profile = load_ordnancefile(path)
     return apply_profile(
         profile,
@@ -169,13 +168,13 @@ def apply_ordnancefile(
 
 
 def _parse_kv_file(path: Path) -> dict[str, str]:
-    """
+    '''
     @brief Parse simple shell-style `KEY=VALUE` environment/config files into a dict.
     @param path Filesystem path to inspect.
     @return Mapping of stripped keys to unquoted string values; empty dict if missing.
     @note Ignores blank lines, `#` comments, and lines without `=`. Strips balanced
           surrounding double or single quotes from values.
-    """
+    '''
     result: dict[str, str] = {}
     if not path.is_file():
         return result
@@ -193,7 +192,7 @@ def export_live_profile(
     root: str | Path = "/",
     user_home: str | Path | None = None,
 ) -> dict[str, Any]:
-    """
+    '''
     @brief Inspect current live machine state and construct a validated Ordnancefile dict.
     @param root Filesystem root prefix to inspect (defaults to `/`).
     @param user_home User home directory to inspect (`Path.home()` if `None`).
@@ -209,16 +208,16 @@ def export_live_profile(
     @warning When `/var/lib/ordnance/emcon.state` contains `silent` or `receive-only`,
              `kill_wifi`, `kill_bluetooth`, and `inhibit_rf_tx` are forcibly asserted
              `True` to uphold EMCON TX-inhibition safety invariants on re-apply.
-    """
+    '''
     root_path = Path(root)
     home_path = Path(user_home) if user_home is not None else Path.home()
 
     def sys_path(abs_p: str) -> Path:
-        """
+        '''
         @brief Resolve an absolute system path string beneath `root_path`.
         @param abs_p Absolute POSIX path such as `/etc/default/gpsd`.
         @return `Path` rooted at `root_path`.
-        """
+        '''
         return root_path / abs_p.lstrip("/")
 
     # @brief 1. Start from canonical /etc/ordnance/Ordnancefile if present, else defaults.

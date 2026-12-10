@@ -1,9 +1,9 @@
 /*==========================================
  * @author: John S. Durham
- * @date: 2026-12-09
+ * @date: 2026-12-10
  * @file: intro.js
- * @description: Timed choreography controller for the OrdnanceOS GitHub Pages full-screen black intro overlay. Manages the 4-beat narrative sequence (including Beat 3 snap-in punchline and Beat 4 closing line), skip button and keyboard shortcuts (Escape/Space/Enter), sessionStorage persistence, ?intro=1 forced replay, and prefers-reduced-motion timing adjustments.
- * @andMore: Loaded with `defer` by site/index.html alongside releases.js so GitHub Release resolution completes asynchronously during the intro. Zero external dependencies, zero trackers, zero network calls. Exports timing constants and shouldPlayIntro() when imported in Node.js for automated testing. Licensed under GNU GPLv3.
+ * @description: Timed choreography controller for the OrdnanceOS GitHub Pages full-screen black intro overlay. Runs the 4-beat sequence (including Beat 3 snap-in punchline and Beat 4 closing line), skip button and keyboard shortcuts (Escape/Space/Enter), sessionStorage state, ?intro=1 forced replay, and prefers-reduced-motion timing adjustments.
+ * @andMore: Loaded with `defer` by site/index.html alongside releases.js so GitHub Release resolution finishes in the background during the intro. Zero external dependencies, zero trackers, zero network calls. Exports timing constants and shouldPlayIntro() when imported in Node.js for verification. Licensed under GNU GPLv3.
  *==========================================*/
 
 (function (root) {

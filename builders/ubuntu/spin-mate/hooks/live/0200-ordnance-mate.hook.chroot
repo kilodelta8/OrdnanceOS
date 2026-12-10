@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: 0200-ordnance-mate.hook.chroot
 # @description: Live-build chroot hook (priority 0200) for the OrdnanceOS MATE spin that enables TLP battery optimization, sets the EmComm reference desktop wallpaper via dconf, and compiles GLib schemas.
 # @andMore: Runs AFTER 0100-ordnance-common.hook.chroot and after ordnance-core installs 99_ordnanceos-wallpaper.gschema.override. Tuned for low-RAM, battery-constrained field laptops (ThinkPads, Toughbooks). Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
 
 # @brief Enable TLP survival/field power management service for battery-efficient operation.
 systemctl enable tlp.service 2>/dev/null || true

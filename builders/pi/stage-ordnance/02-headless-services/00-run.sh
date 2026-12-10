@@ -1,7 +1,7 @@
 #!/bin/bash -e
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: 00-run.sh
 # @description: Final pi-gen stage-ordnance step (02-headless-services) that applies the pi-headless-relay.Ordnancefile baseline, preserves the EmComm reference wallpaper for the first user, recompiles GLib schemas, and enables EMCON boot restoration.
 # @andMore: Runs as the LAST step of the final pi-gen stage (stage-ordnance) specifically so upstream Raspberry Pi OS stages cannot overwrite pcmanfm/LXDE-pi/desktop-items-0.conf. Licensed under GNU GPLv3.
@@ -10,6 +10,7 @@
 # @brief Chroot phase: finalize offline directories, baseline headless profile, wallpaper preservation, and EMCON boot restore.
 on_chroot << 'EOF'
 set -e
+export DEBIAN_FRONTEND=noninteractive
 mkdir -p /var/lib/ordnance/offline/zim /var/lib/ordnance/offline/maps
 
 # @brief Apply headless Raspberry Pi relay profile without restarting daemons inside the chroot.

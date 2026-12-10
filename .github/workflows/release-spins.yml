@@ -97,10 +97,18 @@ jobs:
           name: release-debs
           path: dist/debs
 
-      - name: Install live-build & SquashFS toolchain
+      - name: Install live-build & ISO/bootloader toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap squashfs-tools zstd xorriso curl
+          sudo apt-get install -y \
+            live-build debootstrap mmdebstrap xorriso isolinux syslinux-common \
+            squashfs-tools zstd dosfstools mtools grub-pc-bin grub-efi-amd64-bin \
+            apt-utils dpkg-dev gnupg curl
+          if [ -d /mnt ]; then
+            sudo mkdir -p /mnt/ordnance-work
+            sudo chown -R "$(id -u):$(id -g)" /mnt/ordnance-work
+          fi
+          df -h / /mnt 2>/dev/null || df -h /
 
       - name: Sync pinned sister repositories
         run: ./scripts/sync-ecosystem.sh || echo "::warning::Sister repo sync partial; continuing with fallback."
@@ -160,13 +168,22 @@ jobs:
           name: release-debs
           path: dist/debs
 
-      - name: Install qemu-user-static & binfmt-support
+      - name: Install ARM64 cross-build & loopback toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-user-static binfmt-support xz-utils
+          sudo apt-get install -y \
+            qemu-user-static binfmt-support parted kpartx udev dosfstools \
+            e2fsprogs xz-utils curl ca-certificates zerofree
+          if [ -d /mnt ]; then
+            sudo mkdir -p /mnt/ordnance-pi-work
+            sudo chown -R "$(id -u):$(id -g)" /mnt/ordnance-pi-work
+          fi
+          df -h / /mnt 2>/dev/null || df -h /
 
-      - name: Register ARM64 binfmt handlers via multiarch/qemu-user-static
-        run: docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+      - name: Register ARM64 binfmt handlers
+        run: |
+          sudo update-binfmts --enable qemu-aarch64 2>/dev/null || true
+          sudo docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
 
       - name: Sync pinned sister repositories
         run: ./scripts/sync-ecosystem.sh || echo "::warning::Sister repo sync partial; continuing with fallback."

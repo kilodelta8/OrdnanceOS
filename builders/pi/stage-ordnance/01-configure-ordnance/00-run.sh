@@ -1,7 +1,7 @@
 #!/bin/bash -e
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: 00-run.sh
 # @description: pi-gen stage-ordnance step 01 script that installs locally staged OrdnanceOS .deb packages, provisions the offline Python mesh/comms venv, fetches or compiles OrdnanceDoctrine ZIM, and configures operator hardware groups and core services.
 # @andMore: Runs AFTER 00-install-packages (apt packages) and BEFORE 02-headless-services (baseline profile & wallpaper persistence). Executes host-side file staging followed by an ARM64 `on_chroot` block. Licensed under GNU GPLv3.
@@ -29,6 +29,7 @@ fi
 # @note Falls back cleanly to offline build_doctrine_zim.py compilation when network release download is unavailable.
 on_chroot << 'EOF'
 set -e
+export DEBIAN_FRONTEND=noninteractive
 if [ -f /etc/ordnance/ecosystem.env ]; then
     . /etc/ordnance/ecosystem.env
 fi
@@ -46,7 +47,10 @@ fi
 # @brief Install locally staged OrdnanceOS .deb packages and resolve missing dependencies via apt-get -fy.
 if ls /tmp/ordnance-debs/*.deb >/dev/null 2>&1; then
     apt-get update
-    apt-get install -y --no-install-recommends /tmp/ordnance-debs/*.deb || apt-get install -fy
+    apt-get install -y --no-install-recommends /tmp/ordnance-debs/*.deb || {
+        dpkg -i /tmp/ordnance-debs/*.deb || true
+        apt-get install -fy --no-install-recommends
+    }
 fi
 rm -rf /tmp/ordnance-debs /tmp/ordnance-core-build
 

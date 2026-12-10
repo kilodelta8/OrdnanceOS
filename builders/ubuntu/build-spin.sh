@@ -4,7 +4,7 @@
 # @date: 2026-12-10
 # @file: build-spin.sh
 # @description: Live-build orchestration script that builds OrdnanceOS Ubuntu 24.04 LTS (noble) x86_64 iso-hybrid live images for GNOME or MATE spins.
-# @andMore: Injects the signed OrdnanceOS GitHub Pages APT repo + ordnance.gpg with fallback to locally compiled dist/debs/*.deb, stages starter profiles and vendored sister repos, and compresses SquashFS using zstd level 19. Licensed under GNU GPLv3.
+# @andMore: Uses /mnt NVMe scratch space when available on GitHub Actions runners, indexes locally built dist/debs/*_{amd64,all}.deb into config/includes.chroot/opt/ordnance/local-apt/ with dpkg-scanpackages, adapts hook paths for Ubuntu live-build 3.x vs Debian live-build 4+, cleans up chroot virtual mounts via EXIT trap, and compresses SquashFS using zstd level 19. Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
 
@@ -21,70 +21,122 @@ if ! command -v lb >/dev/null 2>&1; then
   cat >&2 <<'EOF'
 error: 'lb' (Debian/Ubuntu live-build) is not installed on this machine.
 Install the ISO build dependencies first:
-  sudo apt-get update && sudo apt-get install -y live-build debootstrap squashfs-tools zstd xorriso curl
+  sudo apt-get update && sudo apt-get install -y \
+    live-build debootstrap mmdebstrap xorriso isolinux syslinux-common \
+    squashfs-tools zstd dosfstools mtools grub-pc-bin grub-efi-amd64-bin \
+    apt-utils dpkg-dev gnupg curl
 EOF
   exit 1
 fi
 
-# @brief Stage 1: Resolve workspace paths and zstd SquashFS defaults.
-# @note MKSQUASHFS_OPTIONS defaults to zstd level 19 to keep live ISOs under GitHub Releases 2 GB limit.
+# @brief Stage 1: Resolve workspace paths, prefer large /mnt NVMe disk on CI runners, and set zstd SquashFS options.
+# @note GitHub-hosted ubuntu-24.04 runners expose ~70+ GB on /mnt; using it prevents ENOSPC during SquashFS packing.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILDER_DIR="${REPO_ROOT}/builders/ubuntu"
-WORK_DIR="${BUILDER_DIR}/work/${SPIN}"
 DIST_DIR="${REPO_ROOT}/dist"
 VERSION="${ORDNANCE_VERSION:-0.1.0}"
 UBUNTU_SUITE="${UBUNTU_SUITE:-noble}"
-ORDNANCE_APT_REPO="${ORDNANCE_APT_REPO:-https://kilodelta8.github.io/OrdnanceOS}"
+export DEBIAN_FRONTEND=noninteractive
 export MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS:--comp zstd -Xcompression-level 19}"
+
+if [[ -n "${ORDNANCE_WORK_DIR:-}" ]]; then
+  WORK_DIR="${ORDNANCE_WORK_DIR}/${SPIN}"
+elif [[ -d /mnt && -w /mnt ]] && [[ "$(df -BG --output=avail /mnt 2>/dev/null | tail -n1 | tr -dc '0-9')" -ge 25 ]]; then
+  WORK_DIR="/mnt/ordnance-work/${SPIN}"
+else
+  WORK_DIR="${BUILDER_DIR}/work/${SPIN}"
+fi
+
+# @brief EXIT trap cleaning up any leftover chroot virtual filesystem mounts if lb build aborts mid-way.
+cleanup() {
+  if [[ -d "${WORK_DIR}/chroot" ]]; then
+    for mp in dev/pts dev proc sys; do
+      if mountpoint -q "${WORK_DIR}/chroot/${mp}" 2>/dev/null; then
+        sudo umount -lf "${WORK_DIR}/chroot/${mp}" 2>/dev/null || true
+      fi
+    done
+  fi
+}
+trap cleanup EXIT
 
 mkdir -p "$WORK_DIR" "$DIST_DIR"
 cd "$WORK_DIR"
+echo "==> Workspace: ${WORK_DIR}"
+df -h "${WORK_DIR}" "${DIST_DIR}" || true
 
 # @brief Stage 2: Reset live-build work tree and emit Ubuntu 24.04 (noble) iso-hybrid configuration.
+# @note Passes explicit --parent-distribution, --parent-archive-areas, and --debian-installer false
+#       for compatibility with Ubuntu 24.04's live-build 3.0~a57 package.
 echo "==> Configuring live-build for OrdnanceOS-${VERSION}-${SPIN} (Ubuntu ${UBUNTU_SUITE} x86_64)"
-lb clean --purge || true
+sudo lb clean --purge || true
+rm -rf config
 lb config \
   --mode ubuntu \
   --distribution "${UBUNTU_SUITE}" \
+  --parent-distribution "${UBUNTU_SUITE}" \
   --architectures amd64 \
   --binary-images iso-hybrid \
   --archive-areas "main restricted universe multiverse" \
-  --debian-installer none \
+  --parent-archive-areas "main restricted universe multiverse" \
+  --security true \
+  --updates true \
+  --backports false \
+  --debian-installer false \
+  --apt-recommends true \
   --iso-application "OrdnanceOS ${SPIN^^}" \
   --iso-publisher "OrdnanceOS Project (kilodelta8/OrdnanceOS)" \
   --iso-volume "ORDNANCEOS_${SPIN^^}" \
   --bootappend-live "boot=casper quiet splash"
 
 # @brief Stage 3: Layer shared common/ configuration first, then spin-specific overrides (spin-gnome or spin-mate).
-# @note Hook lexicographical order guarantees 0100-ordnance-common runs before 0200-ordnance-{gnome,mate}.
+# @note Hook lexicographical order runs 0100-ordnance-common before 0200-ordnance-{gnome,mate}.
 cp -a "${BUILDER_DIR}/common/." config/
 cp -a "${BUILDER_DIR}/spin-${SPIN}/." config/
 
-# @brief Stage 4: Inject OrdnanceOS GitHub Pages APT repository + ordnance.gpg into live-build.
-# @note GPG fallback: if remote ordnance.gpg is unreachable or unsigned, the build falls back to locally compiled dist/debs/*.deb.
-mkdir -p config/archives
-if command -v curl >/dev/null 2>&1 && curl -fsSL "${ORDNANCE_APT_REPO}/ordnance.gpg" -o config/archives/ordnance.key.chroot 2>/dev/null; then
-  cp config/archives/ordnance.key.chroot config/archives/ordnance.key.binary
-  printf 'deb [arch=amd64] %s stable main\n' "${ORDNANCE_APT_REPO}" > config/archives/ordnance.list.chroot
-  cp config/archives/ordnance.list.chroot config/archives/ordnance.list.binary
-  echo "==> Injected signed OrdnanceOS APT repo: ${ORDNANCE_APT_REPO}"
+# @brief Adapt hook locations for Ubuntu live-build 3.x (config/hooks/*.chroot) vs Debian live-build 4+ (config/hooks/live/*.hook.chroot).
+# @warning Ubuntu 24.04 ships live-build 3.0~a57, which ignores config/hooks/live/ subdirectories unless hooks live in config/hooks/*.chroot.
+LB_VER="$(lb --version 2>/dev/null | head -n1 || true)"
+echo "==> Detected live-build version: ${LB_VER:-unknown}"
+if [[ "${LB_VER}" == 3.* ]] && [[ -d config/hooks/live ]]; then
+  for hook in config/hooks/live/*.hook.chroot; do
+    [[ -f "${hook}" ]] || continue
+    base="$(basename "${hook}" .hook.chroot)"
+    cp -a "${hook}" "config/hooks/${base}.chroot"
+    chmod +x "config/hooks/${base}.chroot"
+  done
+  rm -rf config/hooks/live
+fi
+
+# @brief Stage 4: Stage locally built amd64/all .deb packages into /opt/ordnance/local-apt and index with dpkg-scanpackages.
+# @note Staging inside includes.chroot avoids live-build 3.x unsigned file:/root/packages APT errors in Ubuntu 24.04;
+#       0100-ordnance-common.hook.chroot installs all 7 packages via apt-get and removes /opt/ordnance/local-apt before SquashFS.
+LOCAL_APT_DIR="config/includes.chroot/opt/ordnance/local-apt"
+mkdir -p "${LOCAL_APT_DIR}"
+STAGED_DEBS=0
+for pattern in "${DIST_DIR}/debs/*_amd64.deb" "${DIST_DIR}/debs/*_all.deb"; do
+  for deb in ${pattern}; do
+    [[ -f "${deb}" ]] || continue
+    cp -v "${deb}" "${LOCAL_APT_DIR}/"
+    STAGED_DEBS=$((STAGED_DEBS + 1))
+  done
+done
+if (( STAGED_DEBS == 0 )); then
+  echo "error: no *_amd64.deb or *_all.deb packages found in ${DIST_DIR}/debs/ (run 'make deb-packages' first)" >&2
+  exit 1
+fi
+if command -v dpkg-scanpackages >/dev/null 2>&1; then
+  (cd "${LOCAL_APT_DIR}" && dpkg-scanpackages . /dev/null | gzip -9c > Packages.gz)
+  echo "==> Indexed ${STAGED_DEBS} local OrdnanceOS .deb packages in ${LOCAL_APT_DIR}/Packages.gz"
 else
-  echo "==> Remote ordnance.gpg unavailable; relying on locally compiled dist/debs/*.deb"
+  echo "==> Staged ${STAGED_DEBS} local OrdnanceOS .deb packages in ${LOCAL_APT_DIR}"
 fi
 
-# @brief Stage 5: Stage locally compiled .deb packages into live-build's local chroot package pool.
-mkdir -p config/packages.chroot
-if compgen -G "${DIST_DIR}/debs/*.deb" >/dev/null; then
-  cp -v "${DIST_DIR}/debs/"*.deb config/packages.chroot/
-fi
-
-# @brief Stage 6: Inject starter Ordnancefile profiles, ecosystem.env manifest, and vendored sister repos into live rootfs.
+# @brief Stage 5: Inject starter Ordnancefile profiles, ecosystem.env manifest, and vendored sister repos into live rootfs.
 # @note Strips .git metadata from staged vendor/ repos to minimize SquashFS footprint.
 mkdir -p config/includes.chroot/etc/ordnance/profiles config/includes.chroot/opt/ordnance/src
 cp -v "${REPO_ROOT}/profiles/"*.Ordnancefile config/includes.chroot/etc/ordnance/profiles/
 cp -v "${REPO_ROOT}/ecosystem.env" config/includes.chroot/etc/ordnance/ecosystem.env
 
-# Stage pre-fetched sister repos (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW) if present
 for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW; do
   if [[ -d "${REPO_ROOT}/vendor/${repo}" ]]; then
     echo "==> Staging vendored sister repo: ${repo}"
@@ -93,13 +145,26 @@ for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW; do
   fi
 done
 
-# @brief Stage 7: Execute live-build (`lb build`), relocate hybrid ISO to dist/, and write SHA-256 manifest.
+# @brief Stage 6: Execute live-build (`lb build`), locate output ISO across 3.x/4+ naming conventions, and write SHA-256 manifest.
 # @warning Requires root privileges (sudo) for chroot mounts, debootstrap, and SquashFS image creation.
 echo "==> Building OrdnanceOS-${VERSION}-${SPIN} ISO (SquashFS: ${MKSQUASHFS_OPTIONS})..."
-sudo MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS}" lb build
+sudo DEBIAN_FRONTEND=noninteractive MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS}" lb build
+
+ISO_SRC=""
+for candidate in live-image-amd64.hybrid.iso binary.hybrid.iso binary.iso ubuntu-*-amd64.iso *.iso; do
+  if [[ -f "${candidate}" ]]; then
+    ISO_SRC="${candidate}"
+    break
+  fi
+done
+if [[ -z "${ISO_SRC}" ]]; then
+  echo "error: live-build completed without producing an .iso file in ${WORK_DIR}" >&2
+  ls -la "${WORK_DIR}" >&2
+  exit 1
+fi
 
 ISO_OUT="${DIST_DIR}/ordnanceos-${SPIN}-amd64.iso"
-mv -v live-image-amd64.hybrid.iso "${ISO_OUT}"
+mv -v "${ISO_SRC}" "${ISO_OUT}"
 (cd "${DIST_DIR}" && sha256sum "$(basename "${ISO_OUT}")" > "$(basename "${ISO_OUT}").sha256")
 ISO_MB=$(( $(stat -c%s "${ISO_OUT}" 2>/dev/null || stat -f%z "${ISO_OUT}") / 1024 / 1024 ))
 echo "==> Build complete: ${ISO_OUT} (${ISO_MB} MiB)"

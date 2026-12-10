@@ -1,6 +1,6 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: build-pi-image.yml
 # @description: GitHub Actions workflow to cross-build the OrdnanceOS Raspberry Pi 5 ARM64 (.img.xz) image using RPi-Distro/pi-gen and qemu-user-static.
 # @andMore: Triggered manually via workflow_dispatch on ubuntu-24.04. Registers ARM64 binfmt handlers, builds local .deb packages, syncs pinned sister repos, runs stage-ordnance in Docker, and uploads the compressed image + SHA-256 artifact. Licensed under GNU GPLv3.
@@ -34,18 +34,26 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Install Packaging Dependencies & qemu-user-static
+      - name: Install Packaging Dependencies & ARM64 cross-build toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             build-essential cmake pkg-config libzmq3-dev nlohmann-json3-dev \
             debhelper dh-python pybuild-plugin-pyproject \
             python3-all python3-setuptools python3-wheel dpkg-dev fakeroot \
-            qemu-user-static binfmt-support xz-utils
+            qemu-user-static binfmt-support parted kpartx udev dosfstools \
+            e2fsprogs xz-utils curl ca-certificates zerofree
+          if [ -d /mnt ]; then
+            sudo mkdir -p /mnt/ordnance-pi-work
+            sudo chown -R "$(id -u):$(id -g)" /mnt/ordnance-pi-work
+          fi
+          df -h / /mnt 2>/dev/null || df -h /
 
       # @brief Register QEMU ARM64 user-mode binfmt handlers so x86_64 Docker chroot can execute aarch64 binaries.
-      - name: Register ARM64 binfmt handlers via multiarch/qemu-user-static
-        run: docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+      - name: Register ARM64 binfmt handlers
+        run: |
+          sudo update-binfmts --enable qemu-aarch64 2>/dev/null || true
+          sudo docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
 
       - name: Determine release version
         id: meta

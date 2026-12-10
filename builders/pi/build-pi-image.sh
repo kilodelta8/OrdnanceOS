@@ -1,32 +1,68 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: build-pi-image.sh
-# @description: Host orchestration script that clones RPi-Distro/pi-gen (arm64 branch), injects the custom stage-ordnance build stage and local artifacts, executes Dockerized cross-compilation, and exports ordnanceos-pi5-arm64.img.xz with SHA-256 checksum.
-# @andMore: Suppresses intermediate EXPORT_IMAGE markers in stage2/stage4/stage5 so only stage-ordnance exports the final xz level-9 image. Requires Docker and binfmt_misc ARM64 emulation on x86_64 hosts. Licensed under GNU GPLv3.
+# @description: Host orchestration script that clones RPi-Distro/pi-gen (bookworm-arm64 branch), injects stage-ordnance and architecture-matched local artifacts, runs Dockerized ARM64 cross-compilation, and exports ordnanceos-pi5-arm64.img.xz with SHA-256 checksum.
+# @andMore: Targets the bookworm-arm64 branch to match RELEASE="bookworm" in builders/pi/config (upstream arm64 tracks Debian trixie). Uses /mnt NVMe scratch space when available, cleans up stale Docker containers and loop mounts via EXIT trap, filters out *_amd64.deb, and fails loudly if deploy/*.img.xz is missing. Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
 
-# @brief Stage 1: Resolve repository, pi-gen work tree, and dist output paths.
+# @brief Stage 1: Resolve repository, pi-gen work tree (preferring /mnt on CI runners), and dist output paths.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PI_DIR="${REPO_ROOT}/builders/pi"
-WORK_DIR="${PI_DIR}/work/pi-gen"
 DIST_DIR="${REPO_ROOT}/dist"
 VERSION="${ORDNANCE_VERSION:-0.1.0}"
+PIGEN_BRANCH="${PIGEN_BRANCH:-bookworm-arm64}"
+CONTAINER_NAME="${CONTAINER_NAME:-pigen_work}"
 
-mkdir -p "${PI_DIR}/work" "${DIST_DIR}"
+if [[ -n "${ORDNANCE_PI_WORK_DIR:-}" ]]; then
+  WORK_DIR="${ORDNANCE_PI_WORK_DIR}/pi-gen"
+elif [[ -d /mnt && -w /mnt ]] && [[ "$(df -BG --output=avail /mnt 2>/dev/null | tail -n1 | tr -dc '0-9')" -ge 25 ]]; then
+  WORK_DIR="/mnt/ordnance-pi-work/pi-gen"
+else
+  WORK_DIR="${PI_DIR}/work/pi-gen"
+fi
 
-# @brief Stage 2: Clone upstream RPi-Distro/pi-gen (arm64) if not already cached in work/pi-gen.
+# @brief EXIT trap cleaning up ephemeral pi-gen Docker containers and settling udev/loop state on exit.
+cleanup() {
+  docker rm -f "${CONTAINER_NAME}" "${CONTAINER_NAME}_cont" 2>/dev/null || \
+    sudo docker rm -f "${CONTAINER_NAME}" "${CONTAINER_NAME}_cont" 2>/dev/null || true
+  if command -v udevadm >/dev/null 2>&1; then
+    sudo udevadm settle 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
+mkdir -p "$(dirname "${WORK_DIR}")" "${DIST_DIR}"
+echo "==> Pi 5 workspace: ${WORK_DIR} (branch: ${PIGEN_BRANCH})"
+df -h "$(dirname "${WORK_DIR}")" "${DIST_DIR}" || true
+
+# @brief Verify host ARM64 binfmt_misc handler is active before spawning Dockerized pi-gen on x86_64.
+if [[ "$(uname -m)" != "aarch64" && "$(uname -m)" != "arm64" ]]; then
+  if command -v update-binfmts >/dev/null 2>&1; then
+    sudo update-binfmts --enable qemu-aarch64 2>/dev/null || true
+  fi
+  if [[ ! -f /proc/sys/fs/binfmt_misc/qemu-aarch64 && ! -f /proc/sys/fs/binfmt_misc/qemu-aarch64-rpi ]]; then
+    echo "==> Registering qemu-aarch64 binfmt_misc handler via multiarch/qemu-user-static..."
+    sudo docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+  fi
+fi
+
+# @brief Stage 2: Clone upstream RPi-Distro/pi-gen (bookworm-arm64) matching RELEASE="bookworm" in builders/pi/config.
+# @warning Cloning the default `arm64` branch causes a Debian trixie vs bookworm package list mismatch.
 if [[ ! -d "${WORK_DIR}" ]]; then
-  echo "==> Cloning RPi-Distro/pi-gen (arm64 branch)..."
-  git clone --depth 1 --branch arm64 https://github.com/RPi-Distro/pi-gen.git "${WORK_DIR}"
+  echo "==> Cloning RPi-Distro/pi-gen (${PIGEN_BRANCH} branch)..."
+  git clone --depth 1 --branch "${PIGEN_BRANCH}" https://github.com/RPi-Distro/pi-gen.git "${WORK_DIR}"
 fi
 
 # @brief Stage 3: Copy pi-gen config and inject clean stage-ordnance directory.
 cp -v "${PI_DIR}/config" "${WORK_DIR}/config"
 rm -rf "${WORK_DIR}/stage-ordnance"
 cp -a "${PI_DIR}/stage-ordnance" "${WORK_DIR}/stage-ordnance"
+chmod +x "${WORK_DIR}/stage-ordnance/prerun.sh" \
+  "${WORK_DIR}/stage-ordnance/01-configure-ordnance/00-run.sh" \
+  "${WORK_DIR}/stage-ordnance/02-headless-services/00-run.sh"
 
 # @brief Stage 4: Stage architecture-compatible (.deb: *_all.deb, *_arm64.deb), starter profiles, ecosystem.env, and vendored sister repos into stage-ordnance/files/.
 # @note Filters out *_amd64.deb so ARM64 chroot apt-get never fails on architecture mismatch.
@@ -59,20 +95,34 @@ for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW; do
 done
 
 # @brief Stage 5: Strip intermediate image export triggers so pi-gen exports solely after stage-ordnance completes.
-# @warning Required to avoid wasting disk/CPU exporting stock Raspberry Pi OS images before OrdnanceOS customization.
+# @warning Avoids wasting runner disk and CPU exporting stock Raspberry Pi OS images before OrdnanceOS customization.
 for st in stage2 stage4 stage5; do
   rm -f "${WORK_DIR}/${st}/EXPORT_IMAGE" "${WORK_DIR}/${st}/EXPORT_NOOBS"
 done
 
-# @brief Stage 6: Run Dockerized pi-gen build and relocate final .img.xz + SHA-256 checksum into dist/.
+# @brief Stage 6: Remove any stale container, run Dockerized pi-gen build, and relocate final .img.xz + SHA-256 into dist/.
 cd "${WORK_DIR}"
-echo "==> Running pi-gen build via ./build-docker.sh (xz level-9 compression)..."
-./build-docker.sh
+docker rm -f "${CONTAINER_NAME}" "${CONTAINER_NAME}_cont" 2>/dev/null || \
+  sudo docker rm -f "${CONTAINER_NAME}" "${CONTAINER_NAME}_cont" 2>/dev/null || true
 
+echo "==> Running pi-gen build via ./build-docker.sh (branch=${PIGEN_BRANCH}, xz level-9 compression)..."
+CONTAINER_NAME="${CONTAINER_NAME}" PRESERVE_CONTAINER=0 CONTINUE=0 sudo -E ./build-docker.sh
+
+IMG_SRC=""
 for img in deploy/*.img.xz; do
-  [[ -f "$img" ]] || continue
-  OUT="${DIST_DIR}/ordnanceos-pi5-arm64.img.xz"
-  cp -v "$img" "$OUT"
-  (cd "${DIST_DIR}" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
-  echo "==> Built: ${OUT}"
+  if [[ -f "$img" ]]; then
+    IMG_SRC="$img"
+    break
+  fi
 done
+if [[ -z "${IMG_SRC}" ]]; then
+  echo "error: pi-gen completed without producing deploy/*.img.xz in ${WORK_DIR}" >&2
+  ls -la deploy/ 2>&1 || true
+  exit 1
+fi
+
+OUT="${DIST_DIR}/ordnanceos-pi5-arm64.img.xz"
+cp -v "${IMG_SRC}" "${OUT}"
+(cd "${DIST_DIR}" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
+IMG_MB=$(( $(stat -c%s "${OUT}" 2>/dev/null || stat -f%z "${OUT}") / 1024 / 1024 ))
+echo "==> Build complete: ${OUT} (${IMG_MB} MiB)"

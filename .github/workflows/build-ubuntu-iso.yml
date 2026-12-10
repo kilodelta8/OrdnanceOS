@@ -1,6 +1,6 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: build-ubuntu-iso.yml
 # @description: GitHub Actions workflow to build x86_64 Ubuntu 24.04 LTS (noble) iso-hybrid live images for GNOME and/or MATE spins using live-build.
 # @andMore: Triggered via workflow_dispatch with spin choice (all|gnome|mate). Uses zstd level-19 SquashFS, injects the OrdnanceOS APT repo with local .deb fallback, and splits ISOs exceeding 1.9 GB for GitHub Releases compatibility. Licensed under GNU GPLv3.
@@ -68,14 +68,21 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Install Packaging Dependencies & live-build
+      - name: Install Packaging Dependencies & live-build ISO toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             build-essential cmake pkg-config libzmq3-dev nlohmann-json3-dev \
             debhelper dh-python pybuild-plugin-pyproject \
             python3-all python3-setuptools python3-wheel dpkg-dev fakeroot \
-            live-build debootstrap squashfs-tools zstd xorriso curl
+            live-build debootstrap mmdebstrap xorriso isolinux syslinux-common \
+            squashfs-tools zstd dosfstools mtools grub-pc-bin grub-efi-amd64-bin \
+            apt-utils gnupg curl
+          if [ -d /mnt ]; then
+            sudo mkdir -p /mnt/ordnance-work
+            sudo chown -R "$(id -u):$(id -g)" /mnt/ordnance-work
+          fi
+          df -h / /mnt 2>/dev/null || df -h /
 
       - name: Determine release version
         id: meta

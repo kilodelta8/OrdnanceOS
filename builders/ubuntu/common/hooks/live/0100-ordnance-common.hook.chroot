@@ -1,12 +1,27 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-10
 # @file: 0100-ordnance-common.hook.chroot
-# @description: Common live-build chroot hook (priority 0100) executed across both GNOME and MATE spins to enforce zero-telemetry hardening, provision the offline Python venv, compile KiloCW with OrdnanceBus, build/fetch OrdnanceDoctrine ZIM, and apply baseline profiles/groups.
-# @andMore: Runs inside the Ubuntu 24.04 live-build chroot BEFORE desktop-specific 0200-ordnance-{gnome,mate}.hook.chroot hooks. Uses non-fatal fallbacks for optional network fetches so offline/air-gapped builds never abort. Licensed under GNU GPLv3.
+# @description: Common live-build chroot hook (priority 0100) executed across GNOME and MATE spins to install locally staged OrdnanceOS .deb packages, remove telemetry packages, provision the offline Python venv, compile KiloCW with OrdnanceBus, build/fetch OrdnanceDoctrine ZIM, and apply baseline profiles/groups.
+# @andMore: Runs inside the Ubuntu 24.04 live-build chroot BEFORE desktop-specific 0200-ordnance-{gnome,mate}.hook.chroot hooks. Uses DEBIAN_FRONTEND=noninteractive and installs /opt/ordnance/local-apt/*.deb directly via apt-get (with dpkg + apt-get -fy fallback) so builds never fail on unsigned file:// repos or unreachable remote APT mirrors. Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+# @brief Phase 0: Install locally staged OrdnanceOS .deb packages from /opt/ordnance/local-apt.
+# @note Direct apt-get install of local .deb paths resolves inter-package ordering across all 7 OrdnanceOS
+#       packages and pulls upstream Ubuntu dependencies from signed mirrors without requiring an unsigned local repo.
+if compgen -G "/opt/ordnance/local-apt/*.deb" >/dev/null; then
+  echo "[ordnance-hook] Installing locally staged OrdnanceOS .deb packages..."
+  apt-get update
+  apt-get install -y --no-install-recommends /opt/ordnance/local-apt/*.deb || {
+    echo "[ordnance-hook] Direct apt-get install reported unmet deps; falling back to dpkg -i + apt-get -fy..."
+    dpkg -i /opt/ordnance/local-apt/*.deb || true
+    apt-get install -fy --no-install-recommends
+  }
+  rm -rf /opt/ordnance/local-apt
+fi
 
 # @brief Phase 1: Purge Ubuntu telemetry, crash-reporting, and popularity-contest packages.
 # @note Enforces OrdnanceOS zero-telemetry invariant before live rootfs sealing.

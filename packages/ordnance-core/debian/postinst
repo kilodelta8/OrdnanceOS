@@ -34,7 +34,7 @@ case "$1" in
             chown root:ordnance /etc/ordnance/operator.toml
             chmod 0640 /etc/ordnance/operator.toml
         fi
-        chown root:ordnanced /etc/ordnance/keys
+        chown ordnanced:ordnance /etc/ordnance/keys
         chmod 0600 /etc/ordnance/keys
 
         # @brief Reload persistent hardware udev rules and re-trigger tty devices for /dev/ordnance-* symlinks.

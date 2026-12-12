@@ -80,10 +80,10 @@ Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 13.1), libzmq5 (>
 Recommends: systemd, network-manager, x11-xserver-utils
 Filename: pool/main/ordnance-core_0.2.0-1_amd64.deb
 Size: 20110924
-MD5sum: efca31d58536bae8b04cf7e97f19996c
-SHA1: eae7c08a6f76efa008297489981091d098f6916f
-SHA256: 8f25403ad4a0f78fd0b4de8c1c4f53f5ef26c5d493d88e21f188a73a18598360
-SHA512: e342e61cb9e90a3a6d2bf6a3cbf9e71ab35f668c483ef4538fa68fe0039929e46e7b2ea815cb346589beb89d9ce8d53377e95db0ec43724b2a27e64df6405709
+MD5sum: 815b36a724e4ae3bca8c4bf9d3588d9a
+SHA1: 59fcf71a183bbfed6b9059566ed5238ea6a22b6c
+SHA256: baf7cfbddfdccfe70101b550bc0ee0b48309f0303368234823560c9f3b9108cc
+SHA512: 0252202f49a79c5faad70a5bafdebb00129b5ae783cd08e6e84c6523e356a7ee59559be01f26c814ce40fce584a3acbb2766a506924756c1345483bb0adbd19f
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS OrdnanceBus daemon, CLI, udev rules, and EMCON stack
  Provides the foundational OrdnanceOS runtime layer shared across GNOME,

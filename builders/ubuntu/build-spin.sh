@@ -79,7 +79,6 @@ lb config \
   --archive-areas "main restricted universe multiverse" \
   --parent-archive-areas "main restricted universe multiverse" \
   --security true \
-  --updates true \
   --backports false \
   --debian-installer false \
   --apt-recommends true \

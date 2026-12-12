@@ -21,7 +21,7 @@ TIMEZONE_DEFAULT="UTC"
 
 # @brief Initial operator account credentials and headless SSH enablement.
 # @warning Operators must rotate FIRST_USER_PASS and provision SSH keys prior to field deployment.
-FIRST_USER_NAME="operator"
+FIRST_USER_NAME="ops"
 FIRST_USER_PASS="ordnance"
 ENABLE_SSH="1"
 

@@ -1,7 +1,7 @@
 #!/bin/bash -e
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-10
+# @date: 2026-12-14
 # @file: 00-run.sh
 # @description: pi-gen stage-ordnance step 01 script that installs locally staged OrdnanceOS .deb packages, provisions the offline Python mesh/comms venv, fetches or compiles OrdnanceDoctrine ZIM, and configures operator hardware groups and core services.
 # @andMore: Runs AFTER 00-install-packages (apt packages) and BEFORE 02-headless-services (baseline profile & wallpaper persistence). Executes host-side file staging followed by an ARM64 `on_chroot` block. Licensed under GNU GPLv3.
@@ -68,6 +68,10 @@ if [ -d /opt/ordnance/src/OrdnanceComms ]; then
     /opt/ordnance/venv/bin/pip install --no-cache-dir /opt/ordnance/src/OrdnanceComms 2>/dev/null || true
 elif [ -n "${ORDNANCECOMMS_REPO:-}" ]; then
     /opt/ordnance/venv/bin/pip install --no-cache-dir "git+${ORDNANCECOMMS_REPO}@${ORDNANCECOMMS_REF:-main}" 2>/dev/null || true
+fi
+
+if [ -d /opt/ordnance/src/aegis-hf ] && [ -f /opt/ordnance/src/aegis-hf/pyproject.toml ]; then
+    /opt/ordnance/venv/bin/pip install --no-cache-dir /opt/ordnance/src/aegis-hf 2>/dev/null || true
 fi
 
 for bin in meshtastic rnsd rnstatus rnpath; do

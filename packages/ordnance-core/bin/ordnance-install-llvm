@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+#==========================================
+# @author: John S. Durham
+# @date: 2026-12-14
+# @file: ordnance-install-llvm
+# @description: Guarded LLVM installer and AI opt-in state manager enforcing the hard rule that llvm/llvm-* packages are only installed on confirmed OrdnanceOS systems with explicit user AI opt-in.
+# @andMore: Part of packages/ordnance-core (OrdnanceOS). Installed to /usr/bin/ordnance-install-llvm. Ignores ambient environment variables for AI opt-in, defaults to opt-out (skipping llvm with exit 0), and supports --root and --dry-run for isolated testing. Licensed under GNU GPLv3.
+#==========================================
+set -euo pipefail
+
+# @brief Default target root prefix, dry-run flag, and package list.
+SYS_ROOT="/"
+DRY_RUN=0
+ACTION="install"
+PACKAGES=()
+
+# @brief Print CLI usage and gate rules.
+usage() {
+  cat <<'EOF'
+Usage: ordnance-install-llvm [--root DIR] [--dry-run] [status|opt-in|opt-out|install [llvm-pkg...]]
+
+Guardrail:
+  llvm and llvm-* packages are never installed by default. Installation runs
+  only when BOTH conditions hold:
+    1. Target OS is confirmed to be OrdnanceOS.
+    2. Operator has explicitly opted in via /etc/ordnance/ai-features.conf
+       (ORDNANCE_AI_OPT_IN="true"). Ambient environment variables are ignored.
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --root)
+      SYS_ROOT="${2:-}"
+      shift 2
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    status|opt-in|opt-out|install)
+      ACTION="$1"
+      shift
+      while [[ $# -gt 0 ]]; do
+        case "$1" in
+          --dry-run) DRY_RUN=1; shift ;;
+          --root) SYS_ROOT="${2:-}"; shift 2 ;;
+          *) PACKAGES+=("$1"); shift ;;
+        esac
+      done
+      break
+      ;;
+    *)
+      echo "error: unknown argument '$1'" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+# Normalize root prefix so "/" produces "/etc/..." and "/tmp/x" produces "/tmp/x/etc/...".
+SYS_ROOT="${SYS_ROOT%/}"
+AI_CONF="${SYS_ROOT}/etc/ordnance/ai-features.conf"
+OS_RELEASE="${SYS_ROOT}/etc/os-release"
+ORDNANCE_CONF="${SYS_ROOT}/etc/ordnance/ordnance.conf"
+
+# @brief Confirm whether the target filesystem belongs to OrdnanceOS.
+# @return 0 if OrdnanceOS is confirmed; 1 otherwise.
+# @note Checks /etc/os-release (ID=ordnanceos or NAME/PRETTY_NAME mentioning OrdnanceOS)
+#       or the canonical /etc/ordnance/ordnance.conf installed by ordnance-core.
+is_ordnance_os() {
+  if [[ -f "${OS_RELEASE}" ]]; then
+    if grep -Eiq '^ID="?ordnanceos"?$' "${OS_RELEASE}" || \
+       grep -Eiq '^(NAME|PRETTY_NAME)="?OrdnanceOS' "${OS_RELEASE}"; then
+      return 0
+    fi
+  fi
+  if [[ -f "${ORDNANCE_CONF}" ]] && grep -Eq '^ORDNANCE_PROFILE_PATH=' "${ORDNANCE_CONF}"; then
+    return 0
+  fi
+  return 1
+}
+
+# @brief Read explicit persisted AI opt-in state directly from /etc/ordnance/ai-features.conf.
+# @return 0 strictly when ORDNANCE_AI_OPT_IN is explicitly set to "true" on disk; 1 otherwise.
+# @warning Never reads or trusts ambient shell environment variables; defaults to opt-out.
+is_ai_opted_in() {
+  if [[ ! -f "${AI_CONF}" ]]; then
+    return 1
+  fi
+  local val
+  val="$(awk -F= '/^[[:space:]]*ORDNANCE_AI_OPT_IN[[:space:]]*=/{v=$2} END{gsub(/["'\''[:space:]]/, "", v); print tolower(v)}' "${AI_CONF}")"
+  [[ "${val}" == "true" ]]
+}
+
+# @brief Persist explicit AI opt-in or opt-out choice to /etc/ordnance/ai-features.conf.
+# @param $1 Desired boolean literal ("true" or "false").
+write_ai_opt_in() {
+  local state="$1"
+  mkdir -p "$(dirname "${AI_CONF}")"
+  cat > "${AI_CONF}" <<EOF
+# Managed by ordnance-install-llvm
+ORDNANCE_AI_OPT_IN="${state}"
+EOF
+  chmod 0644 "${AI_CONF}"
+  echo "[ordnance-install-llvm] Set ORDNANCE_AI_OPT_IN=\"${state}\" in ${AI_CONF}"
+}
+
+case "${ACTION}" in
+  status)
+    os_ok="false"
+    ai_ok="false"
+    is_ordnance_os && os_ok="true"
+    is_ai_opted_in && ai_ok="true"
+    echo "ordnance_os=${os_ok} ai_opt_in=${ai_ok} llvm_allowed=$([[ "${os_ok}" == "true" && "${ai_ok}" == "true" ]] && echo true || echo false)"
+    exit 0
+    ;;
+  opt-in)
+    if ! is_ordnance_os; then
+      echo "[ordnance-install-llvm] Skipping AI opt-in: target OS at '${SYS_ROOT:-/}' is not confirmed to be OrdnanceOS."
+      exit 0
+    fi
+    write_ai_opt_in "true"
+    exit 0
+    ;;
+  opt-out)
+    write_ai_opt_in "false"
+    exit 0
+    ;;
+  install)
+    # Gate 1: Target OS must be confirmed OrdnanceOS.
+    if ! is_ordnance_os; then
+      echo "[ordnance-install-llvm] Skipping llvm installation: target OS is not OrdnanceOS."
+      exit 0
+    fi
+
+    # Gate 2: User must have explicitly opted in to AI features on disk (ambient env ignored).
+    if ! is_ai_opted_in; then
+      echo "[ordnance-install-llvm] Skipping llvm installation: user has not explicitly opted in to AI features (${AI_CONF})."
+      exit 0
+    fi
+
+    if (( ${#PACKAGES[@]} == 0 )); then
+      PACKAGES=("llvm")
+    fi
+
+    # Restrict requested package names strictly to llvm / llvm-* identifiers.
+    for pkg in "${PACKAGES[@]}"; do
+      if [[ ! "${pkg}" =~ ^llvm(-[a-zA-Z0-9.+~-]+)?$ ]]; then
+        echo "error: '${pkg}' is not a valid llvm or llvm-* package name" >&2
+        exit 2
+      fi
+    done
+
+    if (( DRY_RUN == 1 )); then
+      echo "[ordnance-install-llvm] DRY-RUN: OrdnanceOS + explicit AI opt-in confirmed; would run: apt-get install -y --no-install-recommends ${PACKAGES[*]}"
+      exit 0
+    fi
+
+    echo "[ordnance-install-llvm] OrdnanceOS + explicit AI opt-in confirmed; installing: ${PACKAGES[*]}"
+    DEBIAN_FRONTEND=noninteractive apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${PACKAGES[@]}"
+    ;;
+esac

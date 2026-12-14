@@ -1,6 +1,6 @@
 # Building OrdnanceOS (`BUILDING.md`)
 
-OrdnanceOS builds seven shared Debian packages (`ordnance-core`, `ordnance-cli`, `ordnance-packs`, `ordnance-doctrine`, `ordnance-security`, `ordnance-control-center`, `ordnance-comms-meta`) and integrates four standalone sister repositories (`kilodelta8/OrdnanceMesh`, `kilodelta8/OrdnanceComms`, `kilodelta8/OrdnanceDoctrine`, `kilodelta8/KiloCW`) pinned in [`ecosystem.env`](../ecosystem.env).
+OrdnanceOS builds seven shared Debian packages (`ordnance-core`, `ordnance-cli`, `ordnance-packs`, `ordnance-doctrine`, `ordnance-security`, `ordnance-control-center`, `ordnance-comms-meta`) and integrates five standalone sister repositories (`kilodelta8/OrdnanceMesh`, `kilodelta8/OrdnanceComms`, `kilodelta8/OrdnanceDoctrine`, `kilodelta8/KiloCW`, `kilodelta8/aegis-hf`) pinned in [`ecosystem.env`](../ecosystem.env).
 
 ---
 
@@ -15,7 +15,7 @@ make test
 # Run full end-to-end ecosystem verification suite (OrdnanceBus, Doctrine, Panic)
 make verify
 
-# Sync pinned sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW) into vendor/
+# Sync pinned sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW, aegis-hf) into vendor/
 make sync-ecosystem
 
 # Dry-run validate all starter Ordnancefile profiles in profiles/

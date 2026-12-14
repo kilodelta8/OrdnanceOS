@@ -6,9 +6,10 @@
 # @andMore: Parsed by Debian/Ubuntu live-build (lines beginning with '#' are comments). Local OrdnanceOS .deb packages (ordnance-core, ordnance-cli, ordnance-packs, ordnance-doctrine, ordnance-security, ordnance-control-center, ordnance-comms-meta) are staged into /opt/ordnance/local-apt and installed in 0100-ordnance-common.hook.chroot so apt-get never fails looking for local packages on archive.ubuntu.com. Licensed under GNU GPLv3.
 #==========================================
 
-# @brief Live boot kernel and casper initramfs support for Ubuntu 24.04 iso-hybrid media.
+# @brief Live boot kernel, casper initramfs, and isohybrid utility (for live-build binary.sh).
 casper
 linux-image-generic
+syslinux-utils
 
 # @brief OrdnanceBus IPC (ZeroMQ) and LUKS2 cryptographic storage runtime dependencies.
 libzmq5

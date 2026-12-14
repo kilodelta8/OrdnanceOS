@@ -32,7 +32,7 @@ Install the ISO build dependencies first:
   sudo apt-get update && sudo apt-get install -y \
     live-build debootstrap mmdebstrap xorriso squashfs-tools zstd \
     dosfstools mtools grub2-common grub-pc-bin grub-efi-amd64-bin \
-    apt-utils dpkg-dev gnupg curl
+    syslinux-utils apt-utils dpkg-dev gnupg curl
 EOF
   exit 1
 fi
@@ -117,10 +117,18 @@ LB_COMMON_ARGS=(
   --bootappend-live "boot=casper quiet splash"
 )
 
+BINARY_IMAGE_MODE="iso-hybrid"
 if ! lb config --binary-images iso-hybrid "${BOOTLOADER_ARGS[@]}" "${LB_COMMON_ARGS[@]}"; then
   echo "==> iso-hybrid rejected with ${BOOTLOADER_ARGS[*]}; retrying with --binary-images iso"
+  BINARY_IMAGE_MODE="iso"
   rm -rf config
   lb config --binary-images iso "${BOOTLOADER_ARGS[@]}" "${LB_COMMON_ARGS[@]}"
+fi
+
+if command -v isohybrid >/dev/null 2>&1; then
+  echo "==> Host isohybrid available: $(command -v isohybrid)"
+else
+  echo "==> Note: host isohybrid not found (install syslinux-utils for iso-hybrid post-processing)"
 fi
 
 # @brief Verify generated config/binary uses GRUB rather than syslinux before committing to a full chroot build.
@@ -187,7 +195,7 @@ mkdir -p config/includes.chroot/etc/ordnance/profiles config/includes.chroot/opt
 cp -v "${REPO_ROOT}/profiles/"*.Ordnancefile config/includes.chroot/etc/ordnance/profiles/
 cp -v "${REPO_ROOT}/ecosystem.env" config/includes.chroot/etc/ordnance/ecosystem.env
 
-for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW; do
+for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW aegis-hf; do
   if [[ -d "${REPO_ROOT}/vendor/${repo}" ]]; then
     echo "==> Staging vendored sister repo: ${repo}"
     cp -a "${REPO_ROOT}/vendor/${repo}" "config/includes.chroot/opt/ordnance/src/${repo}"
@@ -215,6 +223,10 @@ fi
 
 ISO_OUT="${DIST_DIR}/ordnanceos-${SPIN}-amd64.iso"
 mv -v "${ISO_SRC}" "${ISO_OUT}"
+# @brief Guarded fallback: apply isohybrid only when needed and available, never failing with exit 127.
+if [[ "${BINARY_IMAGE_MODE}" != "iso-hybrid" ]] && command -v isohybrid >/dev/null 2>&1; then
+  isohybrid "${ISO_OUT}" || echo "==> Note: ${ISO_OUT} already uses GRUB2/xorriso hybrid layout or does not require isohybrid"
+fi
 (cd "${DIST_DIR}" && sha256sum "$(basename "${ISO_OUT}")" > "$(basename "${ISO_OUT}").sha256")
 ISO_MB=$(( $(stat -c%s "${ISO_OUT}" 2>/dev/null || stat -f%z "${ISO_OUT}") / 1024 / 1024 ))
 echo "==> Build complete: ${ISO_OUT} (${ISO_MB} MiB)"

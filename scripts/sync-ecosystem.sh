@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-09
+# @date: 2026-12-14
 # @file: sync-ecosystem.sh
-# @description: Clones or shallow-updates the four pinned OrdnanceOS upstream sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW) into the .gitignored vendor/ directory.
+# @description: Clones or shallow-updates the five pinned OrdnanceOS upstream sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW, aegis-hf) into the .gitignored vendor/ directory.
 # @andMore: Reads repository URLs and refs from ecosystem.env. Supports --offline cache verification for air-gapped build hosts, --only selective sync, and --dry-run planning. Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
@@ -22,7 +22,7 @@ usage() {
 Usage: scripts/sync-ecosystem.sh [options]
 
 Options:
-  --only <name>   Sync only one repo (OrdnanceMesh|OrdnanceComms|OrdnanceDoctrine|KiloCW)
+  --only <name>   Sync only one repo (OrdnanceMesh|OrdnanceComms|OrdnanceDoctrine|KiloCW|aegis-hf)
   --vendor <dir>  Destination vendor directory (default: ./vendor)
   --offline       Verify cached checkouts in vendor/ without network access
   --dry-run       Show planned git clone/fetch operations without running them
@@ -45,7 +45,7 @@ done
 source "$MANIFEST"
 
 # @brief Synchronize or offline-verify a single upstream sister repository into VENDOR_DIR.
-# @param $1 Logical repository name (OrdnanceMesh|OrdnanceComms|OrdnanceDoctrine|KiloCW).
+# @param $1 Logical repository name (OrdnanceMesh|OrdnanceComms|OrdnanceDoctrine|KiloCW|aegis-hf).
 # @param $2 Upstream Git remote URL.
 # @param $3 Pinned branch, tag, or commit ref.
 # @return 0 on success/skip; 1 if missing in --offline mode or git fetch/clone fails.
@@ -89,5 +89,6 @@ sync_repo "OrdnanceMesh" "$ORDNANCEMESH_REPO" "$ORDNANCEMESH_REF"
 sync_repo "OrdnanceComms" "$ORDNANCECOMMS_REPO" "$ORDNANCECOMMS_REF"
 sync_repo "OrdnanceDoctrine" "$ORDNANCEDOCTRINE_REPO" "$ORDNANCEDOCTRINE_REF"
 sync_repo "KiloCW" "$KILOCW_REPO" "$KILOCW_REF"
+sync_repo "aegis-hf" "$AEGISHF_REPO" "$AEGISHF_REF"
 
 echo "[sync-ecosystem] Done."

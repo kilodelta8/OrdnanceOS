@@ -40,12 +40,13 @@ Recommends: ordnance-control-center,
 Suggests: satdump,
           sdrpp,
           kilocw,
+          aegis-hf,
           kiwix-desktop,
           viking
 Description: OrdnanceOS off-grid RF, mesh, satellite, TAK, and offline knowledge metapackage
  Pulls in the shared OrdnanceOS communications, navigation, SDR, amateur
  radio digital-mode, emergency alert monitoring (EAS/SAME), and offline
  knowledge package set across GNOME, MATE, and Raspberry Pi spins.
- Packages not in upstream Debian/Ubuntu repositories (KiloCW, SatDump,
- OpenTAKServer, Meshtastic/MeshCore/Reticulum Python tools, OrdnanceMesh)
- are staged via the OrdnanceOS APT repository and builder hooks.
+ Packages not in upstream Debian/Ubuntu repositories (KiloCW, AEGIS-HF,
+ SatDump, OpenTAKServer, Meshtastic/MeshCore/Reticulum Python tools,
+ OrdnanceMesh) are staged via the OrdnanceOS APT repository and builder hooks.

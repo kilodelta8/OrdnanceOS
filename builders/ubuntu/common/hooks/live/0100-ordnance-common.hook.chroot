@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-10
+# @date: 2026-12-14
 # @file: 0100-ordnance-common.hook.chroot
 # @description: Common live-build chroot hook (priority 0100) executed across GNOME and MATE spins to install locally staged OrdnanceOS .deb packages, remove telemetry packages, provision the offline Python venv, compile KiloCW with OrdnanceBus, build/fetch OrdnanceDoctrine ZIM, and apply baseline profiles/groups.
 # @andMore: Runs inside the Ubuntu 24.04 live-build chroot BEFORE desktop-specific 0200-ordnance-{gnome,mate}.hook.chroot hooks. Uses DEBIAN_FRONTEND=noninteractive and installs /opt/ordnance/local-apt/*.deb directly via apt-get (with dpkg + apt-get -fy fallback) so builds never fail on unsigned file:// repos or unreachable remote APT mirrors. Licensed under GNU GPLv3.
@@ -70,6 +70,24 @@ if [[ -f /opt/ordnance/src/KiloCW/CMakeLists.txt ]] && command -v cmake >/dev/nu
   cmake -S /opt/ordnance/src/KiloCW -B /tmp/build-kilocw ${KILOCW_CMAKE_FLAGS:--DENABLE_ORDNANCE_BUS=ON} || true
   cmake --build /tmp/build-kilocw -j"$(nproc)" && cmake --install /tmp/build-kilocw || true
   rm -rf /tmp/build-kilocw
+fi
+
+# @brief Phase 5b: Build/install staged AEGIS-HF native DSP core, daemon, and Python tooling when build tools are present.
+# @note Uses non-fatal guards so offline or minimal builds proceed cleanly with /opt/ordnance/src/aegis-hf preserved.
+if [[ -d /opt/ordnance/src/aegis-hf ]]; then
+  echo "[ordnance-hook] Integrating AEGIS-HF from /opt/ordnance/src/aegis-hf..."
+  if [[ -f /opt/ordnance/src/aegis-hf/dsp-core/CMakeLists.txt ]] && command -v cmake >/dev/null 2>&1; then
+    cmake -S /opt/ordnance/src/aegis-hf/dsp-core -B /tmp/build-aegishf-dsp ${AEGISHF_CMAKE_FLAGS:--DCMAKE_BUILD_TYPE=Release} || true
+    cmake --build /tmp/build-aegishf-dsp -j"$(nproc)" && cmake --install /tmp/build-aegishf-dsp || true
+    rm -rf /tmp/build-aegishf-dsp
+  elif [[ -f /opt/ordnance/src/aegis-hf/CMakeLists.txt ]] && command -v cmake >/dev/null 2>&1; then
+    cmake -S /opt/ordnance/src/aegis-hf -B /tmp/build-aegishf ${AEGISHF_CMAKE_FLAGS:--DCMAKE_BUILD_TYPE=Release} || true
+    cmake --build /tmp/build-aegishf -j"$(nproc)" && cmake --install /tmp/build-aegishf || true
+    rm -rf /tmp/build-aegishf
+  fi
+  if [[ -f /opt/ordnance/src/aegis-hf/pyproject.toml ]]; then
+    /opt/ordnance/venv/bin/pip install --no-cache-dir /opt/ordnance/src/aegis-hf 2>/dev/null || true
+  fi
 fi
 
 # @brief Phase 6: Provision offline Kiwix Field Doctrine archive (/var/lib/ordnance/zim/ordnance-doctrine.zim).

@@ -4,9 +4,11 @@ bin/ordnance-power usr/bin/
 bin/ordnance-nightvision usr/bin/
 bin/ordnance-theme usr/bin/
 bin/ordnance-udev-helper usr/bin/
+bin/ordnance-install-llvm usr/bin/
 systemd/ordnanced.service lib/systemd/system/
 systemd/ordnance-emcon-restore.service lib/systemd/system/
 config/ordnance.conf etc/ordnance/
+config/ai-features.conf etc/ordnance/
 config/operator.toml etc/ordnance/
 plymouth/ordnance.plymouth usr/share/plymouth/themes/ordnance/
 plymouth/ordnance.script usr/share/plymouth/themes/ordnance/

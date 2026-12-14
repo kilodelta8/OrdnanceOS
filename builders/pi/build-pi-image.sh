@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-10
+# @date: 2026-12-14
 # @file: build-pi-image.sh
 # @description: Host orchestration script that clones RPi-Distro/pi-gen (bookworm-arm64 branch), injects stage-ordnance and architecture-matched local artifacts, runs Dockerized ARM64 cross-compilation, and exports ordnanceos-pi5-arm64.img.xz with SHA-256 checksum.
 # @andMore: Targets the bookworm-arm64 branch to match RELEASE="bookworm" in builders/pi/config (upstream arm64 tracks Debian trixie). Uses /mnt NVMe scratch space when available, cleans up stale Docker containers and loop mounts via EXIT trap, filters out *_amd64.deb, and fails loudly if deploy/*.img.xz is missing. Licensed under GNU GPLv3.
@@ -87,7 +87,7 @@ fi
 cp -v "${REPO_ROOT}/profiles/"*.Ordnancefile "${WORK_DIR}/stage-ordnance/files/profiles/"
 cp -v "${REPO_ROOT}/ecosystem.env" "${WORK_DIR}/stage-ordnance/files/ecosystem.env"
 
-for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW; do
+for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW aegis-hf; do
   if [[ -d "${REPO_ROOT}/vendor/${repo}" ]]; then
     cp -a "${REPO_ROOT}/vendor/${repo}" "${WORK_DIR}/stage-ordnance/files/src/${repo}"
     rm -rf "${WORK_DIR}/stage-ordnance/files/src/${repo}/.git"

@@ -101,8 +101,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            live-build debootstrap mmdebstrap xorriso isolinux syslinux-common \
-            squashfs-tools zstd dosfstools mtools grub-pc-bin grub-efi-amd64-bin \
+            live-build debootstrap mmdebstrap xorriso squashfs-tools zstd \
+            dosfstools mtools grub2-common grub-pc-bin grub-efi-amd64-bin \
             apt-utils dpkg-dev gnupg curl
           if [ -d /mnt ]; then
             sudo mkdir -p /mnt/ordnance-work

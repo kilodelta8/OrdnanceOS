@@ -29,21 +29,21 @@ Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
 Installed-Size: 8
 Depends: ordnance-core, ordnance-cli, ordnance-packs, ordnance-doctrine, ordnance-security, gpsd, gpsd-clients, direwolf, libhamlib-utils, rtl-sdr, multimon-ng, kiwix-tools, alsa-utils, python3-serial, python3-pip, python3-venv
 Recommends: ordnance-control-center, fldigi, wsjtx, js8call, gqrx-sdr, pat, chirp, chrony, dnsmasq, ufw, sox
-Suggests: satdump, sdrpp, kilocw, aegis-hf, kiwix-desktop, viking
+Suggests: satdump, sdrpp, kilocw, kiwix-desktop, viking
 Filename: pool/main/ordnance-comms-meta_0.1.0-1_all.deb
-Size: 1892
-MD5sum: 1d4f576ff6454910e8af6d80892c3944
-SHA1: f8b3c01b74668ba1b3f7fbcd52ad074d5a60180e
-SHA256: 5251d204b6123a4ceb17ed5a91bc3e83710421552fcd4fad1ca7b882e4d59dcc
-SHA512: 85f0b7675b3bb1356f7a839816e3861b04fa3d6cce6eadd80d66fff9594eb98de3b5a73a1fbb9db679cfcc05b9071789deaab475086f8c5041211e801e5eab83
+Size: 1878
+MD5sum: bbcd135b95d1edf54b3f8f88836627af
+SHA1: 5881bccba20053c08e03130cddb28abf2e949a77
+SHA256: 71f3b1dfdb41ffdc4f6dcb2f66dd15be74e908aa0c23b223e2f14172759111c5
+SHA512: 07c2c9bfb689accc7ee42e90b5a7c6a32f04db4ceafd37c5ec95a7da412653728a48d96a193573fed54458e2ee44ce44b63f44053c78837ad1daba76c4cae3d6
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS off-grid RF, mesh, satellite, TAK, and offline knowledge metapackage
  Pulls in the shared OrdnanceOS communications, navigation, SDR, amateur
  radio digital-mode, emergency alert monitoring (EAS/SAME), and offline
  knowledge package set across GNOME, MATE, and Raspberry Pi spins.
- Packages not in upstream Debian/Ubuntu repositories (KiloCW, AEGIS-HF,
- SatDump, OpenTAKServer, Meshtastic/MeshCore/Reticulum Python tools,
- OrdnanceMesh) are staged via the OrdnanceOS APT repository and builder hooks.
+ Packages not in upstream Debian/Ubuntu repositories (KiloCW, SatDump,
+ OpenTAKServer, Meshtastic/MeshCore/Reticulum Python tools, OrdnanceMesh)
+ are staged via the OrdnanceOS APT repository and builder hooks.
 
 Package: ordnance-control-center
 Architecture: all
@@ -75,15 +75,15 @@ Version: 0.2.0-1
 Priority: optional
 Section: admin
 Maintainer: OrdnanceOS Maintainers <maintainers@ordnanceos.org>
-Installed-Size: 20035
+Installed-Size: 20028
 Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 13.1), libzmq5 (>= 4.0.5+dfsg), dconf-gsettings-backend | gsettings-backend, adduser, bash, python3, rfkill, udev
 Recommends: systemd, network-manager, x11-xserver-utils
 Filename: pool/main/ordnance-core_0.2.0-1_amd64.deb
-Size: 20112680
-MD5sum: 1556dad3162a3bba317ec9749de5d09c
-SHA1: 19df03c939be15de174f4930f4519b55650e867f
-SHA256: b18117ba02fda7bdffc3a8f06b08e282806a58e4ca3c637dfd5c58a19f26d444
-SHA512: 2d43f79f551d5da099c5c1506d4395f6fdeeb554208f5cfcd1b8868c63355dedebf87644ae7078710cc791170fb7aa36ea8fe5906ff3c153765774b738d78795
+Size: 20110924
+MD5sum: 815b36a724e4ae3bca8c4bf9d3588d9a
+SHA1: 59fcf71a183bbfed6b9059566ed5238ea6a22b6c
+SHA256: baf7cfbddfdccfe70101b550bc0ee0b48309f0303368234823560c9f3b9108cc
+SHA512: 0252202f49a79c5faad70a5bafdebb00129b5ae783cd08e6e84c6523e356a7ee59559be01f26c814ce40fce584a3acbb2766a506924756c1345483bb0adbd19f
 Homepage: https://github.com/kilodelta8/OrdnanceOS
 Description: OrdnanceOS OrdnanceBus daemon, CLI, udev rules, and EMCON stack
  Provides the foundational OrdnanceOS runtime layer shared across GNOME,

@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-10
+# @date: 2026-12-14
 # @file: build-spin.sh
-# @description: Live-build orchestration script that builds OrdnanceOS Ubuntu 24.04 LTS (noble) x86_64 iso-hybrid live images for GNOME or MATE spins.
-# @andMore: Uses /mnt NVMe scratch space when available on GitHub Actions runners, indexes locally built dist/debs/*_{amd64,all}.deb into config/includes.chroot/opt/ordnance/local-apt/ with dpkg-scanpackages, adapts hook paths for Ubuntu live-build 3.x vs Debian live-build 4+, cleans up chroot virtual mounts via EXIT trap, and compresses SquashFS using zstd level 19. Licensed under GNU GPLv3.
+# @description: Live-build orchestration script that builds OrdnanceOS Ubuntu 24.04 LTS (noble) x86_64 hybrid live images for GNOME or MATE spins using GRUB2/EFI instead of legacy syslinux themes.
+# @andMore: Uses /mnt NVMe scratch space when available on GitHub Actions runners, selects GRUB2/EFI bootloader flags compatible with both Ubuntu 24.04 live-build 3.x and Debian live-build 4+ (bypassing lb_binary_syslinux and obsolete syslinux-themes-ubuntu-oneiric), supports --config-only to inspect config/binary before building, indexes dist/debs/*_{amd64,all}.deb into /opt/ordnance/local-apt, cleans up chroot virtual mounts via EXIT trap, and compresses SquashFS using zstd level 19. Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
 
-# @brief Parse and validate target spin argument.
+# @brief Parse and validate target spin argument and optional --config-only dry-run mode.
 # @param $1 Spin identifier ("gnome" or "mate").
-# @return Exits 2 on invalid spin, 1 if Debian/Ubuntu live-build (`lb`) is unavailable.
+# @param $2 Optional "--config-only" to run lb config and print config/binary without building the full ISO.
+# @return Exits 2 on invalid arguments, 1 if Debian/Ubuntu live-build (`lb`) is unavailable.
 SPIN="${1:-}"
+CONFIG_ONLY=0
+if [[ "${2:-}" == "--config-only" ]]; then
+  CONFIG_ONLY=1
+elif [[ -n "${2:-}" ]]; then
+  echo "Usage: $0 <gnome|mate> [--config-only]" >&2
+  exit 2
+fi
 if [[ "$SPIN" != "gnome" && "$SPIN" != "mate" ]]; then
-  echo "Usage: $0 <gnome|mate>" >&2
+  echo "Usage: $0 <gnome|mate> [--config-only]" >&2
   exit 2
 fi
 
@@ -22,8 +30,8 @@ if ! command -v lb >/dev/null 2>&1; then
 error: 'lb' (Debian/Ubuntu live-build) is not installed on this machine.
 Install the ISO build dependencies first:
   sudo apt-get update && sudo apt-get install -y \
-    live-build debootstrap mmdebstrap xorriso isolinux syslinux-common \
-    squashfs-tools zstd dosfstools mtools grub-pc-bin grub-efi-amd64-bin \
+    live-build debootstrap mmdebstrap xorriso squashfs-tools zstd \
+    dosfstools mtools grub2-common grub-pc-bin grub-efi-amd64-bin \
     apt-utils dpkg-dev gnupg curl
 EOF
   exit 1
@@ -64,28 +72,71 @@ cd "$WORK_DIR"
 echo "==> Workspace: ${WORK_DIR}"
 df -h "${WORK_DIR}" "${DIST_DIR}" || true
 
-# @brief Stage 2: Reset live-build work tree and emit Ubuntu 24.04 (noble) iso-hybrid configuration.
-# @note Passes explicit --parent-distribution, --parent-archive-areas, and --debian-installer false
-#       for compatibility with Ubuntu 24.04's live-build 3.0~a57 package.
+# @brief Stage 2: Detect GRUB2/EFI bootloader syntax supported by installed live-build and emit Ubuntu 24.04 config.
+# @note Avoids syslinux so lb_binary_syslinux never attempts to install obsolete syslinux-themes-ubuntu-oneiric
+#       or gfxboot-theme-ubuntu on Ubuntu 24.04 (noble).
 echo "==> Configuring live-build for OrdnanceOS-${VERSION}-${SPIN} (Ubuntu ${UBUNTU_SUITE} x86_64)"
 sudo lb clean --purge || true
 rm -rf config
-lb config \
-  --mode ubuntu \
-  --distribution "${UBUNTU_SUITE}" \
-  --parent-distribution "${UBUNTU_SUITE}" \
-  --architectures amd64 \
-  --binary-images iso-hybrid \
-  --archive-areas "main restricted universe multiverse" \
-  --parent-archive-areas "main restricted universe multiverse" \
-  --security true \
-  --backports false \
-  --debian-installer false \
-  --apt-recommends true \
-  --iso-application "OrdnanceOS ${SPIN^^}" \
-  --iso-publisher "OrdnanceOS Project (kilodelta8/OrdnanceOS)" \
-  --iso-volume "ORDNANCEOS_${SPIN^^}" \
+
+LB_HELP="$(lb config --help 2>&1 || true)"
+BOOTLOADER_ARGS=()
+if [[ -n "${ORDNANCE_BOOTLOADER:-}" ]]; then
+  if grep -q -- '--bootloaders' <<< "${LB_HELP}"; then
+    BOOTLOADER_ARGS=(--bootloaders "${ORDNANCE_BOOTLOADER}")
+  else
+    BOOTLOADER_ARGS=(--bootloader "${ORDNANCE_BOOTLOADER}")
+  fi
+elif grep -q -- '--bootloaders' <<< "${LB_HELP}"; then
+  BOOTLOADER_ARGS=(--bootloaders "grub-pc,grub-efi")
+elif [[ -x /usr/lib/live/build/lb_binary_grub2 || -x /usr/share/live/build/scripts/build/binary_grub2 ]]; then
+  BOOTLOADER_ARGS=(--bootloader grub2)
+elif [[ -x /usr/lib/live/build/lb_binary_grub-efi || -x /usr/share/live/build/scripts/build/binary_grub-efi ]]; then
+  BOOTLOADER_ARGS=(--bootloader grub-efi)
+elif [[ -x /usr/lib/live/build/lb_binary_grub-pc || -x /usr/share/live/build/scripts/build/binary_grub-pc ]]; then
+  BOOTLOADER_ARGS=(--bootloader grub-pc)
+else
+  BOOTLOADER_ARGS=(--bootloader grub2)
+fi
+echo "==> Selected bootloader option: ${BOOTLOADER_ARGS[*]}"
+
+LB_COMMON_ARGS=(
+  --mode ubuntu
+  --distribution "${UBUNTU_SUITE}"
+  --parent-distribution "${UBUNTU_SUITE}"
+  --architectures amd64
+  --archive-areas "main restricted universe multiverse"
+  --parent-archive-areas "main restricted universe multiverse"
+  --security true
+  --backports false
+  --debian-installer false
+  --apt-recommends true
+  --iso-application "OrdnanceOS ${SPIN^^}"
+  --iso-publisher "OrdnanceOS Project (kilodelta8/OrdnanceOS)"
+  --iso-volume "ORDNANCEOS_${SPIN^^}"
   --bootappend-live "boot=casper quiet splash"
+)
+
+if ! lb config --binary-images iso-hybrid "${BOOTLOADER_ARGS[@]}" "${LB_COMMON_ARGS[@]}"; then
+  echo "==> iso-hybrid rejected with ${BOOTLOADER_ARGS[*]}; retrying with --binary-images iso"
+  rm -rf config
+  lb config --binary-images iso "${BOOTLOADER_ARGS[@]}" "${LB_COMMON_ARGS[@]}"
+fi
+
+# @brief Verify generated config/binary uses GRUB rather than syslinux before committing to a full chroot build.
+if [[ -f config/binary ]]; then
+  echo "==> Generated config/binary bootloader & image settings:"
+  grep -E '^(LB_BINARY_IMAGES|LB_BOOTLOADER|LB_BOOTLOADERS|LB_ISO_|LB_SYSLINUX)=' config/binary || true
+  if grep -Eq '^LB_BOOTLOADERS?="syslinux"$' config/binary; then
+    echo "error: config/binary fell back to syslinux (would trigger obsolete syslinux-themes-ubuntu-oneiric); aborting." >&2
+    exit 1
+  fi
+fi
+
+if (( CONFIG_ONLY == 1 )); then
+  echo "==> --config-only complete. Inspect ${WORK_DIR}/config/binary before running a full build."
+  exit 0
+fi
 
 # @brief Stage 3: Layer shared common/ configuration first, then spin-specific overrides (spin-gnome or spin-mate).
 # @note Hook lexicographical order runs 0100-ordnance-common before 0200-ordnance-{gnome,mate}.

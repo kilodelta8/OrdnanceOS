@@ -1,6 +1,6 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-10
+# @date: 2026-12-15
 # @file: build-pi-image.yml
 # @description: GitHub Actions workflow to cross-build the OrdnanceOS Raspberry Pi 5 ARM64 (.img.xz) image using RPi-Distro/pi-gen and qemu-user-static.
 # @andMore: Triggered manually via workflow_dispatch on ubuntu-24.04. Registers ARM64 binfmt handlers, builds local .deb packages, syncs pinned sister repos, runs stage-ordnance in Docker, and uploads the compressed image + SHA-256 artifact. Licensed under GNU GPLv3.
@@ -15,11 +15,11 @@ permissions:
   contents: write
 
 jobs:
-  # @brief Cross-build OrdnanceOS ARM64 Raspberry Pi OS (bookworm) image via pi-gen Docker runner.
-  # @note Frees runner disk space and registers binfmt_misc ARM64 emulation before invoking builders/pi/build-pi-image.sh.
+  # @brief Build OrdnanceOS ARM64 Raspberry Pi OS (bookworm) image natively on ubuntu-24.04-arm via pi-gen Docker runner.
+  # @note Native ARM64 avoids qemu-user-static 7.2 py3compile SIGSEGV (-11) failures on python3-ufolib2.
   build-pi-arm64:
     name: Build OrdnanceOS Pi ARM64 (.img.xz)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     steps:
       - name: Free GitHub Actions runner disk space
         uses: jlumbroso/free-disk-space@main
@@ -34,24 +34,25 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Install Packaging Dependencies & ARM64 cross-build toolchain
+      - name: Install Packaging Dependencies & loopback toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             build-essential cmake pkg-config libzmq3-dev nlohmann-json3-dev \
             debhelper dh-python pybuild-plugin-pyproject \
             python3-all python3-setuptools python3-wheel dpkg-dev fakeroot \
-            qemu-user-static binfmt-support parted kpartx udev dosfstools \
-            e2fsprogs xz-utils curl ca-certificates zerofree
+            parted kpartx udev dosfstools e2fsprogs xz-utils curl ca-certificates zerofree
           if [ -d /mnt ]; then
             sudo mkdir -p /mnt/ordnance-pi-work
             sudo chown -R "$(id -u):$(id -g)" /mnt/ordnance-pi-work
           fi
           df -h / /mnt 2>/dev/null || df -h /
 
-      # @brief Register QEMU ARM64 user-mode binfmt handlers so x86_64 Docker chroot can execute aarch64 binaries.
-      - name: Register ARM64 binfmt handlers
+      # @brief Register QEMU ARM64 user-mode binfmt handlers only when running on non-ARM64 hosts.
+      - name: Install QEMU & register ARM64 binfmt handlers (x86_64 fallback only)
+        if: runner.arch != 'ARM64'
         run: |
+          sudo apt-get install -y qemu-user-static binfmt-support
           sudo update-binfmts --enable qemu-aarch64 2>/dev/null || true
           sudo docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
 

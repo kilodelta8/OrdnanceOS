@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-14
+# @date: 2026-12-15
 # @file: build-pi-image.sh
 # @description: Host orchestration script that clones RPi-Distro/pi-gen (bookworm-arm64 branch), injects stage-ordnance and architecture-matched local artifacts, runs Dockerized ARM64 cross-compilation, and exports ordnanceos-pi5-arm64.img.xz with SHA-256 checksum.
 # @andMore: Targets the bookworm-arm64 branch to match RELEASE="bookworm" in builders/pi/config (upstream arm64 tracks Debian trixie). Uses /mnt NVMe scratch space when available, cleans up stale Docker containers and loop mounts via EXIT trap, filters out *_amd64.deb, and fails loudly if deploy/*.img.xz is missing. Licensed under GNU GPLv3.
@@ -100,12 +100,20 @@ for st in stage2 stage4 stage5; do
   rm -f "${WORK_DIR}/${st}/EXPORT_IMAGE" "${WORK_DIR}/${st}/EXPORT_NOOBS"
 done
 
-# @brief Stage 6: Remove any stale container, run Dockerized pi-gen build, and relocate final .img.xz + SHA-256 into dist/.
+# @brief Stage 6: Remove any stale container, patch Dockerfile QEMU on x86_64 fallback, run Dockerized pi-gen build, and relocate final .img.xz + SHA-256 into dist/.
 cd "${WORK_DIR}"
 docker rm -f "${CONTAINER_NAME}" "${CONTAINER_NAME}_cont" 2>/dev/null || \
   sudo docker rm -f "${CONTAINER_NAME}" "${CONTAINER_NAME}_cont" 2>/dev/null || true
 
-echo "==> Running pi-gen build via ./build-docker.sh (branch=${PIGEN_BRANCH}, xz level-9 compression)..."
+# @brief Belt-and-suspenders x86_64 fallback: upgrade qemu-user-static from bookworm-backports to avoid py3compile SIGSEGV (-11) on python3-ufolib2.
+# @note Skipped completely on native aarch64/arm64 hosts (such as ubuntu-24.04-arm) where no QEMU emulation is used.
+if [[ "$(uname -m)" != "aarch64" && "$(uname -m)" != "arm64" ]] && [[ -f Dockerfile ]] && ! grep -q "bookworm-backports" Dockerfile; then
+  echo "==> Non-ARM64 host detected ($(uname -m)); pinning qemu-user-static/bookworm-backports in pi-gen Dockerfile..."
+  sed -i 's|apt-get -y update|echo "deb http://deb.debian.org/debian bookworm-backports main" > /etc/apt/sources.list.d/backports.list \&\& apt-get -y update|' Dockerfile
+  sed -i 's|qemu-user-static|qemu-user-static/bookworm-backports|' Dockerfile
+fi
+
+echo "==> Running pi-gen build via ./build-docker.sh (arch=$(uname -m), branch=${PIGEN_BRANCH}, xz level-9 compression)..."
 CONTAINER_NAME="${CONTAINER_NAME}" PRESERVE_CONTAINER=0 CONTINUE=0 sudo -E ./build-docker.sh
 
 IMG_SRC=""

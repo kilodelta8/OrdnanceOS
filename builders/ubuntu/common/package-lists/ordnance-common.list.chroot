@@ -1,15 +1,14 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-10
+# @date: 2026-12-15
 # @file: ordnance-common.list.chroot
 # @description: Live-build chroot package manifest defining the upstream Ubuntu 24.04 (noble) package stack installed across both GNOME and MATE spins.
-# @andMore: Parsed by Debian/Ubuntu live-build (lines beginning with '#' are comments). Local OrdnanceOS .deb packages (ordnance-core, ordnance-cli, ordnance-packs, ordnance-doctrine, ordnance-security, ordnance-control-center, ordnance-comms-meta) are staged into /opt/ordnance/local-apt and installed in 0100-ordnance-common.hook.chroot so apt-get never fails looking for local packages on archive.ubuntu.com. Licensed under GNU GPLv3.
+# @andMore: Parsed by Debian/Ubuntu live-build (lines beginning with '#' are comments). Local OrdnanceOS .deb packages (ordnance-core, ordnance-cli, ordnance-packs, ordnance-doctrine, ordnance-security, ordnance-control-center, ordnance-comms-meta) are staged into /opt/ordnance/local-apt and installed in 0100-ordnance-common.hook.chroot. GRUB2 + xorriso (--binary-images iso) avoids legacy syslinux/isolinux isohybrid. Licensed under GNU GPLv3.
 #==========================================
 
-# @brief Live boot kernel, casper initramfs, and isohybrid utility (for live-build binary.sh).
+# @brief Live boot kernel and casper initramfs support for Ubuntu 24.04 GRUB2 live ISO media.
 casper
 linux-image-generic
-syslinux-utils
 
 # @brief OrdnanceBus IPC (ZeroMQ) and LUKS2 cryptographic storage runtime dependencies.
 libzmq5

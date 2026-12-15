@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-14
+# @date: 2026-12-15
 # @file: build-spin.sh
-# @description: Live-build orchestration script that builds OrdnanceOS Ubuntu 24.04 LTS (noble) x86_64 hybrid live images for GNOME or MATE spins using GRUB2/EFI instead of legacy syslinux themes.
-# @andMore: Uses /mnt NVMe scratch space when available on GitHub Actions runners, selects GRUB2/EFI bootloader flags compatible with both Ubuntu 24.04 live-build 3.x and Debian live-build 4+ (bypassing lb_binary_syslinux and obsolete syslinux-themes-ubuntu-oneiric), supports --config-only to inspect config/binary before building, indexes dist/debs/*_{amd64,all}.deb into /opt/ordnance/local-apt, cleans up chroot virtual mounts via EXIT trap, and compresses SquashFS using zstd level 19. Licensed under GNU GPLv3.
+# @description: Live-build orchestration script that builds OrdnanceOS Ubuntu 24.04 LTS (noble) x86_64 GRUB2 live ISO images for GNOME or MATE spins.
+# @andMore: Uses /mnt NVMe scratch space when available on GitHub Actions runners, selects GRUB2/EFI bootloader flags with --binary-images iso (avoiding legacy syslinux/isolinux.bin and preventing live-build's lb_binary_iso from running isohybrid on GRUB2 images), supports --config-only to inspect config/binary before building, indexes dist/debs/*_{amd64,all}.deb into /opt/ordnance/local-apt, cleans up chroot virtual mounts via EXIT trap, and compresses SquashFS using zstd level 19. Never installs llvm/llvm-* packages. Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
 
@@ -32,7 +32,7 @@ Install the ISO build dependencies first:
   sudo apt-get update && sudo apt-get install -y \
     live-build debootstrap mmdebstrap xorriso squashfs-tools zstd \
     dosfstools mtools grub2-common grub-pc-bin grub-efi-amd64-bin \
-    syslinux-utils apt-utils dpkg-dev gnupg curl
+    apt-utils dpkg-dev gnupg curl
 EOF
   exit 1
 fi
@@ -117,19 +117,10 @@ LB_COMMON_ARGS=(
   --bootappend-live "boot=casper quiet splash"
 )
 
-BINARY_IMAGE_MODE="iso-hybrid"
-if ! lb config --binary-images iso-hybrid "${BOOTLOADER_ARGS[@]}" "${LB_COMMON_ARGS[@]}"; then
-  echo "==> iso-hybrid rejected with ${BOOTLOADER_ARGS[*]}; retrying with --binary-images iso"
-  BINARY_IMAGE_MODE="iso"
-  rm -rf config
-  lb config --binary-images iso "${BOOTLOADER_ARGS[@]}" "${LB_COMMON_ARGS[@]}"
-fi
-
-if command -v isohybrid >/dev/null 2>&1; then
-  echo "==> Host isohybrid available: $(command -v isohybrid)"
-else
-  echo "==> Note: host isohybrid not found (install syslinux-utils for iso-hybrid post-processing)"
-fi
+# @brief Emit --binary-images iso with GRUB2/EFI so live-build packages the ISO via xorriso without invoking legacy isohybrid.
+# @note Ubuntu noble GRUB2 images do not carry an isolinux.bin El Torito signature; passing iso-hybrid causes
+#       live-build's lb_binary_iso to run isohybrid and fail with "boot loader does not have an isolinux.bin hybrid signature".
+lb config --binary-images iso "${BOOTLOADER_ARGS[@]}" "${LB_COMMON_ARGS[@]}"
 
 # @brief Verify generated config/binary uses GRUB rather than syslinux before committing to a full chroot build.
 if [[ -f config/binary ]]; then
@@ -209,7 +200,7 @@ echo "==> Building OrdnanceOS-${VERSION}-${SPIN} ISO (SquashFS: ${MKSQUASHFS_OPT
 sudo DEBIAN_FRONTEND=noninteractive MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS}" lb build
 
 ISO_SRC=""
-for candidate in live-image-amd64.hybrid.iso binary.hybrid.iso binary.iso ubuntu-*-amd64.iso *.iso; do
+for candidate in binary.iso live-image-amd64.hybrid.iso binary.hybrid.iso ubuntu-*-amd64.iso *.iso; do
   if [[ -f "${candidate}" ]]; then
     ISO_SRC="${candidate}"
     break
@@ -223,10 +214,6 @@ fi
 
 ISO_OUT="${DIST_DIR}/ordnanceos-${SPIN}-amd64.iso"
 mv -v "${ISO_SRC}" "${ISO_OUT}"
-# @brief Guarded fallback: apply isohybrid only when needed and available, never failing with exit 127.
-if [[ "${BINARY_IMAGE_MODE}" != "iso-hybrid" ]] && command -v isohybrid >/dev/null 2>&1; then
-  isohybrid "${ISO_OUT}" || echo "==> Note: ${ISO_OUT} already uses GRUB2/xorriso hybrid layout or does not require isohybrid"
-fi
 (cd "${DIST_DIR}" && sha256sum "$(basename "${ISO_OUT}")" > "$(basename "${ISO_OUT}").sha256")
 ISO_MB=$(( $(stat -c%s "${ISO_OUT}" 2>/dev/null || stat -f%z "${ISO_OUT}") / 1024 / 1024 ))
 echo "==> Build complete: ${ISO_OUT} (${ISO_MB} MiB)"

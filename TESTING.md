@@ -38,10 +38,42 @@ Work through the seven phases below in order and record results in [OrdnanceOS v
 
 ### 1. Download, Integrity Verification, Flashing & Installation
 - Download your target spin image and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/kilodelta8/OrdnanceOS/releases).
-- Verify image integrity (`sha256sum -c SHA256SUMS.txt --ignore-missing` or `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`) and confirm the hash passes.
+- For **Raspberry Pi 5**, verify `ordnanceos-pi5-arm64.img.xz` against `SHA256SUMS.txt` and flash directly with Raspberry Pi Imager or `xzcat | sudo dd`.
+- For **GNOME** and **MATE** (`amd64`), follow the 2-part split ISO steps below before flashing.
 - Flash to USB/SD/NVMe media (or attach to a VM) and verify BIOS/UEFI or Raspberry Pi 5 boot.
 - Test full-disk **LUKS2** encryption setup and passphrase unlock.
 - Apply and validate `operator.toml` and the starter `Ordnancefile` profiles (`base-station-archive`, `emcon-silent`, `field-portable`, `pi-headless-relay`).
+
+#### Installing from a 2-Part Split ISO (GNOME / MATE)
+Because GitHub Releases caps single files at 2.0 GB, x86_64 ISOs are published as `.part-aa` and `.part-ab`. The commands below use **GNOME**; substitute `mate` for `gnome` when installing **MATE**:
+
+1. **Download Both Parts:** Download `ordnanceos-gnome-amd64.iso.part-aa`, `ordnanceos-gnome-amd64.iso.part-ab`, and `SHA256SUMS.txt` into the same folder.
+2. **Reassemble the `.iso`:**
+   - **Linux / macOS:**
+     ```bash
+     cat ordnanceos-gnome-amd64.iso.part-* > ordnanceos-gnome-amd64.iso
+     ```
+   - **Windows (Command Prompt `cmd.exe`, not PowerShell):**
+     ```cmd
+     copy /b ordnanceos-gnome-amd64.iso.part-aa + ordnanceos-gnome-amd64.iso.part-ab ordnanceos-gnome-amd64.iso
+     ```
+3. **Verify the Checksum:**
+   - **Linux:**
+     ```bash
+     sha256sum -c --ignore-missing SHA256SUMS.txt
+     ```
+   - **macOS:**
+     ```bash
+     shasum -a 256 ordnanceos-gnome-amd64.iso
+     ```
+   - **Windows (`cmd.exe`):**
+     ```cmd
+     certutil -hashfile ordnanceos-gnome-amd64.iso SHA256
+     ```
+4. **Flash to USB & Boot:** Flash the reassembled `.iso` (**not** the `.part-*` files) with **BalenaEtcher**, **Rufus (DD Image mode)**, **Ventoy**, or Linux `dd`:
+   ```bash
+   sudo dd if=ordnanceos-gnome-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+   ```
 
 ### 2. First Boot, Core Daemons, Permissions & Power-Cut Resilience
 - Verify boot splash, login/desktop presentation, and first-boot stability.

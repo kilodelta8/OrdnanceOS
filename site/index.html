@@ -198,10 +198,53 @@ make img-pi5             # Cross-build dist/ordnanceos-pi5-arm64.img.xz via pi-g
       <div class="checksum-bar">
         <div>
           <strong>Always verify SHA-256 checksums before flashing field media.</strong><br />
-          <span class="muted-note">Unified checksum manifest covering all three spins &amp; shared <code>.deb</code> packages.</span>
+          <span class="muted-note">Unified checksum manifest covering all three OS spins (including split ISO parts and reassembled <code>.iso</code> files).</span>
           <div class="asset-meta" data-asset-meta="SHA256SUMS.txt" hidden></div>
         </div>
         <a class="btn btn-secondary" data-asset="SHA256SUMS.txt" href="https://github.com/kilodelta8/OrdnanceOS/releases">View Releases &amp; Checksums</a>
+      </div>
+
+      <!-- @brief Step-by-step instructions for reassembling, verifying, and flashing the 2-part split GNOME and MATE ISOs. -->
+      <div id="split-iso-guide" class="fallback-panel">
+        <div>
+          <strong>Installing from a 2-Part Split ISO (GNOME / MATE)</strong><br />
+          <span class="muted-note">
+            Because GitHub Releases caps single files at 2.0 GB, x86_64 ISOs ship as <code>.part-aa</code> and <code>.part-ab</code>.
+            The commands below use <strong>GNOME</strong>; substitute <code>mate</code> for <code>gnome</code> if installing <strong>MATE</strong>.
+          </span>
+        </div>
+        <div class="grid-2">
+          <div class="code-card">
+            <div class="code-head">
+              <span>1 &amp; 2. Download Both Parts &amp; Reassemble (.iso)</span>
+              <button class="copy-btn" type="button" data-copy="cmd-split-join">Copy</button>
+            </div>
+            <pre id="cmd-split-join"># Download .part-aa, .part-ab, and SHA256SUMS.txt into the same folder.
+
+# Linux / macOS:
+cat ordnanceos-gnome-amd64.iso.part-* &gt; ordnanceos-gnome-amd64.iso
+
+# Windows (Command Prompt cmd.exe, NOT PowerShell):
+copy /b ordnanceos-gnome-amd64.iso.part-aa + ordnanceos-gnome-amd64.iso.part-ab ordnanceos-gnome-amd64.iso</pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-head">
+              <span>3 &amp; 4. Verify SHA-256 &amp; Flash Reassembled .iso to USB</span>
+              <button class="copy-btn" type="button" data-copy="cmd-split-verify">Copy</button>
+            </div>
+            <pre id="cmd-split-verify"># Verify checksum (Linux):
+sha256sum -c --ignore-missing SHA256SUMS.txt
+
+# Verify checksum (macOS / Windows cmd.exe):
+shasum -a 256 ordnanceos-gnome-amd64.iso
+certutil -hashfile ordnanceos-gnome-amd64.iso SHA256
+
+# Flash the reassembled .iso (NOT the .part-* files) with BalenaEtcher,
+# Rufus (DD Image mode), Ventoy, or Linux dd:
+sudo dd if=ordnanceos-gnome-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync</pre>
+          </div>
+        </div>
       </div>
 
       <div class="table-wrap">
@@ -221,14 +264,14 @@ make img-pi5             # Cross-build dist/ordnanceos-pi5-arm64.img.xz via pi-g
               <td><code>amd64 / x86_64</code></td>
               <td>4 GB (8 GB rec.)</td>
               <td>32 GB+ USB/SSD (64 GB+ w/ Tier 1 packs)</td>
-              <td><code>ordnanceos-gnome-amd64.iso</code></td>
+              <td><code>ordnanceos-gnome-amd64.iso.part-*</code></td>
             </tr>
             <tr>
               <td><strong>OrdnanceOS MATE</strong></td>
               <td><code>amd64 / x86_64</code></td>
               <td>2 GB (4 GB rec.)</td>
               <td>16 GB+ USB/SSD (32 GB+ w/ Tier 1 packs)</td>
-              <td><code>ordnanceos-mate-amd64.iso</code></td>
+              <td><code>ordnanceos-mate-amd64.iso.part-*</code></td>
             </tr>
             <tr>
               <td><strong>OrdnanceOS Pi 5</strong></td>

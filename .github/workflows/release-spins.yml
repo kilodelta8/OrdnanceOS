@@ -272,9 +272,9 @@ jobs:
             dist/ordnanceos-pi5-arm64.img.xz.sha256
           retention-days: 3
 
-  # @brief Stage 3: Aggregate all three spin artifacts and shared .deb packages, compute unified SHA256SUMS.txt, and publish GitHub Release.
+  # @brief Stage 3: Aggregate the three OS spin artifacts, compute unified SHA256SUMS.txt, and publish clean GitHub Release assets.
   # @note Manual workflow_dispatch runs without release_tag upload a 7-day bundle artifact without cutting a public release.
-  # @note Explicitly sets prerelease and make_latest so stable tags always populate /releases/latest/download/<asset>.
+  # @note Excludes standalone .deb packages and per-image .sha256 sidecars so Releases list only the 3 OS spins and SHA256SUMS.txt.
   publish-release:
     name: Generate SHA256SUMS.txt & Publish GitHub Release
     needs: [build-debs, build-ubuntu-spins, build-pi5-spin]
@@ -287,12 +287,6 @@ jobs:
           merge-multiple: true
           path: release-bundle
 
-      - name: Download shared .deb packages for direct installation
-        uses: actions/download-artifact@v4
-        with:
-          name: release-debs
-          path: release-bundle
-
       - name: Verify all 3 spins exist & generate unified SHA256SUMS.txt
         run: |
           cd release-bundle
@@ -303,7 +297,16 @@ jobs:
               exit 1
             fi
           done
-          sha256sum *.iso *.iso.part-* *.img.xz *.deb 2>/dev/null | sort -k2 > SHA256SUMS.txt
+          {
+            # Include full reassembled ISO checksums from build-spin.sh sidecars when ISOs were split
+            for sidecar in ordnanceos-gnome-amd64.iso.sha256 ordnanceos-mate-amd64.iso.sha256; do
+              if [[ -f "${sidecar}" ]]; then
+                cat "${sidecar}"
+              fi
+            done
+            sha256sum ordnanceos-gnome-amd64.iso.part-* ordnanceos-mate-amd64.iso.part-* ordnanceos-pi5-arm64.img.xz 2>/dev/null || true
+          } | awk '!seen[$2]++' | sort -k2 > SHA256SUMS.txt
+          rm -f *.sha256
           cat SHA256SUMS.txt
           ls -lh
 
@@ -338,7 +341,7 @@ jobs:
           INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
           INPUT_PRERELEASE: ${{ inputs.prerelease }}
 
-      - name: Publish all 3 spins, .deb packages & SHA256SUMS.txt to GitHub Releases
+      - name: Publish 3 OS spins & SHA256SUMS.txt to GitHub Releases
         if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
@@ -350,8 +353,7 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: false
           files: |
-            release-bundle/ordnanceos-gnome-amd64.iso*
-            release-bundle/ordnanceos-mate-amd64.iso*
-            release-bundle/ordnanceos-pi5-arm64.img.xz*
-            release-bundle/*.deb
+            release-bundle/ordnanceos-gnome-amd64.iso.part-*
+            release-bundle/ordnanceos-mate-amd64.iso.part-*
+            release-bundle/ordnanceos-pi5-arm64.img.xz
             release-bundle/SHA256SUMS.txt

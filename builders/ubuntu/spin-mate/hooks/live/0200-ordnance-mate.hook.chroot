@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-10
+# @date: 2026-12-17
 # @file: 0200-ordnance-mate.hook.chroot
-# @description: Live-build chroot hook (priority 0200) for the OrdnanceOS MATE spin that enables TLP battery optimization, sets the EmComm reference desktop wallpaper via dconf, and compiles GLib schemas.
-# @andMore: Runs AFTER 0100-ordnance-common.hook.chroot and after ordnance-core installs 99_ordnanceos-wallpaper.gschema.override. Tuned for low-RAM, battery-constrained field laptops (ThinkPads, Toughbooks). Licensed under GNU GPLv3.
+# @description: Live-build chroot hook (priority 0200) for the OrdnanceOS MATE spin that masks power-profiles-daemon before installing/enabling TLP, sets the EmComm reference desktop wallpaper via dconf, compiles GLib schemas, and cleans APT caches before SquashFS packing.
+# @andMore: Runs AFTER 0100-ordnance-common.hook.chroot and after ordnance-core installs 99_ordnanceos-wallpaper.gschema.override. Exports DEBIAN_FRONTEND=noninteractive and DEBCONF_NONINTERACTIVE_SEEN=true. Tuned for low-RAM, battery-constrained field laptops (ThinkPads, Toughbooks). Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export DEBCONF_NONINTERACTIVE_SEEN=true
 
-# @brief Enable TLP survival/field power management service for battery-efficient operation.
+# @brief Disable/mask power-profiles-daemon so TLP can manage battery endurance without unit conflicts.
+systemctl disable power-profiles-daemon.service 2>/dev/null || true
+systemctl mask power-profiles-daemon.service 2>/dev/null || true
+apt-get update 2>/dev/null || true
+apt-get install -y --no-install-recommends tlp 2>/dev/null || true
 systemctl enable tlp.service 2>/dev/null || true
 
 # @brief Write MATE dconf local database pinning the lossless EmComm reference wallpaper.
@@ -29,4 +34,10 @@ if command -v glib-compile-schemas >/dev/null 2>&1 && [[ -d /usr/share/glib-2.0/
   glib-compile-schemas /usr/share/glib-2.0/schemas || true
 fi
 dconf update || true
+
+# @brief Reclaim APT package caches inside chroot before mksquashfs runs to reduce runner disk usage and ISO size.
+dpkg --configure -a || true
+apt-get autoremove -y 2>/dev/null || true
+apt-get clean
+rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 echo "[ordnance-mate] Configured low-RAM MATE desktop defaults and EmComm reference wallpaper."

@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-14
+# @date: 2026-12-17
 # @file: 0100-ordnance-common.hook.chroot
-# @description: Common live-build chroot hook (priority 0100) executed across GNOME and MATE spins to install locally staged OrdnanceOS .deb packages, remove telemetry packages, provision the offline Python venv, compile KiloCW with OrdnanceBus, build/fetch OrdnanceDoctrine ZIM, and apply baseline profiles/groups.
-# @andMore: Runs inside the Ubuntu 24.04 live-build chroot BEFORE desktop-specific 0200-ordnance-{gnome,mate}.hook.chroot hooks. Uses DEBIAN_FRONTEND=noninteractive and installs /opt/ordnance/local-apt/*.deb directly via apt-get (with dpkg + apt-get -fy fallback) so builds never fail on unsigned file:// repos or unreachable remote APT mirrors. Licensed under GNU GPLv3.
+# @description: Common live-build chroot hook (priority 0100) executed across GNOME and MATE spins to configure pending dpkg packages, install locally staged OrdnanceOS .deb packages, remove telemetry packages, provision the offline Python venv, build KiloCW/AEGIS-HF, build/fetch OrdnanceDoctrine ZIM, and apply baseline profiles/groups.
+# @andMore: Runs inside the Ubuntu 24.04 live-build chroot BEFORE desktop-specific 0200-ordnance-{gnome,mate}.hook.chroot hooks. Exports DEBIAN_FRONTEND=noninteractive and DEBCONF_NONINTERACTIVE_SEEN=true, repairs any deferred dpkg state cleanly, and installs /opt/ordnance/local-apt/*.deb directly via apt-get (with dpkg + apt-get -fy fallback). Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export DEBCONF_NONINTERACTIVE_SEEN=true
 
-# @brief Phase 0: Install locally staged OrdnanceOS .deb packages from /opt/ordnance/local-apt.
+# @brief Phase 0: Ensure dpkg state is clean, then install locally staged OrdnanceOS .deb packages from /opt/ordnance/local-apt.
 # @note Direct apt-get install of local .deb paths resolves inter-package ordering across all 7 OrdnanceOS
 #       packages and pulls upstream Ubuntu dependencies from signed mirrors without requiring an unsigned local repo.
+dpkg --configure -a || true
 if compgen -G "/opt/ordnance/local-apt/*.deb" >/dev/null; then
   echo "[ordnance-hook] Installing locally staged OrdnanceOS .deb packages..."
   apt-get update
@@ -20,6 +22,7 @@ if compgen -G "/opt/ordnance/local-apt/*.deb" >/dev/null; then
     dpkg -i /opt/ordnance/local-apt/*.deb || true
     apt-get install -fy --no-install-recommends
   }
+  dpkg --configure -a
   rm -rf /opt/ordnance/local-apt
 fi
 

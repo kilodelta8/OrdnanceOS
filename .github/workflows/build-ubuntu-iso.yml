@@ -1,6 +1,6 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-10
+# @date: 2026-12-17
 # @file: build-ubuntu-iso.yml
 # @description: GitHub Actions workflow to build x86_64 Ubuntu 24.04 LTS (noble) iso-hybrid live images for GNOME and/or MATE spins using live-build.
 # @andMore: Triggered via workflow_dispatch with spin choice (all|gnome|mate). Uses zstd level-19 SquashFS, injects the OrdnanceOS APT repo with local .deb fallback, and splits ISOs exceeding 1.9 GB for GitHub Releases compatibility. Licensed under GNU GPLv3.
@@ -77,8 +77,7 @@ jobs:
             python3-all python3-setuptools python3-wheel dpkg-dev fakeroot \
             live-build debootstrap mmdebstrap xorriso squashfs-tools zstd \
             dosfstools mtools grub2-common grub-pc-bin grub-efi-amd64-bin \
-            syslinux-utils apt-utils gnupg curl
-          which isohybrid
+            apt-utils gnupg curl
           if [ -d /mnt ]; then
             sudo mkdir -p /mnt/ordnance-work
             sudo chown -R "$(id -u):$(id -g)" /mnt/ordnance-work
@@ -103,13 +102,55 @@ jobs:
       - name: Sync pinned sister repositories (OrdnanceMesh, OrdnanceComms, OrdnanceDoctrine, KiloCW)
         run: ./scripts/sync-ecosystem.sh || echo "::warning::One or more sister repos unavailable; continuing with fallback packaging."
 
-      # @brief Invoke live-build wrapper with zstd level-19 SquashFS compression.
-      - name: Build ${{ matrix.spin }} iso-hybrid with OrdnanceOS APT repo & zstd SquashFS
+      # @brief Invoke live-build wrapper with GRUB2/xorriso and zstd level-19 SquashFS compression.
+      - name: Build ${{ matrix.spin }} ISO with GRUB2 & zstd SquashFS
         env:
           ORDNANCE_VERSION: ${{ steps.meta.outputs.version }}
           ORDNANCE_APT_REPO: "https://kilodelta8.github.io/OrdnanceOS"
           MKSQUASHFS_OPTIONS: "-comp zstd -Xcompression-level 19"
         run: ./builders/ubuntu/build-spin.sh "${{ matrix.spin }}"
+
+      - name: Publish failure diagnostics (last 150 lines of build.log & dpkg.log errors)
+        if: failure()
+        run: |
+          LOG="dist/ordnanceos-${{ matrix.spin }}-amd64.build.log"
+          DPKG_LOG="dist/ordnanceos-${{ matrix.spin }}-amd64.dpkg.log"
+          echo "## Build Failure Summary: ordnanceos-${{ matrix.spin }}-amd64.iso" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "${LOG}" ]; then
+            echo "=== Last 150 lines of ${LOG} ==="
+            tail -n 150 "${LOG}"
+            {
+              echo "### Last 150 lines of \`$(basename "${LOG}")\`"
+              echo '```text'
+              tail -n 150 "${LOG}"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f "${DPKG_LOG}" ]; then
+            DPKG_ERR="$(grep -Ei 'half-configured|half-installed|error|failed|status triggers' "${DPKG_LOG}" | tail -n 80 || true)"
+            if [ -n "${DPKG_ERR}" ]; then
+              echo "=== dpkg.log error lines ==="
+              printf '%s\n' "${DPKG_ERR}"
+              {
+                echo "### \`chroot/var/log/dpkg.log\` error lines"
+                echo '```text'
+                printf '%s\n' "${DPKG_ERR}"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          df -h / /mnt 2>/dev/null || df -h /
+
+      - name: Upload ${{ matrix.spin }} build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-ubuntu-${{ matrix.spin }}
+          path: |
+            dist/ordnanceos-${{ matrix.spin }}-amd64.build.log
+            dist/ordnanceos-${{ matrix.spin }}-amd64.dpkg.log
+          if-no-files-found: ignore
+          retention-days: 5
 
       # @brief Enforce GitHub Releases 2 GB per-asset limit via 1900 MiB split threshold.
       # @note Preserves full-ISO SHA-256 and generates *.parts.sha256 when splitting occurs.

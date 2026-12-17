@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-15
+# @date: 2026-12-17
 # @file: build-pi-image.sh
 # @description: Host orchestration script that clones RPi-Distro/pi-gen (bookworm-arm64 branch), injects stage-ordnance and architecture-matched local artifacts, runs Dockerized ARM64 cross-compilation, and exports ordnanceos-pi5-arm64.img.xz with SHA-256 checksum.
 # @andMore: Targets the bookworm-arm64 branch to match RELEASE="bookworm" in builders/pi/config (upstream arm64 tracks Debian trixie). Uses /mnt NVMe scratch space when available, cleans up stale Docker containers and loop mounts via EXIT trap, filters out *_amd64.deb, and fails loudly if deploy/*.img.xz is missing. Licensed under GNU GPLv3.
@@ -114,7 +114,11 @@ if [[ "$(uname -m)" != "aarch64" && "$(uname -m)" != "arm64" ]] && [[ -f Dockerf
 fi
 
 echo "==> Running pi-gen build via ./build-docker.sh (arch=$(uname -m), branch=${PIGEN_BRANCH}, xz level-9 compression)..."
-CONTAINER_NAME="${CONTAINER_NAME}" PRESERVE_CONTAINER=0 CONTINUE=0 sudo -E ./build-docker.sh
+BUILD_LOG="${DIST_DIR}/ordnanceos-pi5-arm64.build.log"
+: > "${BUILD_LOG}"
+CONTAINER_NAME="${CONTAINER_NAME}" PRESERVE_CONTAINER=0 CONTINUE=0 sudo -E ./build-docker.sh 2>&1 | tee "${BUILD_LOG}"
+echo "==> Post-build disk usage:"
+df -h "$(dirname "${WORK_DIR}")" "${DIST_DIR}" || true
 
 IMG_SRC=""
 for img in deploy/*.img.xz; do

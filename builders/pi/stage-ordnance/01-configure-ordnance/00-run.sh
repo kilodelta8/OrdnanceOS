@@ -1,7 +1,7 @@
 #!/bin/bash -e
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-14
+# @date: 2026-12-17
 # @file: 00-run.sh
 # @description: pi-gen stage-ordnance step 01 script that installs locally staged OrdnanceOS .deb packages, provisions the offline Python mesh/comms venv, fetches or compiles OrdnanceDoctrine ZIM, and configures operator hardware groups and core services.
 # @andMore: Runs AFTER 00-install-packages (apt packages) and BEFORE 02-headless-services (baseline profile & wallpaper persistence). Executes host-side file staging followed by an ARM64 `on_chroot` block. Licensed under GNU GPLv3.
@@ -30,6 +30,7 @@ fi
 on_chroot << 'EOF'
 set -e
 export DEBIAN_FRONTEND=noninteractive
+export DEBCONF_NONINTERACTIVE_SEEN=true
 if [ -f /etc/ordnance/ecosystem.env ]; then
     . /etc/ordnance/ecosystem.env
 fi
@@ -98,4 +99,7 @@ fi
 # @brief Grant FIRST_USER_NAME membership in ordnance, serial, USB, audio, and Raspberry Pi GPIO groups and enable core daemons.
 usermod -aG ordnance,dialout,plugdev,audio,gpio "${FIRST_USER_NAME:-operator}" 2>/dev/null || true
 systemctl enable ordnanced.service ordnance-kiwix.service 2>/dev/null || true
+dpkg --configure -a || true
+apt-get clean
+rm -rf /var/lib/apt/lists/*
 EOF

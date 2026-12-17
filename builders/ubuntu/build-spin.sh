@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-15
+# @date: 2026-12-17
 # @file: build-spin.sh
-# @description: Live-build orchestration script that builds OrdnanceOS Ubuntu 24.04 LTS (noble) x86_64 GRUB2 live ISO images for GNOME or MATE spins.
-# @andMore: Uses /mnt NVMe scratch space when available on GitHub Actions runners, selects GRUB2/EFI bootloader flags with --binary-images iso (avoiding legacy syslinux/isolinux.bin and preventing live-build's lb_binary_iso from running isohybrid on GRUB2 images), supports --config-only to inspect config/binary before building, indexes dist/debs/*_{amd64,all}.deb into /opt/ordnance/local-apt, cleans up chroot virtual mounts via EXIT trap, and compresses SquashFS using zstd level 19. Never installs llvm/llvm-* packages. Licensed under GNU GPLv3.
+# @description: Live-build orchestration script that builds OrdnanceOS Ubuntu 24.04 LTS (noble) x86_64 GRUB2 live ISO images for GNOME or MATE spins with full build.log capture and El Torito boot verification.
+# @andMore: Uses /mnt NVMe scratch space when available on GitHub Actions runners, selects GRUB2/EFI bootloader flags with --binary-images iso (avoiding legacy syslinux/isolinux.bin and isohybrid failures), exports DEBIAN_FRONTEND=noninteractive and DEBCONF_NONINTERACTIVE_SEEN=true, tees lb build output to build.log, preserves chroot dpkg.log on failure, verifies ISO El Torito boot records via xorriso, and compresses SquashFS using zstd level 19. Licensed under GNU GPLv3.
 #==========================================
 set -euo pipefail
 
@@ -45,7 +45,10 @@ DIST_DIR="${REPO_ROOT}/dist"
 VERSION="${ORDNANCE_VERSION:-0.1.0}"
 UBUNTU_SUITE="${UBUNTU_SUITE:-noble}"
 export DEBIAN_FRONTEND=noninteractive
+export DEBCONF_NONINTERACTIVE_SEEN=true
 export MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS:--comp zstd -Xcompression-level 19}"
+BUILD_LOG="${DIST_DIR}/ordnanceos-${SPIN}-amd64.build.log"
+DPKG_LOG="${DIST_DIR}/ordnanceos-${SPIN}-amd64.dpkg.log"
 
 if [[ -n "${ORDNANCE_WORK_DIR:-}" ]]; then
   WORK_DIR="${ORDNANCE_WORK_DIR}/${SPIN}"
@@ -55,8 +58,13 @@ else
   WORK_DIR="${BUILDER_DIR}/work/${SPIN}"
 fi
 
-# @brief EXIT trap cleaning up any leftover chroot virtual filesystem mounts if lb build aborts mid-way.
+# @brief EXIT trap saving chroot dpkg.log diagnostics and cleaning up leftover virtual mounts if lb build aborts mid-way.
 cleanup() {
+  if [[ -f "${WORK_DIR}/chroot/var/log/dpkg.log" ]]; then
+    cp -f "${WORK_DIR}/chroot/var/log/dpkg.log" "${DPKG_LOG}" 2>/dev/null || \
+      sudo cp -f "${WORK_DIR}/chroot/var/log/dpkg.log" "${DPKG_LOG}" 2>/dev/null || true
+    sudo chown "$(id -u):$(id -g)" "${DPKG_LOG}" 2>/dev/null || true
+  fi
   if [[ -d "${WORK_DIR}/chroot" ]]; then
     for mp in dev/pts dev proc sys; do
       if mountpoint -q "${WORK_DIR}/chroot/${mp}" 2>/dev/null; then
@@ -194,10 +202,19 @@ for repo in OrdnanceMesh OrdnanceComms OrdnanceDoctrine KiloCW aegis-hf; do
   fi
 done
 
-# @brief Stage 6: Execute live-build (`lb build`), locate output ISO across 3.x/4+ naming conventions, and write SHA-256 manifest.
+# @brief Stage 6: Execute live-build (`lb build`) with build.log tee, verify output ISO and El Torito boot records, and write SHA-256 manifest.
 # @warning Requires root privileges (sudo) for chroot mounts, debootstrap, and SquashFS image creation.
 echo "==> Building OrdnanceOS-${VERSION}-${SPIN} ISO (SquashFS: ${MKSQUASHFS_OPTIONS})..."
-sudo DEBIAN_FRONTEND=noninteractive MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS}" lb build
+echo "==> Build log: ${BUILD_LOG}"
+: > "${BUILD_LOG}"
+sudo \
+  DEBIAN_FRONTEND=noninteractive \
+  DEBCONF_NONINTERACTIVE_SEEN=true \
+  MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS}" \
+  lb build 2>&1 | tee "${BUILD_LOG}"
+
+echo "==> Post-build disk usage:"
+df -h "${WORK_DIR}" "${DIST_DIR}" || true
 
 ISO_SRC=""
 for candidate in binary.iso live-image-amd64.hybrid.iso binary.hybrid.iso ubuntu-*-amd64.iso *.iso; do
@@ -214,6 +231,22 @@ fi
 
 ISO_OUT="${DIST_DIR}/ordnanceos-${SPIN}-amd64.iso"
 mv -v "${ISO_SRC}" "${ISO_OUT}"
+
+# @brief Verify output ISO is non-empty and exposes valid El Torito boot records via xorriso.
+if [[ ! -s "${ISO_OUT}" ]]; then
+  echo "error: produced ISO is empty: ${ISO_OUT}" >&2
+  exit 1
+fi
+if command -v xorriso >/dev/null 2>&1; then
+  echo "==> Verifying El Torito boot records on ${ISO_OUT}..."
+  EL_TORITO="$(xorriso -indev "${ISO_OUT}" -report_el_torito plain 2>&1)"
+  printf '%s\n' "${EL_TORITO}"
+  if ! grep -Eiq 'El Torito boot img|Boot record' <<< "${EL_TORITO}"; then
+    echo "error: ${ISO_OUT} is missing valid El Torito boot records" >&2
+    exit 1
+  fi
+fi
+
 (cd "${DIST_DIR}" && sha256sum "$(basename "${ISO_OUT}")" > "$(basename "${ISO_OUT}").sha256")
 ISO_MB=$(( $(stat -c%s "${ISO_OUT}" 2>/dev/null || stat -f%z "${ISO_OUT}") / 1024 / 1024 ))
 echo "==> Build complete: ${ISO_OUT} (${ISO_MB} MiB)"

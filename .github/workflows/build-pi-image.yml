@@ -1,6 +1,6 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-15
+# @date: 2026-12-17
 # @file: build-pi-image.yml
 # @description: GitHub Actions workflow to cross-build the OrdnanceOS Raspberry Pi 5 ARM64 (.img.xz) image using RPi-Distro/pi-gen and qemu-user-static.
 # @andMore: Triggered manually via workflow_dispatch on ubuntu-24.04. Registers ARM64 binfmt handlers, builds local .deb packages, syncs pinned sister repos, runs stage-ordnance in Docker, and uploads the compressed image + SHA-256 artifact. Licensed under GNU GPLv3.
@@ -74,10 +74,36 @@ jobs:
         run: ./scripts/sync-ecosystem.sh || echo "::warning::One or more sister repos unavailable; continuing with fallback packaging."
 
       # @brief Execute pi-gen with injected stage-ordnance to produce xz level-9 compressed image + checksum.
-      - name: Clone RPi-Distro/pi-gen (arm64), inject stage-ordnance, and run ./build-docker.sh
+      - name: Clone RPi-Distro/pi-gen (bookworm-arm64), inject stage-ordnance, and run ./build-docker.sh
         env:
           ORDNANCE_VERSION: ${{ steps.meta.outputs.version }}
         run: ./builders/pi/build-pi-image.sh
+
+      - name: Publish Pi 5 failure diagnostics (last 150 lines of build.log)
+        if: failure()
+        run: |
+          LOG="dist/ordnanceos-pi5-arm64.build.log"
+          echo "## Build Failure Summary: ordnanceos-pi5-arm64.img.xz" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "${LOG}" ]; then
+            echo "=== Last 150 lines of ${LOG} ==="
+            tail -n 150 "${LOG}"
+            {
+              echo "### Last 150 lines of \`$(basename "${LOG}")\`"
+              echo '```text'
+              tail -n 150 "${LOG}"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          df -h / /mnt 2>/dev/null || df -h /
+
+      - name: Upload Pi 5 build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-pi5-arm64
+          path: dist/ordnanceos-pi5-arm64.build.log
+          if-no-files-found: ignore
+          retention-days: 5
 
       - name: Upload 3-day artifact
         uses: actions/upload-artifact@v4

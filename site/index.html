@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <!--==========================================
  @author: John S. Durham
- @date: 2026-12-14
+ @date: 2026-12-17
  @file: index.html
- @description: Static zero-telemetry GitHub Pages portal for OrdnanceOS featuring the 4-beat intro overlay, dynamic release download matrix (GNOME, MATE, Pi 5 ARM64), direct .deb install path, Three Pillars overview, OrdnanceOS Ecosystem links, and Doxygen API Reference link.
+ @description: Static zero-telemetry GitHub Pages portal for OrdnanceOS featuring the top-of-viewport v1.0.0-Alpha warning banner, 4-beat intro overlay, dynamic release download matrix (GNOME, MATE, Pi 5 ARM64), Alpha Testing Guide link, direct .deb install path, Three Pillars overview, OrdnanceOS Ecosystem links, and Doxygen API Reference link.
  @andMore: Keeps zero external trackers and zero third-party CDNs (checked by tests/verify_all.sh and deploy-pages.yml). Uses only local SVG assets and system fonts. Licensed under GNU GPLv3.
 ==========================================-->
 <html lang="en">
@@ -52,6 +52,14 @@
     </div>
     <button id="intro-skip-btn" class="intro-skip-btn" type="button" aria-label="Skip intro sequence">[ SKIP INTRO &gt;&gt; ]</button>
   </div>
+  <!-- @brief Prominent top-of-viewport v1.0.0-Alpha warning banner visible immediately above navigation and hero without scrolling. -->
+  <div class="alpha-warning-banner" role="alert" aria-label="Alpha Software Risk Warning">
+    <div class="alpha-warning-inner">
+      <div class="alpha-warning-heading">WARNING — ALPHA SOFTWARE / USE AT YOUR OWN RISK</div>
+      <p class="alpha-warning-text">This software is a work in progress therefor there is currently no guarantee and you install/use it at your own risk.</p>
+    </div>
+  </div>
+
   <!-- @brief Sticky primary navigation bar with embedded local SVG brand icon and anchor links. -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -61,6 +69,7 @@
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#downloads">Downloads</a>
+        <a class="nav-testing" href="https://github.com/kilodelta8/OrdnanceOS/blob/main/TESTING.md">Alpha Testing Guide</a>
         <a href="#install-deb">Install .deb</a>
         <a href="#flashing">Verify &amp; Flash</a>
         <a href="#pillars">Three Pillars</a>
@@ -85,6 +94,7 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#downloads">Download Spins</a>
+        <a class="btn btn-testing" href="https://github.com/kilodelta8/OrdnanceOS/blob/main/TESTING.md">Test OrdnanceOS v1.0.0-Alpha</a>
         <a class="btn btn-secondary" href="#install-deb">Install .deb Packages</a>
         <a id="hero-releases-btn" class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS/releases">GitHub Releases</a>
         <a class="btn btn-secondary" href="https://github.com/kilodelta8/OrdnanceOS">Source Repository</a>
@@ -367,7 +377,7 @@ sync</pre>
           <p>Unified IPC fabric bridging amateur HF/VHF/UHF, LoRa mesh, tactical awareness, and satellite RX.</p>
           <ul>
             <li><strong>OrdnanceBus (<code>ordnanced</code>):</strong> C++20 ZeroMQ UDS broker (<code>ingress.sock</code>, <code>egress.sock</code>, <code>ctl.sock</code>) with versioned 2-frame JSON events.</li>
-            <li><strong>Native Ecosystem Clients:</strong> <code>AEGIS-HF</code> (AFDM Delay-Doppler HF modem &amp; <code>aegis://</code> sites), <code>KiloCW</code> (C++20 CW keyer/decoder), <code>OrdnanceMesh</code> (Meshtastic/MeshCore/RNS + TAK CoT), and <code>OrdnanceComms</code>.</li>
+            <li><strong>Native Ecosystem Clients:</strong> <code>KiloCW</code> (C++20 CW keyer/decoder), <code>OrdnanceMesh</code> (Meshtastic/MeshCore/RNS + TAK CoT), and <code>OrdnanceComms</code>.</li>
             <li><strong>All-Mode RF &amp; Sat:</strong> <code>fldigi</code>, WSJT-X, JS8Call, Direwolf, Pat (Winlink), Hamlib <code>rigctld</code>, GQRX/SDR++, SatDump, EAS/SAME.</li>
           </ul>
         </article>
@@ -375,27 +385,17 @@ sync</pre>
     </div>
   </section>
 
-  <!-- @brief OrdnanceOS Ecosystem card grid linking all six sister repositories and their GitHub Pages portals. -->
+  <!-- @brief OrdnanceOS Ecosystem card grid linking all five sister repositories and their GitHub Pages portals. -->
   <section id="ecosystem" class="block">
     <div class="container">
       <div class="section-eyebrow">Connected Sister Projects</div>
       <h2 class="section-heading">OrdnanceOS Ecosystem</h2>
       <p class="section-sub">
-        OrdnanceOS integrates six independent open-source repositories built around the same offline-first architecture,
+        OrdnanceOS integrates five independent open-source repositories built around the same offline-first architecture,
         ZeroMQ bus contract, and EMCON discipline.
       </p>
 
       <div class="grid-3">
-        <article class="card">
-          <span class="meta">HF DIGITAL MODEM &bull; AFDM &amp; AEGIS://</span>
-          <h3>AEGIS-HF</h3>
-          <p>Offline-first HF digital communications stack with AFDM Delay-Doppler core, -28 dB Survival Floor, CA-Polar/LDPC/RaptorQ FEC, pure-HF <code>aegis://</code> text sites, and KISS/Winlink TCP integration.</p>
-          <div class="card-footer">
-            <a class="btn btn-primary" href="https://kilodelta8.github.io/aegis-hf/">Project Site</a>
-            <a class="btn btn-secondary" href="https://github.com/kilodelta8/aegis-hf">Source Repo</a>
-          </div>
-        </article>
-
         <article class="card">
           <span class="meta">ANTENNA TRACKING &bull; VHF/UHF &amp; SAT</span>
           <h3>StarTrack</h3>
@@ -502,12 +502,12 @@ ordnance-ctl monitor ordnance.rf.decoded</pre>
         <strong>OrdnanceOS</strong> &bull; Licensed under <a href="https://github.com/kilodelta8/OrdnanceOS/blob/main/LICENSE">GNU GPLv3</a> &bull;
         Zero Analytics &bull; Zero External Trackers &bull;
         Ecosystem:
-        <a href="https://kilodelta8.github.io/aegis-hf/">AEGIS-HF</a> &middot;
         <a href="https://kilodelta8.github.io/StarTrack/">StarTrack</a> &middot;
         <a href="https://kilodelta8.github.io/KiloCW/">KiloCW</a> &middot;
         <a href="https://kilodelta8.github.io/OrdnanceComms/">OrdnanceComms</a> &middot;
         <a href="https://kilodelta8.github.io/OrdnanceDoctrine/">OrdnanceDoctrine</a> &middot;
         <a href="https://kilodelta8.github.io/OrdnanceMesh/">OrdnanceMesh</a> &bull;
+        <a href="https://github.com/kilodelta8/OrdnanceOS/blob/main/TESTING.md">Alpha Testing Guide</a> &bull;
         <a href="./api/index.html">API Reference</a> &bull;
         <a href="?intro=1">Replay Intro</a>
       </p>

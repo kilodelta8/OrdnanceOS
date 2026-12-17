@@ -1,3 +1,8 @@
+> [!CAUTION]
+> **WARNING — ALPHA SOFTWARE / USE AT YOUR OWN RISK**
+>
+> This software is a work in progress therefor there is currently no guarantee and you install/use it at your own risk.
+
 <p align="center">
   <img src="assets/branding/ordnance-logo.svg" alt="OrdnanceOS — Preparedness, Survival, Comms" width="280" />
 </p>
@@ -12,6 +17,7 @@
 
 - **Official Website:** [https://kilodelta8.github.io/OrdnanceOS/](https://kilodelta8.github.io/OrdnanceOS/)
 - **API Reference (Doxygen):** [https://kilodelta8.github.io/OrdnanceOS/api/](https://kilodelta8.github.io/OrdnanceOS/api/)
+- **Alpha Testing Guide (`v1.0.0-Alpha`):** [TESTING.md](TESTING.md)
 - **Repository:** `kilodelta8/OrdnanceOS`
 - **License:** GNU General Public License v3.0 ([LICENSE](LICENSE))
 - **Design Goals:** Straightforward setup, zero telemetry, full operation without internet access, and support for RF, mesh, satellite, and local data exchange.
@@ -35,7 +41,7 @@ OrdnanceOS maintains a single shared Debian package stack (`ordnance-core`, `ord
 - **Offline Knowledge & Navigation:** Kiwix (`kiwix-serve` local web server with optional LAN serving), offline OpenStreetMap vector tiles (PMTiles/MBTiles), local `gpsd` integration, and tiered offline data packs (`ordnance-packs`: Tier 0 baked-in core references, Tier 1 downloadable/USB-importable ZIM & regional OSM packs, Tier 2 external SSD/NVMe base-station archives).
 - **Mesh Networking:** Meshtastic, MeshCore, Reticulum (RNS), and OrdnanceMesh dual-radio bridge.
 - **Tactical / Situational Awareness:** OpenTAKServer and Cursor-on-Target (CoT) bridging.
-- **Radio / RF Modes:** AEGIS-HF (AFDM Delay-Doppler HF modem, -28 dB Survival Floor, `aegis://` sites), KiloCW, `fldigi`, WSJT-X, JS8Call, Direwolf (APRS/Packet), Pat (Winlink), Hamlib (`rigctld`), SDR++ / GQRX.
+- **Radio / RF Modes:** KiloCW, `fldigi`, WSJT-X, JS8Call, Direwolf (APRS/Packet), Pat (Winlink), Hamlib (`rigctld`), SDR++ / GQRX.
 - **Satellite & Broadcast:** SatDump (weather satellite decoding), EAS/SAME emergency alert monitoring, HF/shortwave broadcast schedules.
 - **EMCON / Power Management:** Quick-toggle radio silence (`ordnance-emcon`), low-power survival profiles (`ordnance-power`), and red-light night vision mode (`ordnance-nightvision`).
 - **OrdnanceOS Control Center:** Standalone 7-tab Python + GTK4 + Libadwaita settings app (compatible with GNOME, MATE, and Pi touchscreens) with persistent EMCON Status Pill (`NORMAL`/`RX-ONLY`/`BLACKOUT`), Red-Light Night Mode CSS toggle, Dashboard, Identity (DMR ID + GPS-to-Grid sync), Radio & Audio (visual USB serial mapper + CW keyer test), Mesh & TAK (Meshtastic QR generator), GPS & Time (`gpsd` + offline `chrony`), Offline Data (`ordnance-packs`), and Profiles (`--dry-run` diff preview & `--redact-keys` export).
@@ -113,7 +119,6 @@ OrdnanceOS acts as the OS distribution and integration layer for the `kilodelta8
 
 | Project | Portal & Repository | Role in the OrdnanceOS Ecosystem |
 | :--- | :--- | :--- |
-| **AEGIS-HF** | [Site](https://kilodelta8.github.io/aegis-hf/) · [Repo](https://github.com/kilodelta8/aegis-hf) | Offline-first HF digital communications stack (AFDM Delay-Doppler core, -28 dB CSS/4-GFSK Survival Floor, CA-Polar/QC-LDPC/RaptorQ FEC, pure-HF `aegis://` text sites, KISS TCP &amp; Winlink TCP daemon) staged via `ecosystem.env` and builder hooks |
 | **StarTrack** | [Site](https://kilodelta8.github.io/StarTrack/) · [Repo](https://github.com/kilodelta8/StarTrack) | Dual-NEMA stepper azimuth/elevation VHF/UHF Yagi antenna rotator with satellite, ISS, lunar, and celestial tracking plus Doppler shift compensation |
 | **KiloCW** | [Site](https://kilodelta8.github.io/KiloCW/) · [Repo](https://github.com/kilodelta8/KiloCW) | Cross-platform QRP CW Morse code DSP decoder, keyer, and transceiver utility compiled with `-DENABLE_ORDNANCE_BUS=ON` to read `/etc/ordnance/operator.toml`, obey EMCON locks, and publish `ordnance.rf.decoded` |
 | **OrdnanceComms** | [Site](https://kilodelta8.github.io/OrdnanceComms/) · [Repo](https://github.com/kilodelta8/OrdnanceComms) | Multi-transport C++20 PACE router, brevity codec, and EMCON lockout engine across IP MANET, LoRa mesh, and HF CW |

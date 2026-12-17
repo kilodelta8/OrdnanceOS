@@ -1,6 +1,6 @@
 /*==========================================
  * @author: John S. Durham
- * @date: 2026-12-10
+ * @date: 2026-12-17
  * @file: style.css
  * @description: Self-contained dark-mode EmComm stylesheet for the OrdnanceOS GitHub Pages static download portal.
  * @andMore: Enforces the zero-tracker / zero-CDN invariant by relying exclusively on native OS system font stacks (--sans, --mono) and CSS custom properties with no remote @import or font URLs. Licensed under GNU GPLv3.
@@ -42,6 +42,43 @@ a { color: var(--olive-bright); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 /**
+ * @brief Top-of-viewport v1.0.0-Alpha warning banner styled in matte black (#000000), olive drab (#556B2F), and crimson/amber borders.
+ */
+.alpha-warning-banner {
+  width: 100%;
+  background: #000000;
+  border-top: 4px solid var(--crimson);
+  border-bottom: 3px solid var(--amber);
+  padding: 1.05rem 1.25rem;
+  text-align: center;
+}
+.alpha-warning-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--olive);
+  border-left: 5px solid var(--crimson);
+  border-right: 5px solid var(--crimson);
+  border-radius: 4px;
+  background: rgba(139, 30, 36, 0.14);
+}
+.alpha-warning-heading {
+  font-family: var(--mono);
+  font-size: clamp(0.95rem, 1.8vw, 1.18rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 0.35rem;
+}
+.alpha-warning-text {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.5vw, 1.1rem);
+  font-weight: 700;
+  color: var(--text);
+}
+
+/**
  * @brief Sticky top navigation bar and brand link layout.
  */
 .topbar {
@@ -77,6 +114,8 @@ a:hover { text-decoration: underline; }
 .nav-links { display: flex; gap: 1.15rem; flex-wrap: wrap; font-size: 0.92rem; }
 .nav-links a { color: var(--muted); font-weight: 600; }
 .nav-links a:hover { color: var(--text); text-decoration: none; }
+.nav-links a.nav-testing { color: var(--amber); }
+.nav-links a.nav-testing:hover { color: var(--text); }
 
 /**
  * @brief Centered container, hero section, GPLv3 WIP badge, and primary/secondary action buttons.
@@ -135,6 +174,8 @@ a:hover { text-decoration: underline; }
 }
 .btn-primary { background: var(--olive); color: var(--text); }
 .btn-primary:hover { background: #668139; text-decoration: none; }
+.btn-testing { background: #000000; color: var(--amber); border: 2px solid var(--amber); }
+.btn-testing:hover { background: rgba(201, 162, 39, 0.16); color: var(--text); text-decoration: none; }
 .btn-secondary { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
 .btn-secondary:hover { border-color: var(--olive-bright); text-decoration: none; }
 

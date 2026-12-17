@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-14
+# @date: 2026-12-17
 # @file: verify_all.sh
 # @description: End-to-end verification suite checking OrdnanceOS native C++20 builds, live ZeroMQ UDS pub/sub and atomic EMCON persistence, offline Kiwix ZIM generation, cryptographic panic dry-run, Python test suites, lossless branding/themes/GSettings, and zero-tracker GitHub Pages portal checks.
 # @andMore: Invoked by `make verify` and CI workflows (build-packages.yml, release-spins.yml). Cleans up ephemeral ordnanced processes and temporary directories via EXIT trap; exits non-zero if any verification gate fails. Licensed under GNU GPLv3.
@@ -303,9 +303,10 @@ if [[ -f "${REPO_ROOT}/site/index.html" && -f "${REPO_ROOT}/site/style.css" && \
       -f "${REPO_ROOT}/site/releases.js" && \
       -f "${REPO_ROOT}/site/assets/css/intro.css" && -f "${REPO_ROOT}/site/assets/js/intro.js" && \
       -f "${REPO_ROOT}/site/assets/ordnance-logo.svg" && -f "${REPO_ROOT}/site/assets/ordnance-icon.svg" ]] && \
+   grep -q "This software is a work in progress therefor there is currently no guarantee and you install/use it at your own risk." "${REPO_ROOT}/site/index.html" && \
+   grep -q "https://github.com/kilodelta8/OrdnanceOS/blob/main/TESTING.md" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnance-intro" "${REPO_ROOT}/site/index.html" && \
    grep -q "Remember who you are..." "${REPO_ROOT}/site/index.html" && \
-   grep -q "https://kilodelta8.github.io/aegis-hf/" "${REPO_ROOT}/site/index.html" && \
    grep -q "https://kilodelta8.github.io/StarTrack/" "${REPO_ROOT}/site/index.html" && \
    grep -q "https://kilodelta8.github.io/KiloCW/" "${REPO_ROOT}/site/index.html" && \
    grep -q "https://kilodelta8.github.io/OrdnanceComms/" "${REPO_ROOT}/site/index.html" && \
@@ -316,9 +317,10 @@ if [[ -f "${REPO_ROOT}/site/index.html" && -f "${REPO_ROOT}/site/style.css" && \
    grep -q "ordnanceos-mate-amd64.iso" "${REPO_ROOT}/site/index.html" && \
    grep -q "ordnanceos-pi5-arm64.img.xz" "${REPO_ROOT}/site/index.html" && \
    grep -q "SHA256SUMS.txt" "${REPO_ROOT}/site/index.html" && \
+   ! grep -iq "aegis-hf" "${REPO_ROOT}/site/index.html" && \
    ! grep -q "releases/latest/download/" "${REPO_ROOT}/site/index.html" && \
    ! grep -Eiq 'https?://(cdn\.|fonts\.googleapis|unpkg\.com|cdnjs\.|www\.google-analytics|googletagmanager)' "${REPO_ROOT}/site/index.html" "${REPO_ROOT}/site/style.css" "${REPO_ROOT}/site/releases.js" "${REPO_ROOT}/site/assets/css/intro.css" "${REPO_ROOT}/site/assets/js/intro.js"; then
-  record_pass "GitHub Pages site/: cinematic intro overlay, dynamic release resolver (no static 404 links), all 3 spins + SHA256SUMS.txt, embedded SVGs & zero trackers"
+  record_pass "GitHub Pages site/: Alpha banner, TESTING.md link, intro overlay, dynamic release resolver, all 3 spins + SHA256SUMS.txt, embedded SVGs & zero trackers"
 else
   record_fail "GitHub Pages site/ validation failed"
 fi

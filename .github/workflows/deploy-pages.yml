@@ -1,9 +1,9 @@
 #==========================================
 # @author: John S. Durham
-# @date: 2026-12-10
+# @date: 2026-12-17
 # @file: deploy-pages.yml
-# @description: GitHub Actions workflow that builds Doxygen HTML API docs, stages the static OrdnanceOS download portal and /api/ reference into _site/, enforces zero-tracker checks, and deploys to GitHub Pages.
-# @andMore: Triggers on pushes to main touching site/**, assets/**, docs/**, packages/**, clients/**, scripts/**, README.md, Doxyfile, or workflow files, plus manual workflow_dispatch. Uses concurrency group "pages" with cancel-in-progress=false. Licensed under GNU GPLv3.
+# @description: GitHub Actions workflow that builds Doxygen HTML API docs, stages the static OrdnanceOS download portal and /api/ reference into _site/, uploads the github-pages artifact via upload-pages-artifact@v4, and deploys in a dependent job via deploy-pages@v4.
+# @andMore: Splits build and deploy into separate jobs (`needs: build`) to eliminate single-job artifact indexing races where deploy-pages@v4 reports no github-pages artifact found. Triggers on pushes to main touching site/**, assets/**, docs/**, packages/**, clients/**, scripts/**, README.md, TESTING.md, Doxyfile, or workflow files, plus workflow_dispatch. Licensed under GNU GPLv3.
 #==========================================
 
 name: Deploy OrdnanceOS GitHub Pages Site
@@ -19,6 +19,7 @@ on:
       - "clients/**"
       - "scripts/**"
       - "README.md"
+      - "TESTING.md"
       - "Doxyfile"
       - ".github/workflows/*pages*.yml"
   workflow_dispatch:
@@ -33,13 +34,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # @brief Build Doxygen API docs, assemble _site/ (landing portal + /api/), check zero trackers, and deploy via Pages OIDC.
-  build-and-deploy:
-    name: Build Doxygen API & Deploy GitHub Pages
+  # @brief Job 1: Build Doxygen API docs, assemble _site/ (portal + /api/), check zero trackers, and upload github-pages artifact.
+  build:
+    name: Build Doxygen API & Stage Pages Artifact
     runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -88,10 +86,21 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Upload _site artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
-          path: ./_site
+          name: github-pages
+          path: _site
 
+  # @brief Job 2: Deploy the indexed github-pages artifact from the build job via Pages OIDC.
+  # @note Running deploy-pages@v4 in a dependent job ensures the github-pages artifact is fully registered before lookup.
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

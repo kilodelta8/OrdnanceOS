@@ -11,7 +11,7 @@ Thank you for helping field-test **OrdnanceOS `v1.0.0-Alpha`**. Every bug report
 
 Download the official fillable testing checklist and report template before starting your run:
 
-- **[OrdnanceOS v1.0.0-Alpha Master Testing Document.docx](docs/OrdnanceOS%20v1.0.0-Alpha%20Master%20Testing%20Document.docx)**
+- **[OrdnanceOS v1.0.0-Alpha Master Testing Document.docx](docs/OrdnanceOS-v1.0.0-Alpha-Master-Testing-Document.docx)**
 
 ---
 
@@ -34,7 +34,7 @@ Download the official fillable testing checklist and report template before star
 
 ## Full Testing Scope (End-to-End)
 
-Work through the seven phases below in order and record results in [OrdnanceOS v1.0.0-Alpha Master Testing Document.docx](docs/OrdnanceOS%20v1.0.0-Alpha%20Master%20Testing%20Document.docx).
+Work through the seven phases below in order and record results in [OrdnanceOS v1.0.0-Alpha Master Testing Document.docx](docs/OrdnanceOS-v1.0.0-Alpha-Master-Testing-Document.docx).
 
 ### 1. Download, Integrity Verification, Flashing & Installation
 - Download your target spin image and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/kilodelta8/OrdnanceOS/releases).
@@ -91,7 +91,7 @@ Work through the seven phases below in order and record results in [OrdnanceOS v
 
 ## How to Submit a Completed Report
 
-1. Download and fill out **[OrdnanceOS v1.0.0-Alpha Master Testing Document.docx](docs/OrdnanceOS%20v1.0.0-Alpha%20Master%20Testing%20Document.docx)** completely:
+1. Download and fill out **[OrdnanceOS v1.0.0-Alpha Master Testing Document.docx](docs/OrdnanceOS-v1.0.0-Alpha-Master-Testing-Document.docx)** completely:
    - Include **Date**, **Name**, **Email**, optional **Callsign**, and full **hardware / VM specifications**.
    - Mark all tested checkboxes, fill in section notes, and paste full error logs (such as `journalctl -p err -b`, `dmesg`, or `ordnance-ctl status` output) at the end of the document.
 2. Copy and paste the **entire completed document** directly into the body of an email and send it to:
